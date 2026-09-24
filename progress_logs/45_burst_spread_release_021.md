@@ -80,7 +80,7 @@ Godot printed `[ DONE ] export` and the process had already exited. No leftover 
 
 `.gitignore` does not list `scripts/` or `autoload/`. They were simply never added. `export_presets.cfg` is ignored and is not a tracked file, so the version bump stays local. Not pushed.
 
-Local commit adds `scripts/`, `autoload/`, `tests/`, `tools/meshy_shared_albedo_import.gd`, and `progress_logs/42`–`45`. It does not add `export_presets.cfg`, keystores, `builds/`, `screenshots/`, `android/`, `.godot/`, or media.
+Local commit `1f5e5b732c3b8d2d5d05bf30d5890c1668285258` adds `scripts/`, `autoload/`, `tests/`, `tools/meshy_shared_albedo_import.gd`, and `progress_logs/42`–`45`. It does not add `export_presets.cfg`, keystores, `builds/`, `screenshots/`, `android/`, `.godot/`, or media. Not pushed (`main` is ahead of `origin/main` by that commit).
 
 ---
 
