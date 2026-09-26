@@ -118,7 +118,9 @@ The zip was valid when Godot printed the export done line. The export process ha
 
 ## Git
 
-Local commit only. Not pushed. Staged list is the three paths below. Not staged: `export_presets.cfg`, keystores, `builds/`, `screenshots/`, `android/`, `.godot/`, `shaders/`, the AAB, or the real save.
+Local commit only. Not pushed. Staged list was the three paths below. Not staged: `export_presets.cfg`, keystores, `builds/`, `screenshots/`, `android/`, `.godot/`, `shaders/`, the AAB, or the real save.
+
+Commit: `993ea45fccf318ce59a8796f5b6ac0f34aff55d7`
 
 ---
 
