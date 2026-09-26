@@ -122,6 +122,14 @@ var _battery: float = 100.0
 var _batteries_spawned: int = 0
 var _ug_batteries_spawned: int = 0
 var _ug_coins_spawned: int = 0
+## Cumulative coin count at the start of the current underground visit.
+var _ug_visit_coin_base: int = 0
+var _ug_coin_cd: float = 0.0
+var _ug_pattern_i: int = 0
+var _ug_visit_full_logged: bool = false
+## One visit offers this many gold discs (value stays 2). Not a street/bridge knob.
+const UG_VISIT_COIN_TARGET := 50
+const UG_COIN_VALUE := 2
 var _run_elapsed: float = 0.0
 var _battery_spawn_logged_30: bool = false
 var _battery_empty_triggered: bool = false
@@ -421,6 +429,7 @@ func _process(delta: float) -> void:
 
 		# Underground: timed stretch then auto-surface (no exit ramp)
 		if _underground_active:
+			_tick_ug_visit_coins(delta)
 			_underground_timer -= delta
 			if not _underground_exit_warned and _underground_timer <= underground_exit_warn_seconds:
 				_underground_exit_warned = true
@@ -484,6 +493,9 @@ func _start_run(from_boot: bool = false) -> void:
 	_batteries_spawned = 0
 	_ug_batteries_spawned = 0
 	_ug_coins_spawned = 0
+	_ug_visit_coin_base = 0
+	_ug_coin_cd = 0.0
+	_ug_pattern_i = 0
 	_run_elapsed = 0.0
 	_battery_spawn_logged_30 = false
 	_distance = 0.0
@@ -2246,10 +2258,17 @@ func _on_underground_entered() -> void:
 	_underground_exit_spawned = false
 	_underground_exit_warned = false
 	_underground_timer = underground_stretch_seconds
+	_ug_visit_coin_base = _ug_coins_spawned
+	_ug_pattern_i = 0
+	_ug_coin_cd = 0.0
+	_ug_visit_full_logged = false
 	# Hide street mesh so jump camera never looks through the road slab
 	if _road and _road.has_method("set_street_layer_visible"):
 		_road.set_street_layer_visible(false)
 	_spawn_underground_reward_pack()
+	# First line is in the world before the enter shot (deferred one frame).
+	_spawn_ug_visit_wave()
+	_ug_coin_cd = _ug_next_coin_gap()
 	_audio_drop_underground()
 	_banner_msg("DROPZONE")
 	_analytics_event("underground_enter", {})
@@ -2280,22 +2299,15 @@ func _on_underground_exited() -> void:
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		print("[Game3D] UG drain=0")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		print("[Game3D] UG visit coins spawned=%d target=%d" % [_ug_visit_have(), UG_VISIT_COIN_TARGET])
+	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		print("[Game3D] UG batteries spawned=%d UG coins spawned=%d" % [_ug_batteries_spawned, _ug_coins_spawned])
 
 
 func _spawn_underground_reward_pack() -> void:
 	if _coins_root == null or _scene_coin == null:
 		return
-	# Reward pack: denser than street, not a 15 s flood. Lane 1 stays open up close.
-	_spawn_coin_line(1, -12.0, 3, 1.3, -1, 2)
-	_spawn_coin_line(2, -14.5, 4, 1.35, -1, 2, "coin")
-	_spawn_coin_line_jump_arc(1, -20.0, 3, -1, 1.0, 2)
-	_spawn_coin_line(0, -28.0, 2, 1.35, -1, 2)
-	_spawn_coin_line(2, -36.0, 2, 1.35, -1, 2)
-	_spawn_one_coin(1, -44.0, -1, 5, true)
-	_spawn_coin_line(1, -50.0, 2, 1.4, -1, 2)
-	if _is_hardcore:
-		_spawn_coin_line(0, -18.0, 2, 1.3, -1, 2)
+	# Obstacles only (unchanged). Visit gold is _tick_ug_visit_coins, value 2.
 	# Near LOW / HIGH / FULL, staggered Z — never three-lane walls
 	_spawn_obstacle_at(0, -1, _ug_typed_scene(0), -16.0)
 	_spawn_obstacle_at(2, -1, _ug_typed_scene(1), -26.0)
@@ -2307,6 +2319,186 @@ func _spawn_underground_reward_pack() -> void:
 	_spawn_obstacle_at(0, -1, _ug_typed_scene(0), obstacle_spawn_z)
 	_spawn_obstacle_at(2, -1, _ug_typed_scene(1), obstacle_spawn_z - 10.0)
 	_spawn_obstacle_at(1, -1, _ug_typed_scene(2), obstacle_spawn_z - 22.0)
+
+
+func _ug_visit_have() -> int:
+	return maxi(_ug_coins_spawned - _ug_visit_coin_base, 0)
+
+
+## Metres of track still runnable before auto-surface. Coins past this are not catchable.
+func _ug_travel_left() -> float:
+	var spd := maxf(world_speed, 8.0)
+	return spd * maxf(_underground_timer - 0.45, 0.55)
+
+
+func _ug_coin_lead() -> float:
+	var spd := maxf(world_speed, 8.0)
+	var lead := clampf(spd * 0.8, 8.0, 15.0)
+	var travel := _ug_travel_left()
+	if lead > travel * 0.72:
+		lead = maxf(travel * 0.55, 4.0)
+	return lead
+
+
+func _ug_lane_switch_gap() -> float:
+	# Longer than Player3D.lane_change_duration (0.11 s) so the next lane's coin is reachable.
+	return maxf(maxf(world_speed, 8.0) * 0.28, 3.2)
+
+
+func _ug_next_coin_gap() -> float:
+	var remain_n := UG_VISIT_COIN_TARGET - _ug_visit_have()
+	if remain_n <= 0:
+		return 10.0
+	var remain_t := maxf(_underground_timer - 0.8, 0.35)
+	var waves := maxi(int(ceil(float(remain_n) / 4.0)), 1)
+	return clampf(remain_t / float(waves), 0.32, 1.45)
+
+
+func _tick_ug_visit_coins(delta: float) -> void:
+	if not _underground_active:
+		return
+	if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
+		return
+	if _underground_timer <= 0.45:
+		return
+	_ug_coin_cd -= delta
+	if _ug_coin_cd > 0.0:
+		return
+	_spawn_ug_visit_wave()
+	_ug_coin_cd = _ug_next_coin_gap()
+
+
+## Lines, lane arcs, and one jump arc. Spread across the 15 s, not one burst.
+## Gold discs stay direct (not HEAVY_SPAWN_CAP). Obstacle reject is _pickup_blocked_by_obstacle.
+func _spawn_ug_visit_wave() -> void:
+	if _coins_root == null or _scene_coin == null:
+		return
+	if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
+		return
+	var prefer := 1
+	if _player != null and "lane" in _player:
+		prefer = clampi(int(_player.lane), 0, 2)
+	var z0 := -_ug_coin_lead()
+	var remain := UG_VISIT_COIN_TARGET - _ug_visit_have()
+	var kind := _ug_pattern_i % 4
+	_ug_pattern_i += 1
+	match kind:
+		1:
+			_spawn_ug_cross_arc(prefer, z0, mini(5, remain))
+		2:
+			var before := _ug_visit_have()
+			_spawn_ug_jump_arc(prefer, z0)
+			if _ug_visit_have() == before:
+				_spawn_ug_line(prefer, z0, mini(4, UG_VISIT_COIN_TARGET - _ug_visit_have()))
+		_:
+			var lane := prefer if kind == 0 else (prefer + 1) % 3
+			_spawn_ug_line(lane, z0, mini(4, remain))
+
+
+func _spawn_ug_line(prefer: int, z0: float, count: int) -> void:
+	var z := z0
+	var placed := 0
+	var guard := 0
+	while placed < count and guard < count + 8:
+		guard += 1
+		if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
+			return
+		if _place_ug_run_coin(prefer, z):
+			placed += 1
+		z -= 1.4
+
+
+func _spawn_ug_cross_arc(prefer: int, z0: float, count: int) -> void:
+	var dir := 1 if prefer < 2 else -1
+	if (_ug_pattern_i % 2) == 0 and prefer > 0:
+		dir = -1
+	var lane := prefer
+	var z := z0
+	var switch_gap := _ug_lane_switch_gap()
+	for i in count:
+		if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
+			return
+		if i > 0:
+			var next := lane
+			if i % 2 == 0:
+				next = clampi(lane + dir, 0, 2)
+			var step := 1.4 if next == lane else switch_gap
+			z -= step
+			lane = next
+		_place_ug_run_coin(lane, z)
+
+
+func _spawn_ug_jump_arc(prefer: int, z0: float) -> void:
+	var y_run := _pickup_y_for_floor(-1)
+	var lane := _pick_reachable_pickup_lane(z0, y_run, -1, prefer)
+	if lane < 0:
+		lane = prefer
+	var span := maxf(world_speed, 8.0) * _jump_air_time(1.0)
+	# Run, jump peak, run — same heights as _spawn_coin_line_jump_arc, one lane.
+	_try_ug_coin(lane, z0, false)
+	_try_ug_coin(lane, z0 - span * 0.5, true)
+	_try_ug_coin(lane, z0 - span, false)
+
+
+func _place_ug_run_coin(lane: int, z: float) -> bool:
+	if _try_ug_coin(lane, z, false):
+		return true
+	var y := _pickup_y_for_floor(-1)
+	var alt := _pick_reachable_pickup_lane(z, y, -1, (lane + 1) % 3)
+	if alt < 0 or alt == lane:
+		return false
+	return _try_ug_coin(alt, z - _ug_lane_switch_gap(), false)
+
+
+## One gold disc. Run height uses floor -1; peak uses the jump window. No lane swap here.
+func _try_ug_coin(lane: int, z: float, peak: bool) -> bool:
+	if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
+		return false
+	if _coins_root == null or _scene_coin == null:
+		return false
+	var travel := _ug_travel_left()
+	if z > -3.0 or z < -travel:
+		return false
+	lane = clampi(lane, 0, 2)
+	var y := _pickup_y_for_floor(-1)
+	if peak:
+		y = _ug_floor_y() + 0.55 + _jump_peak_height(1.0)
+	if _ug_gold_near(lane, z) or _pickup_blocked_by_obstacle(lane, z, y, -1):
+		return false
+	var before := _ug_coins_spawned
+	if peak:
+		_spawn_one_coin_at_y(lane, z, y, UG_COIN_VALUE, 0, false, "coin")
+	else:
+		_spawn_one_coin(lane, z, -1, UG_COIN_VALUE, false, "coin")
+	if _ug_coins_spawned <= before:
+		return false
+	if not _ug_visit_full_logged and _ug_visit_have() >= UG_VISIT_COIN_TARGET:
+		_ug_visit_full_logged = true
+		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+			print("[Game3D] UG visit coins full timer_left=%.2f spawned=%d" % [_underground_timer, _ug_visit_have()])
+	return true
+
+
+func _ug_gold_near(lane: int, z: float) -> bool:
+	if _coins_root == null:
+		return false
+	for child in _coins_root.get_children():
+		if not is_instance_valid(child) or not (child is Node3D):
+			continue
+		if child.has_method("is_active") and not bool(child.is_active()):
+			continue
+		var other_gold := false
+		if child.has_method("is_gold_coin"):
+			other_gold = bool(child.is_gold_coin())
+		elif "pickup_kind" in child:
+			other_gold = str(child.pickup_kind) == "coin"
+		if not other_gold:
+			continue
+		if child.get("lane") == null or int(child.lane) != lane:
+			continue
+		if absf((child as Node3D).global_position.z - z) <= 1.15:
+			return true
+	return false
 
 
 func _ug_typed_scene(i: int) -> PackedScene:
@@ -2486,20 +2678,7 @@ func _spawn_coin() -> void:
 		return
 	var fl: int = _pick_spawn_floor()
 	if fl == -1:
-		# UG-only denser pickups (street/train/sky keep the leaner rates)
-		# Align to an open UG lane — do not drop count/interval (≤15 s denser stays)
-		var y_u: float = _pickup_y_for_floor(-1)
-		var lane_u: int = _pick_reachable_pickup_lane(coin_spawn_z, y_u, -1)
-		if lane_u < 0:
-			return
-		var n_u: int = (3 + randi() % 2) if _is_hardcore else (2 + randi() % 2) # 3–4 / 2–3
-		_spawn_coin_line(lane_u, coin_spawn_z, n_u, 1.25, -1, 2)
-		if randf() < (0.32 if _is_hardcore else 0.18):
-			var lane_b: int = _pick_reachable_pickup_lane(coin_spawn_z - 1.1, y_u, -1, (lane_u + 1) % 3)
-			if lane_b >= 0:
-				_spawn_coin_line(lane_b, coin_spawn_z - 1.1, 2, 1.35, -1, 2)
-		elif randf() < 0.28:
-			_spawn_coin_line_jump_arc(lane_u, coin_spawn_z - 4.0, 3, -1, 1.0, 2)
+		# Underground gold is the visit scheduler. Street/truck/sky below are unchanged.
 		return
 	# Street: 1–2 cells per tick so Casual L1 ~1 cell / 2–3 s
 	var y_s: float = _pickup_y_for_floor(fl)
@@ -2544,15 +2723,11 @@ func _spawn_gold_coin() -> void:
 	if _coins_root == null or _scene_coin == null or _in_level_break:
 		return
 	var fl: int = _pick_spawn_floor()
+	if fl == -1:
+		return
 	var z: float = gold_coin_spawn_z
 	var y: float = _pickup_y_for_floor(fl)
-	var value: int = 2 if fl == -1 else 1
-	if fl == -1:
-		var lane_u: int = _pick_reachable_pickup_lane(z, y, -1)
-		if lane_u < 0:
-			return
-		_spawn_coin_line(lane_u, z, 3 + randi() % 2, 1.4, -1, value, "coin")
-		return
+	var value: int = 1
 	var pattern: int = randi() % 4
 	match pattern:
 		0, 1:
