@@ -231,7 +231,7 @@ var _world_paused: bool = false
 var _pending_spawns: Array[Dictionary] = []
 var _heavy_built_frame: int = -1
 var _heavy_built_count: int = 0
-## FULL hyperloop rebuild, ramp pad, battery GLB, speedboost GLB. Not gold discs.
+## FULL, ramp, battery GLB, speedboost GLB, gold discs. Max 2 nodes per frame.
 const HEAVY_SPAWN_CAP := 2
 ## Lime neon step: chain peak + landings. Was 2 (1 peak + 1 landing).
 const NEON_STEP_BATTERY_COUNT := 6
@@ -1470,6 +1470,7 @@ func _jump_chain_step_lanes(start_lane: int, steps: int = 4) -> Array[int]:
 
 ## Lime neon steps: 1 chain-step peak (lift) + landings spread on that step's lane.
 ## NEON_STEP_BATTERY_COUNT per step (was 2). Lane zigzag is unchanged.
+## Batteries and the pad coin share the cap (max 2 built this frame, rest queued).
 func _spawn_jump_chain_at(lane: int, z0: float, pad_len: float, gap: float) -> void:
 	var heights: Array[float] = [1.45, 3.15, 4.90, 6.70]
 	var step_z: float = pad_len + gap
@@ -1601,7 +1602,7 @@ func _lane_pickup_zs(lane: int) -> Array[float]:
 			zs.append((child as Node3D).global_position.z)
 	for job in _pending_spawns:
 		var jk := str(job.get("kind", ""))
-		if jk != "battery" and jk != "battery_y":
+		if jk != "battery" and jk != "battery_y" and jk != "coin" and jk != "coin_y":
 			continue
 		if int(job.get("lane", -1)) != lane:
 			continue
@@ -1663,8 +1664,32 @@ func _realize_spawn(job: Dictionary) -> void:
 			_realize_battery(job)
 		"battery_y":
 			_realize_battery_y(job)
+		"coin":
+			_realize_coin(job)
+		"coin_y":
+			_realize_coin_y(job)
 		"boost":
 			_realize_speedboost(job)
+
+
+## Budget allows an immediate build. Otherwise the job waits and its Z keeps scrolling.
+func _enqueue_or_build(job: Dictionary) -> void:
+	if not _heavy_budget_ok():
+		_pending_spawns.append(job)
+		return
+	_realize_spawn(job)
+
+
+## UG discs wait on the cap but stay in front of battery GLBs, so a bridge
+## backlog cannot hold them until they have scrolled into view.
+func _queue_coin_ahead(job: Dictionary) -> void:
+	var at := 0
+	while at < _pending_spawns.size():
+		var jk := str(_pending_spawns[at].get("kind", ""))
+		if jk != "coin" and jk != "coin_y":
+			break
+		at += 1
+	_pending_spawns.insert(at, job)
 
 
 ## Collision half-Z after Obstacle3D.apply_length_multiplier (mesh base 3.5, +0.10 forgiveness).
@@ -1801,6 +1826,74 @@ func _realize_battery_y(job: Dictionary) -> void:
 	if chain_step > 0 and "jump_chain_step" in coin:
 		coin.jump_chain_step = chain_step
 	if value > 1 and "coin_value" in coin:
+		coin.coin_value = value
+		if coin.has_method("_apply_value_look"):
+			coin._apply_value_look()
+	if coin.has_signal("collected"):
+		coin.collected.connect(func(amt: int) -> void: _on_coin_collected(amt, coin))
+	if _powerups and _powerups.has_method("on_coin_spawned"):
+		_powerups.on_coin_spawned(coin)
+	_hold_if_world_paused(coin)
+
+
+func _realize_coin(job: Dictionary) -> void:
+	if _coins_root == null or _scene_coin == null:
+		return
+	var kind := str(job.get("pickup", "coin"))
+	var lane := int(job.get("lane", 1))
+	var spawn_z := float(job.get("z", 0.0))
+	var floor_lv := int(job.get("floor", 0))
+	var value := int(job.get("value", 1))
+	var speed := float(job.get("speed", world_speed))
+	var coin: Node = _scene_coin.instantiate()
+	if "pickup_kind" in coin:
+		coin.pickup_kind = kind
+	_coins_root.add_child(coin)
+	var lanes := _lanes()
+	if "lane_positions" in coin:
+		coin.lane_positions = lanes
+	if coin.has_method("setup"):
+		coin.setup(lane, spawn_z, speed, floor_lv)
+	if coin.has_method("configure_as_gold_coin"):
+		coin.configure_as_gold_coin(maxi(value, 1))
+	elif "coin_value" in coin:
+		coin.coin_value = maxi(value, 1)
+		if coin.has_method("_apply_value_look"):
+			coin._apply_value_look()
+	if coin.has_signal("collected"):
+		coin.collected.connect(func(amt: int) -> void: _on_coin_collected(amt, coin))
+	if _powerups and _powerups.has_method("on_coin_spawned"):
+		_powerups.on_coin_spawned(coin)
+	_hold_if_world_paused(coin)
+
+
+func _realize_coin_y(job: Dictionary) -> void:
+	if _coins_root == null or _scene_coin == null:
+		return
+	var kind := str(job.get("pickup", "coin"))
+	var lane := int(job.get("lane", 1))
+	var spawn_z := float(job.get("z", 0.0))
+	var world_y := float(job.get("y", 0.55))
+	var value := int(job.get("value", 1))
+	var chain_step := int(job.get("chain", 0))
+	var speed := float(job.get("speed", world_speed))
+	var coin: Node = _scene_coin.instantiate()
+	if "pickup_kind" in coin:
+		coin.pickup_kind = kind
+	_coins_root.add_child(coin)
+	var lanes := _lanes()
+	if "lane_positions" in coin:
+		coin.lane_positions = lanes
+	if coin.has_method("setup"):
+		coin.setup(lane, spawn_z, speed, 0)
+	coin.global_position.y = world_y
+	if "hover_height" in coin:
+		coin.hover_height = 0.0
+	if chain_step > 0 and "jump_chain_step" in coin:
+		coin.jump_chain_step = chain_step
+	if coin.has_method("configure_as_gold_coin"):
+		coin.configure_as_gold_coin(maxi(value, 1))
+	elif value > 1 and "coin_value" in coin:
 		coin.coin_value = value
 		if coin.has_method("_apply_value_look"):
 			coin._apply_value_look()
@@ -2369,7 +2462,7 @@ func _tick_ug_visit_coins(delta: float) -> void:
 
 
 ## Lines, lane arcs, and one jump arc. Spread across the 15 s, not one burst.
-## Gold discs stay direct (not HEAVY_SPAWN_CAP). Obstacle reject is _pickup_blocked_by_obstacle.
+## Each disc joins HEAVY_SPAWN_CAP (max 2/frame) and keeps its decided Z while queued.
 func _spawn_ug_visit_wave() -> void:
 	if _coins_root == null or _scene_coin == null:
 		return
@@ -2497,6 +2590,14 @@ func _ug_gold_near(lane: int, z: float) -> bool:
 		if child.get("lane") == null or int(child.lane) != lane:
 			continue
 		if absf((child as Node3D).global_position.z - z) <= 1.15:
+			return true
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if jk != "coin" and jk != "coin_y":
+			continue
+		if int(job.get("lane", -1)) != lane:
+			continue
+		if absf(float(job.get("z", 0.0)) - z) <= 1.15:
 			return true
 	return false
 
@@ -2884,44 +2985,25 @@ func _spawn_one_coin(lane: int, spawn_z: float, floor_lv: int, value: int = 1, h
 			"paused": _world_paused,
 		}
 		_count_battery_spawn(kind, floor_lv)
-		if not _heavy_budget_ok():
-			_pending_spawns.append(job)
-			return
-		_realize_battery(job)
+		_enqueue_or_build(job)
 		return
-	var coin: Node = _scene_coin.instantiate()
-	if "pickup_kind" in coin:
-		coin.pickup_kind = kind
-	_coins_root.add_child(coin)
-	var lanes := _lanes()
-	if "lane_positions" in coin:
-		coin.lane_positions = lanes
-	if coin.has_method("setup"):
-		coin.setup(lane, spawn_z, world_speed, floor_lv)
-	if kind == "coin":
-		if coin.has_method("configure_as_gold_coin"):
-			coin.configure_as_gold_coin(maxi(value, 1))
-		elif "coin_value" in coin:
-			coin.coin_value = maxi(value, 1)
-			if coin.has_method("_apply_value_look"):
-				coin._apply_value_look()
-	elif high_value and coin.has_method("configure_high_value"):
-		coin.configure_high_value(maxi(value, 5))
-	elif value > 1:
-		if "coin_value" in coin:
-			coin.coin_value = value
-		if coin.has_method("_apply_value_look"):
-			coin._apply_value_look()
-	elif floor_lv == -1:
-		if "coin_value" in coin:
-			coin.coin_value = 2
-		if coin.has_method("_apply_value_look"):
-			coin._apply_value_look()
-	if coin.has_signal("collected"):
-		coin.collected.connect(func(amt: int) -> void: _on_coin_collected(amt, coin))
-	if _powerups and _powerups.has_method("on_coin_spawned"):
-		_powerups.on_coin_spawned(coin)
+	# Gold disc. UG lines are decided 8–15 m ahead and always wait for the cap
+	# so the drop frame does not also build the whole wave.
+	var coin_job := {
+		"kind": "coin",
+		"lane": lane,
+		"z": spawn_z,
+		"floor": floor_lv,
+		"value": value,
+		"pickup": kind,
+		"speed": world_speed,
+		"paused": _world_paused,
+	}
 	_count_battery_spawn(kind, floor_lv)
+	if floor_lv == -1:
+		_queue_coin_ahead(coin_job)
+		return
+	_enqueue_or_build(coin_job)
 
 
 func _spawn_one_coin_at_y(lane: int, spawn_z: float, world_y: float, value: int = 1, chain_step: int = 0, allow_mid: bool = false, kind: String = "battery") -> void:
@@ -2951,38 +3033,25 @@ func _spawn_one_coin_at_y(lane: int, spawn_z: float, world_y: float, value: int 
 			"paused": _world_paused,
 		}
 		_count_battery_spawn(kind, int(job_y["floor"]))
-		if not _heavy_budget_ok():
-			_pending_spawns.append(job_y)
-			return
-		_realize_battery_y(job_y)
+		_enqueue_or_build(job_y)
 		return
-	var coin: Node = _scene_coin.instantiate()
-	if "pickup_kind" in coin:
-		coin.pickup_kind = kind
-	_coins_root.add_child(coin)
-	var lanes := _lanes()
-	if "lane_positions" in coin:
-		coin.lane_positions = lanes
-	# floor 0 base, then override Y for ramp/truck trails
-	if coin.has_method("setup"):
-		coin.setup(lane, spawn_z, world_speed, 0)
-	coin.global_position.y = world_y
-	# Keep magnet / spin from overwriting height too hard: mark as elevated
-	if "hover_height" in coin:
-		coin.hover_height = 0.0
-	if chain_step > 0 and "jump_chain_step" in coin:
-		coin.jump_chain_step = chain_step
-	if kind == "coin" and coin.has_method("configure_as_gold_coin"):
-		coin.configure_as_gold_coin(maxi(value, 1))
-	elif value > 1 and "coin_value" in coin:
-		coin.coin_value = value
-		if coin.has_method("_apply_value_look"):
-			coin._apply_value_look()
-	if coin.has_signal("collected"):
-		coin.collected.connect(func(amt: int) -> void: _on_coin_collected(amt, coin))
-	if _powerups and _powerups.has_method("on_coin_spawned"):
-		_powerups.on_coin_spawned(coin)
+	var coin_y_job := {
+		"kind": "coin_y",
+		"lane": lane,
+		"z": spawn_z,
+		"y": world_y,
+		"value": value,
+		"chain": chain_step,
+		"pickup": kind,
+		"floor": floor_lv,
+		"speed": world_speed,
+		"paused": _world_paused,
+	}
 	_count_battery_spawn(kind, floor_lv)
+	if floor_lv == -1:
+		_queue_coin_ahead(coin_y_job)
+		return
+	_enqueue_or_build(coin_y_job)
 
 
 func _count_battery_spawn(kind: String, floor_lv: int = 0) -> void:
@@ -3135,9 +3204,9 @@ func _pickup_rival_occupies_slot(lane: int, spawn_z: float, kind: String) -> boo
 			return true
 	for job in _pending_spawns:
 		var jk := str(job.get("kind", ""))
-		if jk != "battery" and jk != "battery_y":
+		if jk != "battery" and jk != "battery_y" and jk != "coin" and jk != "coin_y":
 			continue
-		var other_gold: bool = str(job.get("pickup", "battery")) == "coin"
+		var other_gold: bool = str(job.get("pickup", "battery")) == "coin" or jk == "coin" or jk == "coin_y"
 		if other_gold == want_gold:
 			continue
 		if int(job.get("lane", -1)) != lane:
