@@ -225,6 +225,8 @@ var _heavy_built_frame: int = -1
 var _heavy_built_count: int = 0
 ## FULL hyperloop rebuild, ramp pad, battery GLB, speedboost GLB. Not gold discs.
 const HEAVY_SPAWN_CAP := 2
+## Lime neon step: chain peak + landings. Was 2 (1 peak + 1 landing).
+const NEON_STEP_BATTERY_COUNT := 6
 var _hud_score_txt: String = ""
 var _hud_coins_txt: String = ""
 var _hud_level_txt: String = ""
@@ -1454,13 +1456,16 @@ func _jump_chain_step_lanes(start_lane: int, steps: int = 4) -> Array[int]:
 	return out
 
 
-## Lime neon steps: peak chain-battery (lift) + 1 landing battery per pad.
+## Lime neon steps: 1 chain-step peak (lift) + landings spread on that step's lane.
+## NEON_STEP_BATTERY_COUNT per step (was 2). Lane zigzag is unchanged.
 func _spawn_jump_chain_at(lane: int, z0: float, pad_len: float, gap: float) -> void:
 	var heights: Array[float] = [1.45, 3.15, 4.90, 6.70]
 	var step_z: float = pad_len + gap
 	var hover: float = 0.55
 	var step_lanes: Array[int] = _jump_chain_step_lanes(lane, 4)
 	_jump_chain_hits = 0
+	var per_step: Array[int] = []
+	var before_all: int = _batteries_spawned
 	for i in range(4):
 		var z: float = z0 - float(i) * step_z
 		var y: float = heights[i]
@@ -1468,17 +1473,128 @@ func _spawn_jump_chain_at(lane: int, z0: float, pad_len: float, gap: float) -> v
 		_spawn_sky_platform(step_lane, z, pad_len, y, i + 1)
 		var prev_y: float = 0.0 if i == 0 else heights[i - 1]
 		var peak_y: float = prev_y + _jump_peak_height(1.0) * 0.82
-		var coin_z: float = z + gap * 0.55 + pad_len * 0.25
+		var peak_z: float = z + gap * 0.55 + pad_len * 0.25
+		var before_step: int = _batteries_spawned
 		# One chain_step peak — extra pickups must not stack jump-chain boost.
-		_spawn_one_coin_at_y(step_lane, coin_z, peak_y, 2, i + 1)
-		# One landing battery on the pad (readable reward, not a flood).
-		_spawn_one_coin_at_y(step_lane, z + pad_len * 0.22, y + hover, 1, 0, true)
+		_spawn_one_coin_at_y(step_lane, peak_z, peak_y, 2, i + 1)
+		var land_y: float = y + hover
+		var landing_zs: Array[float] = _neon_step_landing_zs(
+			step_lane, z, pad_len, peak_z, z, land_y, NEON_STEP_BATTERY_COUNT - 1
+		)
+		for lz in landing_zs:
+			_spawn_one_coin_at_y(step_lane, lz, land_y, 1, 0, true)
+		per_step.append(_batteries_spawned - before_step)
 		# Extra gold shop-coin on the pad (not chain_step — no boost stack).
-		_spawn_one_coin_at_y(step_lane, z, y + hover, 1, 0, true, "coin")
+		_spawn_one_coin_at_y(step_lane, z, land_y, 1, 0, true, "coin")
 	_spawn_obs_cd = maxf(_spawn_obs_cd, 2.2)
 	_banner_msg("JUMP CHAIN")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] jump chain lanes=", step_lanes, " pad=", "%.1f" % pad_len, " gap=", "%.1f" % gap, " batteries on steps+landings")
+		print("[Game3D] neon bridge batteries per_step=", per_step,
+			" total=", _batteries_spawned - before_all,
+			" was_per_step=2 lanes=", step_lanes,
+			" pad=", "%.1f" % pad_len, " gap=", "%.1f" % gap)
+
+
+## Even landing slots on one neon step. One pickup walk, then a handful of
+## obstacle/rival checks — not a per-sample scan (that spiked the chain frame).
+func _neon_step_landing_zs(
+	lane: int, center_z: float, pad_len: float, peak_z: float, coin_z: float,
+	world_y: float, want: int
+) -> Array[float]:
+	var out: Array[float] = []
+	if want <= 0 or pad_len < 1.0:
+		return out
+	var sep: float = _pickup_slot_z_near() + 0.08
+	var half: float = pad_len * 0.5
+	var inset: float = minf(0.35, half * 0.12)
+	var pad_a: float = center_z - half + inset
+	var pad_b: float = center_z + half - inset
+	if pad_b - pad_a <= sep:
+		return out
+	var blocked: Array[float] = [coin_z, peak_z]
+	for oz in _lane_pickup_zs(lane):
+		if oz < pad_a - sep or oz > pad_b + sep:
+			continue
+		blocked.append(oz)
+	blocked.sort()
+	var gap_a: Array[float] = []
+	var gap_b: Array[float] = []
+	var cursor: float = pad_a
+	for bz in blocked:
+		var b0: float = bz - sep
+		if b0 > cursor:
+			var g1: float = minf(b0, pad_b)
+			if g1 - cursor >= sep * 0.45:
+				gap_a.append(cursor)
+				gap_b.append(g1)
+		cursor = maxf(cursor, bz + sep)
+	if pad_b - cursor >= sep * 0.45:
+		gap_a.append(cursor)
+		gap_b.append(pad_b)
+	var total: float = 0.0
+	for i in range(gap_a.size()):
+		total += gap_b[i] - gap_a[i]
+	if total <= 0.0:
+		return out
+	var fl: int = _pickup_floor_from_y(world_y)
+	var left: int = want
+	for gi in range(gap_a.size()):
+		if left <= 0:
+			break
+		var glen: float = gap_b[gi] - gap_a[gi]
+		var n: int = left if gi == gap_a.size() - 1 else mini(left, int(round(float(want) * glen / total)))
+		while n > 1 and float(n - 1) * sep > glen + 0.001:
+			n -= 1
+		if n <= 0:
+			continue
+		for k in range(n):
+			if left <= 0:
+				break
+			var z: float = (gap_a[gi] + gap_b[gi]) * 0.5 if n == 1 else gap_a[gi] + glen * float(k) / float(n - 1)
+			if not _neon_landing_slot_ok(lane, z, world_y, fl, sep, out):
+				continue
+			out.append(z)
+			left -= 1
+	if left <= 0:
+		return out
+	for gi in range(gap_a.size()):
+		var z2: float = gap_a[gi]
+		while z2 <= gap_b[gi] + 0.001 and left > 0:
+			if _neon_landing_slot_ok(lane, z2, world_y, fl, sep, out):
+				out.append(z2)
+				left -= 1
+			z2 += sep
+	return out
+
+
+func _neon_landing_slot_ok(lane: int, z: float, world_y: float, fl: int, sep: float, chosen: Array[float]) -> bool:
+	for prev in chosen:
+		if absf(z - prev) < sep:
+			return false
+	if _pickup_blocked_by_obstacle(lane, z, world_y, fl):
+		return false
+	return not _pickup_rival_occupies_slot(lane, z, "battery")
+
+
+func _lane_pickup_zs(lane: int) -> Array[float]:
+	var zs: Array[float] = []
+	if _coins_root != null:
+		for child in _coins_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D):
+				continue
+			if child.has_method("is_active") and not bool(child.is_active()):
+				continue
+			if child.get("lane") == null or int(child.lane) != lane:
+				continue
+			zs.append((child as Node3D).global_position.z)
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if jk != "battery" and jk != "battery_y":
+			continue
+		if int(job.get("lane", -1)) != lane:
+			continue
+		zs.append(float(job.get("z", 0.0)))
+	return zs
 
 
 func _spawn_obstacle_at(lane: int, floor_lv: int, scene: PackedScene, spawn_z: float, length_mul: float = 1.0) -> void:
@@ -2810,17 +2926,21 @@ func _pickup_blocked_by_obstacle(lane: int, spawn_z: float, world_y: float, floo
 	return false
 
 
-## Gold coin vs battery: never share the same lane + nearby Z slot.
 ## Nearby Z = half lane width (~1.0) clamped to one pickup slot (~1.4).
-func _pickup_rival_occupies_slot(lane: int, spawn_z: float, kind: String) -> bool:
-	if _coins_root == null:
-		return false
-	var want_gold: bool = kind == "coin"
+func _pickup_slot_z_near() -> float:
 	var lanes := _lanes()
 	var half_lane: float = 1.0
 	if lanes.size() >= 2:
 		half_lane = absf(lanes[1] - lanes[0]) * 0.5
-	var z_near: float = clampf(half_lane, 1.0, 1.4)
+	return clampf(half_lane, 1.0, 1.4)
+
+
+## Gold coin vs battery: never share the same lane + nearby Z slot.
+func _pickup_rival_occupies_slot(lane: int, spawn_z: float, kind: String) -> bool:
+	if _coins_root == null:
+		return false
+	var want_gold: bool = kind == "coin"
+	var z_near: float = _pickup_slot_z_near()
 	for child in _coins_root.get_children():
 		if not is_instance_valid(child) or not (child is Node3D):
 			continue
