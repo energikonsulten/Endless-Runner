@@ -55,6 +55,10 @@ func _ready() -> void:
 			var raw := a.substr("--qa-seconds=".length())
 			if raw.is_valid_float():
 				qa_seconds = float(raw)
+		elif a.begins_with("--shot-interval="):
+			var iv := a.substr("--shot-interval=".length())
+			if iv.is_valid_float():
+				interval_seconds = maxf(float(iv), 0.25)
 		elif a == "--perf":
 			_perf_measure = true
 	if _qa_mode and not _perf_measure:

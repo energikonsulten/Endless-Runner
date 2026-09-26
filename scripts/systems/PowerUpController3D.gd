@@ -129,11 +129,12 @@ func get_hud_status() -> String:
 	for type in [PowerUp.Type.MAGNET, PowerUp.Type.SHIELD, PowerUp.Type.DOUBLE_COINS, PowerUp.Type.SPEEDBOOST]:
 		if not is_active(type):
 			continue
+		# Double Coins has its own icon + timer. Don't also print "2× BOOST" here.
+		if type == PowerUp.Type.DOUBLE_COINS:
+			continue
 		var remaining: float = get_remaining(type)
 		var name := _type_name(type)
-		if type == PowerUp.Type.DOUBLE_COINS:
-			name = "2× BOOST"
-		elif type == PowerUp.Type.SPEEDBOOST:
+		if type == PowerUp.Type.SPEEDBOOST:
 			name = "BOOST"
 		# End warning last 2 seconds
 		if remaining <= 2.0:

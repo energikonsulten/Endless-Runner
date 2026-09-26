@@ -205,6 +205,19 @@ func _ready() -> void:
 	global_position.y = 0.12
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		print("[Player3D] ready model=", _use_model, " scale=", visual_scale, " cam_z=", camera_distance)
+	_drop_dual_material_overrides(self)
+
+
+## Godot 4.7 logs four "material is null" lines on free if both overrides are set.
+func _drop_dual_material_overrides(n: Node) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.material_override != null and mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				if mi.get_surface_override_material(i) != null:
+					mi.set_surface_override_material(i, null)
+	for c in n.get_children():
+		_drop_dual_material_overrides(c)
 
 
 func _setup_cyber_runner() -> void:
@@ -1821,6 +1834,115 @@ func _apply_camera_pose(delta: float) -> void:
 	_camera.rotation_degrees = Vector3(pitch + shake_y * 2.0, 0.0, clampf(_cam_tilt, -3.0, 3.0))
 	_camera.near = 0.08
 	_camera.far = 280.0
+	_keep_camera_out_of_geometry()
+
+
+## Chase pose above is unchanged. This only runs when that point sits in a pad
+## or inside a solid, and moves the lens back into open air.
+func _keep_camera_out_of_geometry() -> void:
+	if _camera == null:
+		return
+	_nudge_camera_off_sky_pads()
+	_push_camera_out_of_solid()
+
+
+func _nudge_camera_off_sky_pads() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var player_p := global_position
+	for _pass in 4:
+		var cam_p := _camera.global_position
+		var blocker: Node3D = null
+		var top := 0.0
+		var half_x := 1.05
+		var half_z := 2.5
+		for n in tree.get_nodes_in_group("sky_platforms"):
+			if not (n is Node3D):
+				continue
+			var pad := n as Node3D
+			if int(pad.get("chain_step")) <= 0:
+				continue
+			half_x = 1.05
+			half_z = 2.5
+			if "platform_width" in pad:
+				half_x = float(pad.platform_width) * 0.5
+			if "platform_length" in pad:
+				half_z = float(pad.platform_length) * 0.5
+			# Adjacent lane too: a slab one lane over still fills the lens as it passes.
+			if absf(cam_p.x - pad.global_position.x) > half_x + 1.35:
+				continue
+			# Include the metre behind the slab. A pad just in front of the lens
+			# fills the frame even when the camera point is not inside the box.
+			var dz := cam_p.z - pad.global_position.z
+			if dz > half_z + 1.6 or dz < -(half_z + 0.05):
+				continue
+			top = pad.global_position.y
+			# Far under a high bridge: that is a normal view, not a clip.
+			if cam_p.y < top - 2.2:
+				continue
+			# Standing on this pad: the chase is already ~3.4 m above it.
+			if cam_p.y > top + 2.6:
+				continue
+			blocker = pad
+			break
+		if blocker == null:
+			return
+		var on_pad := absf(player_p.x - blocker.global_position.x) <= half_x + 0.35 \
+			and absf(player_p.z - blocker.global_position.z) <= half_z + 0.35 \
+			and player_p.y >= top - 0.5
+		if on_pad:
+			if cam_p.y < top + 0.75:
+				_camera.global_position.y = top + 0.75
+			return
+		# Keep the chase distance so the robot stays in frame. Slide sideways
+		# off the slab (one lane over still fills the lens as the pad passes).
+		var dx2 := cam_p.x - blocker.global_position.x
+		var side := 1.0 if dx2 >= 0.0 else -1.0
+		var want_x := blocker.global_position.x + side * (half_x + 1.55)
+		# Small slide only — a wide shove on the portrait frame pushes the robot off.
+		_camera.global_position.x = clampf(want_x, player_p.x - 0.55, player_p.x + 0.55)
+		if absf(dx2) <= half_x + 0.15 and cam_p.y < top + 1.15:
+			_camera.global_position.y = top + 1.15
+		return
+
+
+func _push_camera_out_of_solid() -> void:
+	var world := get_world_3d()
+	if world == null:
+		return
+	var space := world.direct_space_state
+	if space == null:
+		return
+	var cam_p := _camera.global_position
+	var point := PhysicsPointQueryParameters3D.new()
+	point.position = cam_p
+	# Obstacles, street/train hulls, sky pads. Not the runner, not pickups.
+	point.collision_mask = 2 | 4 | 16
+	point.collide_with_areas = false
+	point.collide_with_bodies = true
+	if space.intersect_point(point, 1).is_empty():
+		return
+	var from := global_position + Vector3(0.0, 1.2, 0.0)
+	var ray := PhysicsRayQueryParameters3D.create(from, cam_p)
+	ray.collision_mask = 2 | 4 | 16
+	ray.collide_with_areas = false
+	ray.collide_with_bodies = true
+	ray.exclude = [get_rid()]
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty():
+		return
+	var hit_pos: Vector3 = hit.position
+	var travel := from.distance_to(hit_pos)
+	var dist := from.distance_to(cam_p)
+	if travel + 0.04 >= dist:
+		return
+	var dir := cam_p - from
+	if dir.length() < 0.001:
+		return
+	dir = dir.normalized()
+	var stop := clampf(travel - 0.42, 0.4, dist)
+	_camera.global_position = from + dir * stop
 
 
 func _ensure_contact_shadow() -> void:

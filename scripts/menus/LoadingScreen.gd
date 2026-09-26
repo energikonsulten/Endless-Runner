@@ -167,6 +167,10 @@ func _go_menu() -> void:
 		print("[LoadingScreen] selftest-hit → Game3D (not --qa)")
 		get_tree().change_scene_to_file("res://scenes/main/Game3D.tscn")
 		return
+	if OS.is_debug_build() and _cli_flag("--selftest-hud"):
+		print("[LoadingScreen] selftest-hud → Game3D (not --qa)")
+		get_tree().change_scene_to_file("res://scenes/main/Game3D.tscn")
+		return
 	if _cli_wants_qa():
 		var hardcore := _cli_wants_hardcore()
 		var gm := get_node_or_null("/root/GameMode")

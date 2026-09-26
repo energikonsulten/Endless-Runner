@@ -20,7 +20,6 @@ const LAYER_SKY := 16 # physics layer 5 (bit 4 → value 16)
 var _scroll_speed: float = -1.0
 var _active: bool = true
 var paused: bool = false
-var _visual_hidden: bool = false
 
 
 func _ready() -> void:
@@ -36,7 +35,6 @@ func _physics_process(delta: float) -> void:
 	var speed: float = get_scroll_speed()
 	if speed > 0.0:
 		global_position.z += speed * delta
-	_hide_mesh_if_camera_inside()
 	_try_despawn()
 
 
@@ -151,33 +149,6 @@ func _build_visual() -> void:
 			cm.cull_mode = BaseMaterial3D.CULL_BACK
 			ch.material_override = cm
 			add_child(ch)
-	_visual_hidden = false
-	_hide_mesh_if_camera_inside()
-
-
-## Chase cam sits ~7 m behind the runner. A long lime step can contain that point.
-## Hide the mesh (collision stays) so the frame is not a solid green slab.
-func _hide_mesh_if_camera_inside() -> void:
-	if chain_step <= 0:
-		return
-	var cam := get_viewport().get_camera_3d()
-	var hide := false
-	if cam != null:
-		var p := cam.global_position
-		var half_x := platform_width * 0.5 + 0.25
-		var half_z := platform_length * 0.5 + 0.35
-		if absf(p.x - global_position.x) <= half_x and absf(p.z - global_position.z) <= half_z:
-			var top := global_position.y + 0.06
-			var bot := global_position.y - 0.14
-			var band := maxf(cam.near, 0.05) + 0.9
-			if p.y <= top + band and p.y >= bot - 0.25:
-				hide = true
-	if hide == _visual_hidden:
-		return
-	_visual_hidden = hide
-	for c in get_children():
-		if c is MeshInstance3D:
-			(c as MeshInstance3D).visible = not hide
 
 
 func _try_despawn() -> void:

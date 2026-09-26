@@ -227,6 +227,8 @@ var _qa_scan: bool = false
 ## Debug-only, not --qa. Spawns one LOW on the player and expects a kill.
 var _selftest_hit: bool = false
 var _selftest_t: float = -1.0
+var _selftest_hud: bool = false
+var _selftest_hud_t: float = -1.0
 var _scroll_nodes: Array[Node] = []
 ## World pause (boot, death, level break, timestop). Queued spawns must not scroll.
 var _world_paused: bool = false
@@ -234,6 +236,10 @@ var _world_paused: bool = false
 var _pending_spawns: Array[Dictionary] = []
 var _heavy_built_frame: int = -1
 var _heavy_built_count: int = 0
+## Battery GLBs warmed at boot and reused. A fresh pair after a ramp was a 33–40 ms hitch.
+var _battery_pool: Array[Node] = []
+var _batteries_prewarmed: bool = false
+const BATTERY_POOL_WARM := 12
 ## FULL, ramp, battery GLB, speedboost GLB, gold discs. Max 2 nodes per frame.
 const HEAVY_SPAWN_CAP := 2
 ## Lime neon step: chain peak + landings. Was 2 (1 peak + 1 landing).
@@ -267,6 +273,7 @@ func _ready() -> void:
 	_qa_god = _cli_wants_qa()
 	_qa_scan = _cli_flag("--qa-scan")
 	_selftest_hit = OS.is_debug_build() and _cli_flag("--selftest-hit")
+	_selftest_hud = OS.is_debug_build() and _cli_flag("--selftest-hud")
 	if _qa_god:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 			print("[Game3D] QA GOD mode (CLI --qa/--god)")
@@ -304,6 +311,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _selftest_hit:
 		_tick_selftest_hit(delta)
+	if _selftest_hud:
+		_tick_selftest_hud(delta)
 	# Boot hold: let scene render fully, then release character into the run.
 	# Intro heavy nodes drain here while the world is paused (same Z as an immediate spawn).
 	if _boot_hold:
@@ -1221,6 +1230,7 @@ func _banner_level(level: int) -> void:
 
 func _spawn_intro_pack() -> void:
 	## Fair open: short welcome batteries + gold shop-coins (distinct lanes)
+	_prewarm_battery_pool()
 	_spawn_coin_line(1, -8.0, 2, 1.45, 0)
 	_spawn_coin_line(0, -11.5, 5, 1.4, 0, 1, "coin")
 	_spawn_obstacle_at(0, 0, _scene_low, -22.0)
@@ -1767,6 +1777,69 @@ func _realize_ramp(job: Dictionary) -> void:
 	_hold_if_world_paused(portal)
 
 
+func _prewarm_battery_pool() -> void:
+	if _batteries_prewarmed or _coins_root == null or _scene_coin == null:
+		return
+	_batteries_prewarmed = true
+	for _i in BATTERY_POOL_WARM:
+		var coin := _scene_coin.instantiate()
+		if "pickup_kind" in coin:
+			coin.pickup_kind = "battery"
+		if coin.has_method("set_pooled"):
+			coin.set_pooled(true)
+		_coins_root.add_child(coin)
+		_wire_coin_collected(coin)
+		if coin.has_signal("despawned") and not coin.despawned.is_connected(_on_pooled_coin_despawned):
+			coin.despawned.connect(_on_pooled_coin_despawned.bind(coin))
+		if coin is Node3D:
+			(coin as Node3D).global_position = Vector3(0.0, -420.0, 40.0)
+		if coin.has_method("deactivate"):
+			coin.deactivate()
+		else:
+			coin.visible = false
+			if not _battery_pool.has(coin):
+				_battery_pool.append(coin)
+
+
+func _on_pooled_coin_despawned(coin: Node) -> void:
+	if coin == null or not is_instance_valid(coin):
+		return
+	if coin.get("_pooled") != true:
+		return
+	if not _battery_pool.has(coin):
+		_battery_pool.append(coin)
+	coin.visible = false
+	if coin is Node3D:
+		(coin as Node3D).global_position = Vector3(0.0, -420.0, 40.0)
+
+
+func _claim_battery_node() -> Node:
+	while not _battery_pool.is_empty():
+		var pooled: Node = _battery_pool.pop_back()
+		if is_instance_valid(pooled):
+			if "pickup_kind" in pooled:
+				pooled.pickup_kind = "battery"
+			return pooled
+	var coin := _scene_coin.instantiate()
+	if "pickup_kind" in coin:
+		coin.pickup_kind = "battery"
+	if coin.has_method("set_pooled"):
+		coin.set_pooled(true)
+	_coins_root.add_child(coin)
+	_wire_coin_collected(coin)
+	if coin.has_signal("despawned") and not coin.despawned.is_connected(_on_pooled_coin_despawned):
+		coin.despawned.connect(_on_pooled_coin_despawned.bind(coin))
+	return coin
+
+
+func _wire_coin_collected(coin: Node) -> void:
+	if coin == null or coin.has_meta("collect_wired"):
+		return
+	coin.set_meta("collect_wired", true)
+	if coin.has_signal("collected"):
+		coin.collected.connect(func(amt: int) -> void: _on_coin_collected(amt, coin))
+
+
 func _realize_battery(job: Dictionary) -> void:
 	if _coins_root == null or _scene_coin == null:
 		return
@@ -1777,10 +1850,9 @@ func _realize_battery(job: Dictionary) -> void:
 	var value := int(job.get("value", 1))
 	var high_value := bool(job.get("high", false))
 	var speed := float(job.get("speed", world_speed))
-	var coin: Node = _scene_coin.instantiate()
+	var coin: Node = _claim_battery_node()
 	if "pickup_kind" in coin:
 		coin.pickup_kind = kind
-	_coins_root.add_child(coin)
 	var lanes := _lanes()
 	if "lane_positions" in coin:
 		coin.lane_positions = lanes
@@ -1798,8 +1870,7 @@ func _realize_battery(job: Dictionary) -> void:
 			coin.coin_value = 2
 		if coin.has_method("_apply_value_look"):
 			coin._apply_value_look()
-	if coin.has_signal("collected"):
-		coin.collected.connect(func(amt: int) -> void: _on_coin_collected(amt, coin))
+	_wire_coin_collected(coin)
 	if _powerups and _powerups.has_method("on_coin_spawned"):
 		_powerups.on_coin_spawned(coin)
 	_hold_if_world_paused(coin)
@@ -1815,10 +1886,9 @@ func _realize_battery_y(job: Dictionary) -> void:
 	var value := int(job.get("value", 1))
 	var chain_step := int(job.get("chain", 0))
 	var speed := float(job.get("speed", world_speed))
-	var coin: Node = _scene_coin.instantiate()
+	var coin: Node = _claim_battery_node()
 	if "pickup_kind" in coin:
 		coin.pickup_kind = kind
-	_coins_root.add_child(coin)
 	var lanes := _lanes()
 	if "lane_positions" in coin:
 		coin.lane_positions = lanes
@@ -1833,8 +1903,7 @@ func _realize_battery_y(job: Dictionary) -> void:
 		coin.coin_value = value
 		if coin.has_method("_apply_value_look"):
 			coin._apply_value_look()
-	if coin.has_signal("collected"):
-		coin.collected.connect(func(amt: int) -> void: _on_coin_collected(amt, coin))
+	_wire_coin_collected(coin)
 	if _powerups and _powerups.has_method("on_coin_spawned"):
 		_powerups.on_coin_spawned(coin)
 	_hold_if_world_paused(coin)
@@ -4570,29 +4639,31 @@ func _ensure_double_buff_hud() -> void:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	icon.anchor_left = 0.5
-	icon.anchor_right = 0.5
+	# Bottom-left, above the QA status line (that line sits at offset_top -48).
+	icon.anchor_left = 0.0
+	icon.anchor_right = 0.0
 	icon.anchor_top = 1.0
 	icon.anchor_bottom = 1.0
-	icon.offset_left = -128.0
-	icon.offset_right = -64.0
-	icon.offset_top = -118.0
-	icon.offset_bottom = -54.0
+	icon.offset_left = 16.0
+	icon.offset_right = 76.0
+	icon.offset_top = -156.0
+	icon.offset_bottom = -96.0
 	icon.visible = false
 	ui.add_child(icon)
 	_double_buff_icon = icon
 	var lbl := Label.new()
 	lbl.name = "DoubleBuffTime"
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.anchor_left = 0.5
-	lbl.anchor_right = 0.5
+	lbl.anchor_left = 0.0
+	lbl.anchor_right = 0.0
 	lbl.anchor_top = 1.0
 	lbl.anchor_bottom = 1.0
-	lbl.offset_left = -58.0
-	lbl.offset_right = 160.0
-	lbl.offset_top = -112.0
-	lbl.offset_bottom = -60.0
+	lbl.offset_left = 84.0
+	lbl.offset_right = 320.0
+	lbl.offset_top = -150.0
+	lbl.offset_bottom = -102.0
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	lbl.add_theme_font_size_override("font_size", 22)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
 	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.02, 0.95))
@@ -4768,6 +4839,38 @@ func _tick_selftest_hit(delta: float) -> void:
 	if _selftest_t > 2.5:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 			print("SELFTEST_HIT_FAIL")
+		get_tree().quit(1)
+
+
+## No --qa. Activates Double Coins and counts visible "2× BOOST" labels. Test save only.
+func _tick_selftest_hud(delta: float) -> void:
+	if _boot_hold or _powerups == null:
+		return
+	if _selftest_hud_t < 0.0:
+		if _powerups.has_method("activate"):
+			_powerups.activate(PowerUp.Type.DOUBLE_COINS, 10.0)
+		_update_hud()
+		_selftest_hud_t = 0.0
+		return
+	_selftest_hud_t += delta
+	if _selftest_hud_t < 0.2:
+		return
+	_update_hud()
+	var hits: PackedStringArray = []
+	var ui := get_node_or_null("UI")
+	if ui:
+		for c in ui.get_children():
+			if not (c is Label) or not (c as CanvasItem).visible:
+				continue
+			var txt := str((c as Label).text)
+			if txt.find("2×") >= 0 or txt.find("2x") >= 0 or txt.find("BOOST") >= 0:
+				hits.append("%s=%s" % [c.name, txt])
+	print("[Game3D] HUD double labels=", hits.size(), " ", "; ".join(hits))
+	if hits.size() == 1:
+		print("HUD_DOUBLE_OK")
+		get_tree().quit(0)
+	else:
+		print("HUD_DOUBLE_FAIL")
 		get_tree().quit(1)
 
 

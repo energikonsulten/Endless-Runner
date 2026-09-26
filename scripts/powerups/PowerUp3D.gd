@@ -47,10 +47,8 @@ static var _boost_fallback: Resource = null
 static var _boost_fallback_checked: bool = false
 ## Cached once. Instantiate per pickup — never load() on spawn.
 const DOUBLE_MESH: PackedScene = preload("res://assets/models/double_pickup.glb")
-## Glb longest side is 0.35 m (flat, normal +Y). 1.85 reads ~0.65 m, like the shield/cube.
+## v2 longest side is 0.35 m (flat, normal +Y), same as v1. 1.85 reads ~0.65 m.
 const DOUBLE_MESH_SCALE := 1.85
-const DOUBLE_EMISSION_ENERGY := 3.5
-static var _double_mat: StandardMaterial3D = null
 static var _double_mesh_logged: bool = false
 var _double_shot_sent: bool = false
 
@@ -268,44 +266,16 @@ func _try_attach_double_mesh() -> void:
 	inst.scale = Vector3(DOUBLE_MESH_SCALE, DOUBLE_MESH_SCALE, DOUBLE_MESH_SCALE)
 	# Sit the plate just in front of the gold glow so the emblem stays readable.
 	inst.position = Vector3(0.0, 0.0, 0.12)
-	_apply_double_emission(inst)
 	_icon_root.add_child(inst)
+	# The shared glow sphere is wider than the plate and hides the baked "2×".
+	if _glow:
+		_glow.scale = Vector3(0.38, 0.38, 0.38)
 	if _mesh:
 		_mesh.visible = false
 	if not _double_mesh_logged:
 		_double_mesh_logged = true
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 			print("[PowerUp3D] double mesh res://assets/models/double_pickup.glb")
-
-
-func _apply_double_emission(root: Node) -> void:
-	if root is MeshInstance3D:
-		(root as MeshInstance3D).material_override = _double_emission_material(root as MeshInstance3D)
-	for c in root.get_children():
-		_apply_double_emission(c)
-
-
-func _double_emission_material(mi: MeshInstance3D) -> StandardMaterial3D:
-	if _double_mat != null:
-		return _double_mat
-	var src: Material = null
-	if mi.mesh != null and mi.mesh.get_surface_count() > 0:
-		src = mi.mesh.surface_get_material(0)
-	if src == null:
-		src = mi.get_active_material(0)
-	var mat: StandardMaterial3D
-	if src is StandardMaterial3D:
-		mat = (src as StandardMaterial3D).duplicate() as StandardMaterial3D
-	else:
-		mat = StandardMaterial3D.new()
-	# Albedo is the emission map: black plate stays dark, gold and green pop.
-	mat.emission_enabled = true
-	if mat.albedo_texture != null:
-		mat.emission_texture = mat.albedo_texture
-	mat.emission = Color(1.0, 1.0, 1.0)
-	mat.emission_energy_multiplier = DOUBLE_EMISSION_ENERGY
-	_double_mat = mat
-	return mat
 
 
 func _notify_double_shot(tag: String) -> void:

@@ -163,6 +163,12 @@ func clear_magnet_target() -> void:
 func setup(p_lane: int, spawn_z: float, speed: float = -1.0, p_floor: int = 0) -> void:
 	lane = clampi(p_lane, 0, maxi(lane_positions.size() - 1, 0))
 	floor_level = p_floor
+	# Pooled batteries come back with the collect tween's scale and the last chain step.
+	scale = Vector3.ONE
+	hover_height = 0.5
+	jump_chain_step = 0
+	is_high_value = false
+	coin_value = 1
 	_apply_lane()
 	global_position.z = spawn_z
 	# Single hover offset (mesh/collision sit at origin — no double lift)
@@ -372,7 +378,19 @@ func _contrast_mesh_instance(mi: MeshInstance3D) -> void:
 		src = mi.get_active_material(0)
 	if src == null and mi.mesh:
 		src = mi.mesh.surface_get_material(0)
-	mi.material_override = _make_contrast_mat(src)
+	_set_only_override(mi, _make_contrast_mat(src))
+
+
+## material_override plus a surface override makes Godot 4.7 log
+## "Parameter material is null" four times when the mesh is freed.
+func _set_only_override(mi: MeshInstance3D, mat: Material) -> void:
+	if mi == null:
+		return
+	if mi.mesh:
+		for i in mi.mesh.get_surface_count():
+			if mi.get_surface_override_material(i) != null:
+				mi.set_surface_override_material(i, null)
+	mi.material_override = mat
 
 
 func _make_contrast_mat(src: Material) -> StandardMaterial3D:
@@ -449,7 +467,7 @@ func _apply_value_look() -> void:
 		mat.emission_energy_multiplier = 1.5
 		mat.next_pass = _battery_rim_mat(Color(0.4, 1.0, 0.52), 2.1, 0.02)
 	_mesh.scale = s
-	_mesh.material_override = mat
+	_set_only_override(_mesh, mat)
 
 
 func _apply_coin_look() -> void:
@@ -478,7 +496,7 @@ func _apply_coin_look() -> void:
 		mat.emission_energy_multiplier = 1.7
 		mat.next_pass = _battery_rim_mat(Color(1.0, 0.82, 0.22), 2.0, 0.012)
 	_mesh.scale = s
-	_mesh.material_override = mat
+	_set_only_override(_mesh, mat)
 	_mesh.rotation_degrees.x = 90.0
 
 
