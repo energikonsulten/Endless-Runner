@@ -117,7 +117,7 @@ Both the Fas 46 bridge-battery change and this underground-coin change are in th
 
 Local commit only. Not pushed. Staged list is the two paths below. Not staged: `export_presets.cfg`, keystores, `builds/`, `screenshots/`, `android/`, `.godot/`, the AAB, or the real save.
 
-Commit: `COMMIT_HASH_HERE`
+Commit: `f729b338736ff3a540c7a0dd86ca3ddabe1cd98e`
 
 ---
 
