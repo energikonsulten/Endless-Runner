@@ -1,0 +1,229 @@
+[gd_scene load_steps=5 format=3 uid="uid://bmainmenu01"]
+
+[ext_resource type="Script" path="res://scripts/menus/MainMenu.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bupgradeshop01" path="res://scenes/ui/UpgradeShop.tscn" id="2_shop"]
+[ext_resource type="PackedScene" uid="uid://bskinselect01" path="res://scenes/ui/SkinSelect.tscn" id="3_skins"]
+[ext_resource type="Script" path="res://scripts/menus/MainMenuBG.gd" id="4_bg"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_bg")
+zoom_min = 1.04
+zoom_max = 1.12
+zoom_period_sec = 13.0
+drift_px = 22.0
+drift_period_sec = 11.5
+dust_count = 40
+rain_count = 30
+side_vignette = 0.16
+
+[node name="Accent" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 8.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.2, 0.9, 1, 0.9)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 48
+text = "ENDLESS RUNNER"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Cyber Neon Runner · Dual Floors · Pro"
+horizontal_alignment = 1
+
+[node name="SpacerStats" type="Control" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="BankLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.95, 0.7, 1)
+theme_override_font_sizes/font_size = 26
+text = "BANK  0"
+horizontal_alignment = 1
+
+[node name="HighscoreLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "HIGHSCORE  0"
+horizontal_alignment = 1
+
+[node name="SpacerButtons" type="Control" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="PlayButton" type="Button" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Play"
+
+[node name="UpgradesButton" type="Button" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Upgrades"
+
+[node name="SkinsButton" type="Button" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Skins"
+
+[node name="ShopButton" type="Button" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Shop (IAP)"
+
+[node name="ScoreboardsButton" type="Button" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Scoreboards"
+
+[node name="AchievementsButton" type="Button" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Achievements"
+
+[node name="SettingsButton" type="Button" parent="Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Settings"
+
+[node name="StatusLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 16
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="VersionLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.5, 0.6, 1)
+theme_override_font_sizes/font_size = 14
+text = "3D Runner"
+horizontal_alignment = 1
+
+[node name="ModeSelect" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Dim" type="ColorRect" parent="ModeSelect"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.08, 0.78)
+
+[node name="Panel" type="PanelContainer" parent="ModeSelect"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -220.0
+offset_right = 240.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="ModeSelect/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="ModeSelect/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "CHOOSE YOUR RUN"
+horizontal_alignment = 1
+
+[node name="DescLabel" type="Label" parent="ModeSelect/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.86, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Neon city · dual floors · robot runner"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CasualButton" type="Button" parent="ModeSelect/Panel/VBox"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "▶ CASUAL"
+
+[node name="HardcoreButton" type="Button" parent="ModeSelect/Panel/VBox"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.5, 1)
+theme_override_font_sizes/font_size = 28
+text = "⚡ HARDCORE"
+
+[node name="BackButton" type="Button" parent="ModeSelect/Panel/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Back"
+
+[node name="UpgradeShop" parent="." instance=ExtResource("2_shop")]
+visible = false
+
+[node name="SkinSelect" parent="." instance=ExtResource("3_skins")]
+visible = false

@@ -1,0 +1,67 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
+[application]
+
+config/name="Endless Runner"
+config/description="Hybrid-casual endless runner for Google Play"
+config/version="0.1.0"
+run/main_scene="res://scenes/menus/LoadingScreen.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+SaveManager="*res://autoload/SaveManager.gd"
+AchievementManager="*res://autoload/AchievementManager.gd"
+AnalyticsManager="*res://autoload/AnalyticsManager.gd"
+AudioManager="*res://autoload/AudioManager.gd"
+AdManager="*res://autoload/AdManager.gd"
+IAPManager="*res://autoload/IAPManager.gd"
+GameMode="*res://autoload/GameMode.gd"
+ScreenshotCapture="*res://autoload/ScreenshotCapture.gd"
+PerfLogger="*res://autoload/PerfLogger.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=360
+window/size/window_height_override=640
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep_width"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[layer_names]
+
+2d_physics/layer_1="player"
+3d_physics/layer_1="player"
+2d_physics/layer_2="obstacles"
+3d_physics/layer_2="obstacles"
+2d_physics/layer_3="ground"
+3d_physics/layer_3="ground"
+2d_physics/layer_4="pickups"
+3d_physics/layer_4="pickups"
+2d_physics/layer_5="sky"
+3d_physics/layer_5="sky"
+
+[rendering]
+textures/vram_compression/import_etc2_astc=true
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="mobile"

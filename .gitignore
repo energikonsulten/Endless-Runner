@@ -6,10 +6,14 @@ export_presets.cfg
 *.apk
 *.aab
 *.zip
+builds/
 builds/*.apk
 builds/*.aab
+android/
 android_release.keystore
 *.keystore
+*.jks
+keystore*.properties
 *release*.txt
 
 # Imports / OS

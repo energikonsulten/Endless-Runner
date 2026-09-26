@@ -1,0 +1,319 @@
+[gd_scene load_steps=24 format=3 uid="uid://bplayer3d001"]
+
+[ext_resource type="Script" path="res://scripts/player/Player3D.gd" id="1_script"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.32
+height = 1.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.96, 0.78, 0.68, 1)
+metallic = 0.05
+roughness = 0.55
+emission_enabled = true
+emission = Color(0.4, 0.2, 0.15, 1)
+emission_energy_multiplier = 0.05
+
+[sub_resource type="StandardMaterial3D" id="Mat_suit"]
+albedo_color = Color(0.78, 0.82, 0.9, 1)
+metallic = 0.72
+roughness = 0.28
+emission_enabled = true
+emission = Color(0.7, 0.76, 0.84, 1)
+emission_energy_multiplier = 0.08
+
+[sub_resource type="StandardMaterial3D" id="Mat_accent"]
+albedo_color = Color(0.15, 0.95, 1, 1)
+metallic = 0.35
+roughness = 0.18
+emission_enabled = true
+emission = Color(0.1, 0.9, 1, 1)
+emission_energy_multiplier = 2.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_magenta"]
+albedo_color = Color(1, 0.2, 0.75, 1)
+metallic = 0.3
+roughness = 0.2
+emission_enabled = true
+emission = Color(1, 0.1, 0.65, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="StandardMaterial3D" id="Mat_hair"]
+albedo_color = Color(0.08, 0.08, 0.12, 1)
+metallic = 0.15
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Mat_shield"]
+transparency = 1
+albedo_color = Color(0.45, 0.92, 1, 0.08)
+emission_enabled = true
+emission = Color(0.35, 0.85, 1, 1)
+emission_energy_multiplier = 0.45
+roughness = 0.05
+
+[sub_resource type="SphereMesh" id="Sph_head"]
+radius = 0.2
+height = 0.4
+radial_segments = 32
+rings = 16
+
+[sub_resource type="SphereMesh" id="Sph_hair"]
+radius = 0.21
+height = 0.32
+radial_segments = 28
+rings = 12
+is_hemisphere = true
+
+[sub_resource type="BoxMesh" id="Box_visor"]
+size = Vector3(0.34, 0.1, 0.08)
+
+[sub_resource type="SphereMesh" id="Sph_eye"]
+radius = 0.035
+height = 0.07
+radial_segments = 16
+rings = 8
+
+[sub_resource type="CapsuleMesh" id="Cap_torso"]
+radius = 0.22
+height = 0.55
+radial_segments = 24
+rings = 8
+
+[sub_resource type="BoxMesh" id="Box_chest"]
+size = Vector3(0.22, 0.28, 0.05)
+
+[sub_resource type="CapsuleMesh" id="Cap_pelvis"]
+radius = 0.18
+height = 0.22
+radial_segments = 20
+
+[sub_resource type="CapsuleMesh" id="Cap_thigh"]
+radius = 0.09
+height = 0.42
+radial_segments = 20
+
+[sub_resource type="CapsuleMesh" id="Cap_shin"]
+radius = 0.075
+height = 0.4
+radial_segments = 20
+
+[sub_resource type="BoxMesh" id="Box_leg_light"]
+size = Vector3(0.06, 0.26, 0.03)
+
+[sub_resource type="BoxMesh" id="Box_foot"]
+size = Vector3(0.14, 0.07, 0.26)
+
+[sub_resource type="CapsuleMesh" id="Cap_arm"]
+radius = 0.055
+height = 0.48
+radial_segments = 16
+
+[sub_resource type="SphereMesh" id="Sph_joint"]
+radius = 0.07
+height = 0.14
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="Sph_hand"]
+radius = 0.055
+height = 0.11
+radial_segments = 14
+rings = 7
+
+[sub_resource type="SphereMesh" id="Sph_shield"]
+radius = 0.85
+height = 1.7
+radial_segments = 32
+rings = 16
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_trail"]
+direction = Vector3(0, 0.15, 1)
+spread = 16.0
+initial_velocity_min = 2.5
+initial_velocity_max = 6.0
+gravity = Vector3(0, 0.25, 0)
+scale_min = 0.04
+scale_max = 0.12
+color = Color(0.3, 0.95, 1, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_trail"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.4, 0.95, 1, 0.7)
+emission_enabled = true
+emission = Color(0.3, 0.9, 1, 1)
+emission_energy_multiplier = 2.0
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="Quad_trail"]
+size = Vector2(0.12, 0.12)
+material = SubResource("Mat_trail")
+
+[node name="Player3D" type="CharacterBody3D"]
+collision_layer = 1
+collision_mask = 4
+floor_stop_on_slope = false
+script = ExtResource("1_script")
+lane = 1
+lane_positions = Array[float]([-2.0, 0.0, 2.0])
+speed = 12.0
+jump_force = 11.5
+gravity = 34.0
+visual_scale = 1.0
+use_cyber_runner = true
+cyber_target_height = 1.55
+cyber_yaw_degrees = 180.0
+run_fast_speed_threshold = 16.0
+camera_base_fov = 50.0
+camera_max_fov = 55.0
+camera_distance = 6.85
+camera_height = 3.4
+camera_pitch_deg = -18.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+mesh = SubResource("Cap_torso")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="ChestStripe" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.2)
+mesh = SubResource("Box_chest")
+surface_material_override/0 = SubResource("Mat_accent")
+
+[node name="Pelvis" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("Cap_pelvis")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="HipL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.58, 0)
+mesh = SubResource("Sph_joint")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="HipR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.58, 0)
+mesh = SubResource("Sph_joint")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="LegL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.36, 0)
+mesh = SubResource("Cap_thigh")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="LegLShin" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.1, 0)
+mesh = SubResource("Cap_shin")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="LegLLight" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.12, 0.09)
+mesh = SubResource("Box_leg_light")
+surface_material_override/0 = SubResource("Mat_accent")
+
+[node name="LegR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.36, 0)
+mesh = SubResource("Cap_thigh")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="LegRShin" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.1, 0)
+mesh = SubResource("Cap_shin")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="LegRLight" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.12, 0.09)
+mesh = SubResource("Box_leg_light")
+surface_material_override/0 = SubResource("Mat_magenta")
+
+[node name="FootL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, -0.05, 0.05)
+mesh = SubResource("Box_foot")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="FootR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, -0.05, 0.05)
+mesh = SubResource("Box_foot")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="ShoulderL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.28, 0)
+mesh = SubResource("Sph_joint")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="ShoulderR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.28, 0)
+mesh = SubResource("Sph_joint")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="ArmL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 1.0, 0)
+mesh = SubResource("Cap_arm")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="ArmR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 1.0, 0)
+mesh = SubResource("Cap_arm")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="HandL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 0.72, 0)
+mesh = SubResource("Sph_hand")
+surface_material_override/0 = SubResource("Mat_skin")
+
+[node name="HandR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.72, 0)
+mesh = SubResource("Sph_hand")
+surface_material_override/0 = SubResource("Mat_skin")
+
+[node name="HeadMesh" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+mesh = SubResource("Sph_head")
+surface_material_override/0 = SubResource("Mat_skin")
+
+[node name="Hair" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0.02)
+mesh = SubResource("Sph_hair")
+surface_material_override/0 = SubResource("Mat_hair")
+
+[node name="Visor" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, -0.16)
+mesh = SubResource("Box_visor")
+surface_material_override/0 = SubResource("Mat_accent")
+
+[node name="EyeL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 1.56, -0.18)
+mesh = SubResource("Sph_eye")
+surface_material_override/0 = SubResource("Mat_accent")
+
+[node name="EyeR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 1.56, -0.18)
+mesh = SubResource("Sph_eye")
+surface_material_override/0 = SubResource("Mat_accent")
+
+[node name="ShieldBubble" type="MeshInstance3D" parent="Visual"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+mesh = SubResource("Sph_shield")
+surface_material_override/0 = SubResource("Mat_shield")
+
+[node name="SpeedTrail" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.4)
+emitting = false
+amount = 16
+lifetime = 0.28
+randomness = 0.4
+process_material = SubResource("PPM_trail")
+draw_pass_1 = SubResource("Quad_trail")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9511, 0.3090, 0, -0.3090, 0.9511, 0, 3.4, 6.85)
+current = true
+fov = 50.0
+near = 0.1
+far = 110.0

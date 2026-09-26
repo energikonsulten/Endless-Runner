@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3 uid="uid://bspeedboost3d01"]
+
+[ext_resource type="Script" path="res://scripts/powerups/PowerUp3D.gd" id="1_script"]
+
+[sub_resource type="PrismMesh" id="PrismMesh_body"]
+size = Vector3(0.42, 0.72, 0.22)
+
+[sub_resource type="SphereMesh" id="SphereMesh_glow"]
+radius = 0.58
+height = 1.16
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_hit"]
+radius = 0.58
+
+[node name="SpeedBoost3D" type="Area3D"]
+collision_layer = 8
+collision_mask = 1
+script = ExtResource("1_script")
+powerup_type = 5
+duration = 10.0
+lane_positions = Array[float]([-2.0, 0.0, 2.0])
+base_speed = 12.0
+
+[node name="Glow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("SphereMesh_glow")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("PrismMesh_body")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("SphereShape3D_hit")

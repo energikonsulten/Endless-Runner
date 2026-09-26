@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3 uid="uid://bcoinspawner01"]
+
+[ext_resource type="Script" path="res://scripts/powerups/CoinSpawner.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bcoinfas01" path="res://scenes/powerups/Coin.tscn" id="2_coin"]
+
+[node name="CoinSpawner" type="Node2D"]
+script = ExtResource("1_script")
+coin_scene = ExtResource("2_coin")
+spawn_interval = 0.85
+spawn_interval_variance = 0.35
+initial_delay = 0.5
+spawn_y_offset = -640.0
+min_coin_spacing = 140.0
+obstacle_clearance = 100.0
+spawn_chance = 0.85
+lane_positions = Array[float]([-160.0, 0.0, 160.0])
+pool_prewarm = 12
+pool_max_size = 40
+
+[node name="CoinContainer" type="Node2D" parent="."]

@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3 uid="uid://bcoinfas01"]
+
+[ext_resource type="Script" path="res://scripts/powerups/Coin.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/powerups/coin.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_coin"]
+radius = 18.0
+
+[node name="Coin" type="Area2D"]
+collision_layer = 8
+collision_mask = 1
+monitoring = true
+monitorable = true
+script = ExtResource("1_script")
+coin_value = 1
+score_value = 10
+lane = 1
+lane_positions = Array[float]([-160.0, 0.0, 160.0])
+base_speed = 380.0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+texture_filter = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_coin")

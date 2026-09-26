@@ -1,0 +1,351 @@
+[gd_scene load_steps=14 format=3 uid="uid://bgame3d001"]
+
+[ext_resource type="Script" path="res://scripts/main/Game3D.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://scenes/player/Player3D.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/systems/ScrollingRoad3D.gd" id="3_road"]
+[ext_resource type="Script" path="res://scripts/systems/PowerUpController3D.gd" id="4_puctrl"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DeathScreen.tscn" id="5_death"]
+[ext_resource type="Script" path="res://scripts/managers/LevelManager.gd" id="6_level"]
+[ext_resource type="PackedScene" path="res://scenes/ui/LevelCompleteScreen.tscn" id="7_break"]
+[ext_resource type="PackedScene" path="res://scenes/ui/LevelBanner.tscn" id="8_banner"]
+[ext_resource type="PackedScene" path="res://scenes/ui/UpgradeShop.tscn" id="9_shop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SkinSelect.tscn" id="10_skins"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(24, 0.4, 360)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floorvis"]
+transparency = 1
+albedo_color = Color(0, 0, 0, 0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor_vis"]
+material = SubResource("StandardMaterial3D_floorvis")
+size = Vector3(24, 0.05, 120)
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.04, 0.02, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.3, 0.75, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.48
+glow_strength = 0.8
+glow_bloom = 0.14
+fog_enabled = true
+fog_light_color = Color(0.35, 0.1, 0.45, 1)
+fog_density = 0.01
+fog_sky_affect = 0.6
+volumetric_fog_enabled = false
+
+[node name="Game3D" type="Node3D"]
+script = ExtResource("1_game")
+base_world_speed = 13.5
+score_per_meter = 2.0
+score_per_coin = 10
+ramp_duration_seconds = 10.0
+obstacle_spawn_interval = 1.55
+obstacle_spawn_z = -84.0
+first_obstacle_delay = 0.55
+coin_spawn_interval = 2.4
+coin_spawn_z = -72.0
+coin_spawn_chance = 0.42
+powerup_spawn_interval = 4.5
+powerup_spawn_z = -90.0
+first_ramp_delay = 2.4
+sky_ramp_spawn_interval = 14.0
+first_sky_ramp_delay = 14.0
+underground_stretch_seconds = 15.0
+underground_exit_warn_seconds = 3.0
+boot_hold_seconds = 1.15
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.82, -0.4, 0.4, 0, 0.707, 0.707, -0.57, -0.58, 0.58, 6, 14, 8)
+light_color = Color(1, 0.95, 0.9, 1)
+light_energy = 1.55
+light_indirect_energy = 0.9
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 220.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.707, 0.2, -0.68, 0, 0.96, 0.28, 0.707, 0.2, -0.68, -8, 6, 4)
+light_color = Color(0.3, 0.85, 1, 1)
+light_energy = 0.75
+shadow_enabled = false
+
+[node name="RimLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.2, 0.1, -0.97, 0, 0.995, 0.1, 0.98, -0.02, 0.2, 0, 3, -10)
+light_color = Color(1, 0.25, 0.7, 1)
+light_energy = 0.7
+
+[node name="PlayerKey" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 1.2)
+light_color = Color(0.7, 0.95, 1, 1)
+light_energy = 1.8
+omni_range = 8.0
+omni_attenuation = 1.2
+
+[node name="LevelManager" type="Node" parent="."]
+script = ExtResource("6_level")
+base_speed = 13.5
+speed_step_per_level = 1.25
+max_speed_level = 15
+max_speed = 0.0
+time_to_level_5_seconds = 120.0
+time_level_5_to_10_seconds = 120.0
+break_levels = Array[int]([])
+debug_short_levels = false
+debug_level_duration = 12.0
+
+[node name="Floor" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -80)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="InvisibleMesh" type="MeshInstance3D" parent="Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -80)
+visible = false
+mesh = SubResource("BoxMesh_floor_vis")
+
+[node name="UndergroundFloor" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="UndergroundFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8.7, -80)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="InvisibleMesh" type="MeshInstance3D" parent="UndergroundFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8.52, -80)
+visible = false
+mesh = SubResource("BoxMesh_floor_vis")
+
+[node name="ScrollingRoad3D" type="Node3D" parent="."]
+script = ExtResource("3_road")
+base_speed = 13.5
+segment_length = 18.0
+segment_count = 20
+road_width = 8.0
+wrap_past_z = 40.0
+sky_floor_y = 4.2
+underground_y = -8.5
+underground_tunnel_height = 8.32
+
+[node name="Obstacles" type="Node3D" parent="."]
+
+[node name="Portals" type="Node3D" parent="."]
+
+[node name="Coins" type="Node3D" parent="."]
+
+[node name="PowerUps" type="Node3D" parent="."]
+
+[node name="PowerUpController3D" type="Node" parent="."]
+script = ExtResource("4_puctrl")
+default_magnet_duration = 8.0
+default_shield_duration = 9.0
+default_double_coins_duration = 10.0
+default_speedboost_duration = 10.0
+
+[node name="Player3D" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+speed = 12.0
+
+[node name="LevelBanner" parent="." instance=ExtResource("8_banner")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Vignette" type="ColorRect" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+material = null
+
+[node name="VignetteOverlay" type="ColorRect" parent="UI"]
+z_index = -1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.01, 0.06, 0.28)
+
+[node name="ScoreLabel" type="Label" parent="UI"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 240.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(1, 0.92, 0.4, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 22
+text = "SCORE  0"
+
+[node name="BatteryLabel" type="Label" parent="UI"]
+offset_left = 12.0
+offset_top = 34.0
+offset_right = 240.0
+offset_bottom = 54.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.35, 1, 0.78, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 16
+text = "BATTERY  100%"
+
+[node name="BatteryBar" type="ProgressBar" parent="UI"]
+offset_left = 12.0
+offset_top = 52.0
+offset_right = 188.0
+offset_bottom = 64.0
+mouse_filter = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="SyncLabel" type="Label" parent="UI"]
+offset_left = 12.0
+offset_top = 70.0
+offset_right = 280.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0.05, 0, 0.15, 0.95)
+theme_override_colors/font_outline_color = Color(0.15, 0.05, 0.35, 0.95)
+theme_override_constants/outline_size = 6
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 22
+text = ""
+visible = false
+
+[node name="LevelLabel" type="Label" parent="UI"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -140.0
+offset_top = 6.0
+offset_right = 140.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(0.65, 0.95, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 16
+text = "LEVEL  1
+░░░░░░░░░░"
+horizontal_alignment = 1
+
+[node name="CoinsLabel" type="Label" parent="UI"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
+text = "COINS  0"
+visible = true
+horizontal_alignment = 2
+
+[node name="BankLabel" type="Label" parent="UI"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 36.0
+offset_right = -12.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.55, 0.95, 0.7, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 18
+text = "BANK  0"
+visible = false
+horizontal_alignment = 2
+
+[node name="PowerUpLabel" type="Label" parent="UI"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -48.0
+offset_right = 280.0
+offset_bottom = -12.0
+theme_override_colors/font_color = Color(0.55, 0.95, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 18
+text = ""
+horizontal_alignment = 1
+visible = false
+
+[node name="HintLabel" type="Label" parent="UI"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -120.0
+offset_right = 280.0
+offset_bottom = -56.0
+theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+visible = false
+
+[node name="StatusLabel" type="Label" parent="UI"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -48.0
+offset_right = -12.0
+offset_bottom = -12.0
+theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Center | run"
+horizontal_alignment = 1
+
+[node name="DeathScreen" parent="UI" instance=ExtResource("5_death")]
+visible = false
+
+[node name="LevelCompleteScreen" parent="UI" instance=ExtResource("7_break")]
+visible = false
+
+[node name="UpgradeShop" parent="UI" instance=ExtResource("9_shop")]
+visible = false
+
+[node name="SkinSelect" parent="UI" instance=ExtResource("10_skins")]
+visible = false

@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3 uid="uid://bospawnerfas01"]
+
+[ext_resource type="Script" path="res://scripts/obstacles/ObstacleSpawner.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bobslowfas01" path="res://scenes/obstacles/ObstacleLow.tscn" id="2_low"]
+[ext_resource type="PackedScene" uid="uid://bobshighfas01" path="res://scenes/obstacles/ObstacleHigh.tscn" id="3_high"]
+[ext_resource type="PackedScene" uid="uid://bobsfullfas01" path="res://scenes/obstacles/ObstacleFull.tscn" id="4_full"]
+
+[node name="ObstacleSpawner" type="Node2D"]
+script = ExtResource("1_script")
+obstacle_low_scene = ExtResource("2_low")
+obstacle_high_scene = ExtResource("3_high")
+obstacle_full_scene = ExtResource("4_full")
+enable_low = true
+enable_high = true
+enable_full = true
+weight_low = 1.0
+weight_high = 0.55
+weight_full = 0.3
+spawn_interval = 1.35
+spawn_interval_variance = 0.4
+initial_delay = 0.9
+spawn_y_offset = -720.0
+min_spacing = 260.0
+lane_positions = Array[float]([-160.0, 0.0, 160.0])
+pool_prewarm = 10
+pool_max_size = 40
+
+[node name="ObstacleContainer" type="Node2D" parent="."]

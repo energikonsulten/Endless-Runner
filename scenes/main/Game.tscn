@@ -1,0 +1,209 @@
+[gd_scene load_steps=15 format=3 uid="uid://bgametestfas01"]
+
+[ext_resource type="PackedScene" uid="uid://bplayerendless01" path="res://scenes/player/Player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/main/Game.gd" id="2_game"]
+[ext_resource type="PackedScene" uid="uid://bscrollbgfas01" path="res://scenes/main/ScrollingBackground.tscn" id="3_scroll"]
+[ext_resource type="PackedScene" uid="uid://bospawnerfas01" path="res://scenes/obstacles/ObstacleSpawner.tscn" id="4_spawner"]
+[ext_resource type="PackedScene" uid="uid://bcoinspawner01" path="res://scenes/powerups/CoinSpawner.tscn" id="5_coins"]
+[ext_resource type="PackedScene" uid="uid://bdeathscreen01" path="res://scenes/ui/DeathScreen.tscn" id="6_death"]
+[ext_resource type="Script" path="res://scripts/managers/LevelManager.gd" id="7_level"]
+[ext_resource type="PackedScene" uid="uid://blevelbanner01" path="res://scenes/ui/LevelBanner.tscn" id="8_banner"]
+[ext_resource type="PackedScene" uid="uid://blevelcomplete01" path="res://scenes/ui/LevelCompleteScreen.tscn" id="9_break"]
+[ext_resource type="PackedScene" uid="uid://bpuspawner01" path="res://scenes/powerups/PowerUpSpawner.tscn" id="10_pu"]
+[ext_resource type="Script" path="res://scripts/systems/PowerUpController.gd" id="11_puctrl"]
+[ext_resource type="PackedScene" uid="uid://bupgradeshop01" path="res://scenes/ui/UpgradeShop.tscn" id="12_shop"]
+[ext_resource type="PackedScene" uid="uid://bskinselect01" path="res://scenes/ui/SkinSelect.tscn" id="13_skins"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
+size = Vector2(900, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 1400)
+
+[node name="Game" type="Node2D"]
+script = ExtResource("2_game")
+score_per_pixel = 0.12
+score_per_coin = 10
+restart_via_scene_reload = true
+ramp_duration_seconds = 10.0
+
+[node name="LevelManager" type="Node" parent="."]
+script = ExtResource("7_level")
+base_speed = 380.0
+speed_step_per_level = 40.0
+max_speed_level = 15
+max_speed = 0.0
+time_to_level_5_seconds = 120.0
+time_level_5_to_10_seconds = 120.0
+break_levels = Array[int]([5, 10, 15])
+debug_short_levels = false
+debug_level_duration = 8.0
+
+[node name="ScrollingBackground" parent="." instance=ExtResource("3_scroll")]
+speed_source_path = NodePath("../Player")
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(0, 120)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("RectangleShape2D_ground")
+
+[node name="WallLeft" type="StaticBody2D" parent="."]
+position = Vector2(-320, -500)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WallLeft"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="WallRight" type="StaticBody2D" parent="."]
+position = Vector2(320, -500)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="ObstacleSpawner" parent="." instance=ExtResource("4_spawner")]
+
+[node name="CoinSpawner" parent="." instance=ExtResource("5_coins")]
+
+[node name="PowerUpSpawner" parent="." instance=ExtResource("10_pu")]
+
+[node name="PowerUpController" type="Node" parent="."]
+script = ExtResource("11_puctrl")
+default_magnet_duration = 8.0
+default_shield_duration = 9.0
+default_double_coins_duration = 10.0
+player_path = NodePath("../Player")
+coin_spawner_path = NodePath("../CoinSpawner")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+z_index = 20
+position = Vector2(0, 52)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="ScoreLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 360.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 26
+text = "SCORE  0"
+
+[node name="CoinsLabel" type="Label" parent="UI"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -280.0
+offset_top = 12.0
+offset_right = -20.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 22
+text = "RUN  0"
+horizontal_alignment = 2
+
+[node name="BankLabel" type="Label" parent="UI"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -280.0
+offset_top = 42.0
+offset_right = -20.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(0.55, 0.95, 0.7, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 22
+text = "BANK  0"
+horizontal_alignment = 2
+
+[node name="LevelLabel" type="Label" parent="UI"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 12.0
+offset_right = 160.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.65, 0.95, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 24
+text = "LEVEL  1  (0%)"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 76.0
+offset_right = -16.0
+offset_bottom = 160.0
+theme_override_colors/font_color = Color(0.92, 0.93, 0.96, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 16
+text = "W jump · S roll · A/D lane
+Obstacles from above"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PowerUpLabel" type="Label" parent="UI"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 158.0
+offset_right = 200.0
+offset_bottom = 200.0
+theme_override_colors/font_color = Color(0.55, 0.85, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 26
+text = ""
+horizontal_alignment = 1
+visible = false
+
+[node name="StatusLabel" type="Label" parent="UI"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -48.0
+offset_right = -12.0
+offset_bottom = -8.0
+theme_override_colors/font_color = Color(0.7, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "L1 | Center | run | spd 380 | dist 0"
+horizontal_alignment = 1
+
+[node name="DeathScreen" parent="UI" instance=ExtResource("6_death")]
+visible = false
+
+[node name="LevelCompleteScreen" parent="UI" instance=ExtResource("9_break")]
+visible = false
+
+[node name="UpgradeShop" parent="UI" instance=ExtResource("12_shop")]
+visible = false
+
+[node name="SkinSelect" parent="UI" instance=ExtResource("13_skins")]
+visible = false
+
+[node name="LevelBanner" parent="." instance=ExtResource("8_banner")]

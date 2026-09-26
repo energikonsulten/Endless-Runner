@@ -1,0 +1,118 @@
+[gd_scene load_steps=12 format=3 uid="uid://bplayerendless01"]
+
+[ext_resource type="Script" path="res://scripts/player/Player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/player/placeholder.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/powerups/shield_aura.png" id="3_aura"]
+[ext_resource type="Texture2D" path="res://assets/player/skin_default.png" id="4_skin_def"]
+[ext_resource type="Texture2D" path="res://assets/player/skin_a.png" id="5_skin_a"]
+[ext_resource type="Texture2D" path="res://assets/player/skin_b.png" id="6_skin_b"]
+[ext_resource type="Texture2D" path="res://assets/player/shadow.png" id="7_shadow"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(44, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pickup"]
+size = Vector2(56, 72)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_frame"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 64, 80)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_player"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_frame")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_frame")
+}],
+"loop": true,
+"name": &"run",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_frame")
+}],
+"loop": false,
+"name": &"jump",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_frame")
+}],
+"loop": false,
+"name": &"roll",
+"speed": 5.0
+}]
+
+[node name="Player" type="CharacterBody2D"]
+z_index = 20
+collision_layer = 1
+collision_mask = 6
+floor_stop_on_slope = false
+script = ExtResource("1_player")
+lane = 1
+lane_positions = Array[float]([-160.0, 0.0, 160.0])
+jump_force = -700.0
+roll_duration = 0.55
+sprite_display_scale = 2.0
+skin_texture_default = ExtResource("4_skin_def")
+skin_texture_a = ExtResource("5_skin_a")
+skin_texture_b = ExtResource("6_skin_b")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(0, 34)
+scale = Vector2(2.2, 1.6)
+texture = ExtResource("7_shadow")
+texture_filter = 0
+modulate = Color(1, 1, 1, 0.85)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="BodyFallback" type="Polygon2D" parent="."]
+visible = false
+z_index = 1
+color = Color(0.2, 0.85, 1, 1)
+polygon = PackedVector2Array(-20, -32, 20, -32, 20, 32, -20, 32)
+
+[node name="ShieldAura" type="Sprite2D" parent="."]
+visible = false
+z_index = 2
+scale = Vector2(1.8, 2.0)
+texture = ExtResource("3_aura")
+texture_filter = 0
+modulate = Color(0.55, 0.95, 1.2, 0.95)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+z_index = 3
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_player")
+animation = &"run"
+autoplay = "run"
+texture_filter = 0
+
+[node name="PickupArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PickupArea"]
+shape = SubResource("RectangleShape2D_pickup")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -360)
+enabled = true
+position_smoothing_enabled = false
+process_callback = 0
+limit_left = -500
+limit_right = 500

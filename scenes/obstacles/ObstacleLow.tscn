@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3 uid="uid://bobslowfas01"]
+
+[ext_resource type="Script" path="res://scripts/obstacles/Obstacle.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/obstacles/obstacle_low.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
+size = Vector2(88, 40)
+
+[node name="ObstacleLow" type="Area2D"]
+collision_layer = 2
+collision_mask = 1
+monitoring = true
+monitorable = true
+script = ExtResource("1_script")
+obstacle_type = 0
+lane = 1
+lane_positions = Array[float]([-160.0, 0.0, 160.0])
+base_speed = 380.0
+despawn_y_past_player = 220.0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+texture_filter = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_hit")

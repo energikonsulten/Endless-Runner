@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3 uid="uid://bpuspawner01"]
+
+[ext_resource type="Script" path="res://scripts/powerups/PowerUpSpawner.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bmagnetpu01" path="res://scenes/powerups/Magnet.tscn" id="2_magnet"]
+[ext_resource type="PackedScene" uid="uid://bshieldpu01" path="res://scenes/powerups/Shield.tscn" id="3_shield"]
+[ext_resource type="PackedScene" uid="uid://bdoublecoins01" path="res://scenes/powerups/DoubleCoins.tscn" id="4_double"]
+[ext_resource type="PackedScene" uid="uid://bextralife01" path="res://scenes/powerups/ExtraLife.tscn" id="5_life"]
+
+[node name="PowerUpSpawner" type="Node2D"]
+script = ExtResource("1_script")
+magnet_scene = ExtResource("2_magnet")
+shield_scene = ExtResource("3_shield")
+double_coins_scene = ExtResource("4_double")
+extra_life_scene = ExtResource("5_life")
+enable_magnet = true
+enable_shield = true
+enable_double_coins = true
+enable_extra_life = true
+weight_magnet = 1.0
+weight_shield = 1.0
+weight_double_coins = 1.0
+weight_extra_life = 0.28
+spawn_interval = 5.5
+spawn_interval_variance = 2.0
+initial_delay = 3.0
+spawn_y_offset = -780.0
+spawn_chance = 0.7
+min_spacing = 300.0
+obstacle_clearance = 120.0
+lane_positions = Array[float]([-160.0, 0.0, 160.0])
+pool_prewarm = 4
+pool_max_size = 24
+
+[node name="PowerUpContainer" type="Node2D" parent="."]
