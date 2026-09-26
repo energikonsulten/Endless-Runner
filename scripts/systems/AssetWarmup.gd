@@ -19,6 +19,7 @@ const _PICKUP_SCENES: PackedStringArray = [
 	"res://scenes/powerups/Coin3D.tscn",
 	"res://scenes/powerups/SpeedBoost3D.tscn",
 	"res://scenes/powerups/Magnet3D.tscn",
+	"res://scenes/powerups/DoubleCoins3D.tscn",
 ]
 
 
@@ -58,6 +59,8 @@ static func spawn(host: Node) -> Node3D:
 	_place_scene(root, _PICKUP_SCENES[1], x)
 	x += 1.6
 	_place_scene(root, _PICKUP_SCENES[2], x)
+	x += 1.6
+	_place_scene(root, _PICKUP_SCENES[3], x)
 	root.add_child(_particle())
 	return root
 

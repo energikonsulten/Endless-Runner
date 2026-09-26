@@ -117,6 +117,11 @@ func get_battery_recharge_multiplier() -> float:
 	return speedboost_battery_mul if is_active(PowerUp.Type.SPEEDBOOST) else 1.0
 
 
+## 2× on (base + Charge Boost). SpeedBoost's own recharge multiplier is separate.
+func get_double_charge_multiplier() -> float:
+	return 2.0 if is_active(PowerUp.Type.DOUBLE_COINS) else 1.0
+
+
 func get_hud_status() -> String:
 	var parts: PackedStringArray = []
 	if extra_lives > 0:
@@ -127,7 +132,7 @@ func get_hud_status() -> String:
 		var remaining: float = get_remaining(type)
 		var name := _type_name(type)
 		if type == PowerUp.Type.DOUBLE_COINS:
-			name = "2x COINS"
+			name = "2× BOOST"
 		elif type == PowerUp.Type.SPEEDBOOST:
 			name = "BOOST"
 		# End warning last 2 seconds

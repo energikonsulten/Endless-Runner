@@ -45,6 +45,14 @@ const SPEEDBOOST_MESH_PATHS: PackedStringArray = [
 ]
 static var _boost_fallback: Resource = null
 static var _boost_fallback_checked: bool = false
+## Cached once. Instantiate per pickup — never load() on spawn.
+const DOUBLE_MESH: PackedScene = preload("res://assets/models/double_pickup.glb")
+## Glb longest side is 0.35 m (flat, normal +Y). 1.85 reads ~0.65 m, like the shield/cube.
+const DOUBLE_MESH_SCALE := 1.85
+const DOUBLE_EMISSION_ENERGY := 3.5
+static var _double_mat: StandardMaterial3D = null
+static var _double_mesh_logged: bool = false
+var _double_shot_sent: bool = false
 
 
 func _ready() -> void:
@@ -75,6 +83,12 @@ func _physics_process(delta: float) -> void:
 	elif _mesh:
 		_mesh.position.y = bob_y
 		_mesh.rotation.y = spin
+	if powerup_type == 2 and not _double_shot_sent and global_position.z > -7.5 and global_position.z < -3.5:
+		_double_shot_sent = true
+		_notify_double_shot("double_pickup")
+	# Same overlap as coins — Area body_entered can miss while the runner rolls.
+	if powerup_type == 2:
+		_poll_double_collect()
 	# MeshInstance3D has no CanvasItem.modulate — pulse material alpha instead
 	if _glow_mat:
 		var a: float = 0.25 + 0.35 * (0.5 + 0.5 * sin(_bob_t * 5.0))
@@ -172,9 +186,9 @@ func _apply_type_colors() -> void:
 			col = Color(0.85, 0.55, 1.0)
 		5: # SPEEDBOOST — amber, not magnet-cobalt / battery-cyan
 			col = Color(1.0, 0.52, 0.1)
-	# Build readable icons for magnet / shield / heart / boost
+	# Build readable icons for magnet / shield / double / heart / boost
 	match powerup_type:
-		0, 1, 3, 5:
+		0, 1, 2, 3, 5:
 			if _mesh:
 				_mesh.visible = false
 			_build_type_icon(col)
@@ -219,6 +233,9 @@ func _clear_icon() -> void:
 
 
 func _build_type_icon(col: Color) -> void:
+	if powerup_type == 2 and _icon_root != null and is_instance_valid(_icon_root) and _icon_root.get_node_or_null("DoubleMesh") != null:
+		_icon_built = true
+		return
 	_clear_icon()
 	_icon_root = Node3D.new()
 	_icon_root.name = "IconRoot"
@@ -229,12 +246,75 @@ func _build_type_icon(col: Color) -> void:
 			_build_magnet_icon(col)
 		1:
 			_build_shield_icon(col)
+		2:
+			_try_attach_double_mesh()
 		3:
 			_build_heart_icon(col)
 		5:
 			if not _try_attach_speedboost_mesh():
 				_build_boost_icon(col)
 	_icon_built = true
+
+
+## Hex plate lies on XZ (normal +Y). +90° X turns the face toward the camera (+Z).
+func _try_attach_double_mesh() -> void:
+	if _icon_root == null:
+		return
+	var inst := DOUBLE_MESH.instantiate() as Node3D
+	if inst == null:
+		return
+	inst.name = "DoubleMesh"
+	inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	inst.scale = Vector3(DOUBLE_MESH_SCALE, DOUBLE_MESH_SCALE, DOUBLE_MESH_SCALE)
+	# Sit the plate just in front of the gold glow so the emblem stays readable.
+	inst.position = Vector3(0.0, 0.0, 0.12)
+	_apply_double_emission(inst)
+	_icon_root.add_child(inst)
+	if _mesh:
+		_mesh.visible = false
+	if not _double_mesh_logged:
+		_double_mesh_logged = true
+		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+			print("[PowerUp3D] double mesh res://assets/models/double_pickup.glb")
+
+
+func _apply_double_emission(root: Node) -> void:
+	if root is MeshInstance3D:
+		(root as MeshInstance3D).material_override = _double_emission_material(root as MeshInstance3D)
+	for c in root.get_children():
+		_apply_double_emission(c)
+
+
+func _double_emission_material(mi: MeshInstance3D) -> StandardMaterial3D:
+	if _double_mat != null:
+		return _double_mat
+	var src: Material = null
+	if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+		src = mi.mesh.surface_get_material(0)
+	if src == null:
+		src = mi.get_active_material(0)
+	var mat: StandardMaterial3D
+	if src is StandardMaterial3D:
+		mat = (src as StandardMaterial3D).duplicate() as StandardMaterial3D
+	else:
+		mat = StandardMaterial3D.new()
+	# Albedo is the emission map: black plate stays dark, gold and green pop.
+	mat.emission_enabled = true
+	if mat.albedo_texture != null:
+		mat.emission_texture = mat.albedo_texture
+	mat.emission = Color(1.0, 1.0, 1.0)
+	mat.emission_energy_multiplier = DOUBLE_EMISSION_ENERGY
+	_double_mat = mat
+	return mat
+
+
+func _notify_double_shot(tag: String) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var sc := tree.root.get_node_or_null("ScreenshotCapture")
+	if sc and sc.has_method("is_enabled") and bool(sc.is_enabled()) and sc.has_method("notify_event"):
+		sc.notify_event(tag)
 
 
 ## Horseshoe magnet — red U + silver pole tips (readable silhouette).
@@ -460,6 +540,17 @@ func _build_heart_icon(_col: Color) -> void:
 	hl.position = Vector3(-0.1, 0.3, 0.14)
 	hl.material_override = _pu_mat(Color(1.0, 0.75, 0.85), 3.2)
 	_icon_root.add_child(hl)
+
+
+func _poll_double_collect() -> void:
+	var player := _find_player()
+	if player == null:
+		return
+	var dz: float = absf(global_position.z - player.global_position.z)
+	var dx: float = absf(global_position.x - player.global_position.x)
+	var dy: float = absf(global_position.y - player.global_position.y)
+	if dz < 0.85 and dx < 0.75 and dy < 1.35:
+		_try_collect(player)
 
 
 func _on_body_entered(body: Node3D) -> void:

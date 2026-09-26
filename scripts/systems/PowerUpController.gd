@@ -147,7 +147,7 @@ func get_hud_status() -> String:
 	if is_active(PowerUp.Type.SHIELD):
 		parts.append("SHIELD %.0fs" % get_remaining(PowerUp.Type.SHIELD))
 	if is_active(PowerUp.Type.DOUBLE_COINS):
-		parts.append("2x COINS %.0fs" % get_remaining(PowerUp.Type.DOUBLE_COINS))
+		parts.append("2× BOOST %.0fs" % get_remaining(PowerUp.Type.DOUBLE_COINS))
 	return " · ".join(parts)
 
 

@@ -612,7 +612,7 @@ func _on_powerup_started(type: int, remaining: float) -> void:
 			1:
 				_level_banner.show_message("SHIELD!")
 			2:
-				_level_banner.show_message("2x COINS!")
+				_level_banner.show_message("2× BOOST!")
 			3:
 				_level_banner.show_message("EXTRA LIFE!")
 			_:

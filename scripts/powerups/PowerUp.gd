@@ -223,7 +223,7 @@ static func type_name(t: Type) -> String:
 		Type.SHIELD:
 			return "Shield"
 		Type.DOUBLE_COINS:
-			return "Double Coins"
+			return "2× BOOST"
 		Type.EXTRA_LIFE:
 			return "Extra Life"
 		Type.TIMESTOP:

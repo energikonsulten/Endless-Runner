@@ -3,6 +3,7 @@ extends Node3D
 
 const MENU_SCENE := "res://scenes/menus/MainMenu.tscn"
 const _SafeArea := preload("res://scripts/ui/SafeAreaHelper.gd")
+const DOUBLE_BUFF_ICON: Texture2D = preload("res://assets/ui/icon_double.png")
 
 # --- Balance (3D meters/sec; LevelManager drives discrete steps) ---
 @export var base_world_speed: float = 12.0
@@ -100,6 +101,8 @@ const _SafeArea := preload("res://scripts/ui/SafeAreaHelper.gd")
 @onready var _bank_label: Label = $UI/BankLabel
 @onready var _level_label: Label = $UI/LevelLabel
 @onready var _powerup_label: Label = $UI/PowerUpLabel
+var _double_buff_icon: TextureRect = null
+var _double_buff_label: Label = null
 
 var world_speed: float = 12.0
 var _spawn_obs_cd: float = 0.0
@@ -288,6 +291,7 @@ func _ready() -> void:
 	_style_premium_hud()
 	_ensure_battery_hud()
 	_ensure_timestop_ui()
+	_ensure_double_buff_hud()
 	_apply_safe_area_hud()
 	# Build world frozen under a loading overlay so first frames can render
 	_show_run_loading("LOADING RUN…")
@@ -3393,9 +3397,18 @@ func _collect_battery_pickup(amount: int, fl: int) -> void:
 	_run_battery_score += (maxi(amount, 1) + floor_bonus) * score_per_coin
 	_score = _score_now()
 	var recharge: float = battery_recharge + _battery_charge_bonus
+	var double_mul := 1.0
+	if _powerups and _powerups.has_method("get_double_charge_multiplier"):
+		double_mul = float(_powerups.get_double_charge_multiplier())
+	# 2× on base + Charge Boost. SpeedBoost's multiplier stays the next line.
+	recharge *= double_mul
 	if _powerups and _powerups.has_method("get_battery_recharge_multiplier"):
 		recharge *= float(_powerups.get_battery_recharge_multiplier())
 	_recharge_battery_bank(recharge)
+	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		var shown: float = (battery_recharge + _battery_charge_bonus) * double_mul
+		print("[Game3D] battery pickup recharge=+%.1f%% double=%s applied=+%.1f" % [
+			shown, "on" if double_mul > 1.0 else "off", recharge])
 	_analytics_event("battery_collected", {"amount": amount, "battery": int(_battery), "recharge": recharge})
 
 
@@ -3435,6 +3448,9 @@ func _on_powerup_collected(type: int, duration: float, _body: Node3D) -> void:
 		_spawn_boost_cd = _speedboost_interval()
 		_show_sync_hud("BOOST")
 		_banner_msg("BOOST")
+	if type == PowerUp.Type.DOUBLE_COINS or type == 2:
+		_banner_msg("2× BOOST")
+		_notify_game_shot("double_buff")
 	if _powerups and _powerups.has_method("activate"):
 		_powerups.activate(type, duration)
 	_ach_report_powerup(type)
@@ -4501,6 +4517,7 @@ func _apply_safe_area_hud() -> void:
 	_SafeArea.pad_controls([
 		_score_label, _battery_label, _battery_bar, _sync_label, _level_label,
 		_coins_label, _bank_label, _powerup_label, _hint, _status, _timestop_btn,
+		_double_buff_icon, _double_buff_label,
 	], _SafeArea.insets(self))
 
 
@@ -4538,6 +4555,75 @@ func _style_premium_hud() -> void:
 	if _hint:
 		_hint.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0, 0.9))
 		_hint.add_theme_constant_override("outline_size", 3)
+
+
+func _ensure_double_buff_hud() -> void:
+	if _double_buff_icon != null and is_instance_valid(_double_buff_icon):
+		return
+	var ui := get_node_or_null("UI") as CanvasLayer
+	if ui == null:
+		return
+	var icon := TextureRect.new()
+	icon.name = "DoubleBuffIcon"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.texture = DOUBLE_BUFF_ICON
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	icon.anchor_left = 0.5
+	icon.anchor_right = 0.5
+	icon.anchor_top = 1.0
+	icon.anchor_bottom = 1.0
+	icon.offset_left = -128.0
+	icon.offset_right = -64.0
+	icon.offset_top = -118.0
+	icon.offset_bottom = -54.0
+	icon.visible = false
+	ui.add_child(icon)
+	_double_buff_icon = icon
+	var lbl := Label.new()
+	lbl.name = "DoubleBuffTime"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.anchor_left = 0.5
+	lbl.anchor_right = 0.5
+	lbl.anchor_top = 1.0
+	lbl.anchor_bottom = 1.0
+	lbl.offset_left = -58.0
+	lbl.offset_right = 160.0
+	lbl.offset_top = -112.0
+	lbl.offset_bottom = -60.0
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
+	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.02, 0.95))
+	lbl.add_theme_constant_override("outline_size", 5)
+	lbl.visible = false
+	ui.add_child(lbl)
+	_double_buff_label = lbl
+
+
+func _update_double_buff_hud() -> void:
+	if _double_buff_icon == null or _double_buff_label == null:
+		return
+	var on := false
+	var rem := 0.0
+	if _powerups and _powerups.has_method("is_active") and _powerups.is_active(PowerUp.Type.DOUBLE_COINS):
+		on = true
+		if _powerups.has_method("get_remaining"):
+			rem = float(_powerups.get_remaining(PowerUp.Type.DOUBLE_COINS))
+	_double_buff_icon.visible = on
+	_double_buff_label.visible = on
+	if not on:
+		return
+	var txt := "2× BOOST  %.0fs!" % rem if rem <= 2.0 else "2× BOOST  %.0fs" % rem
+	if _double_buff_label.text != txt:
+		_double_buff_label.text = txt
+
+
+func _notify_game_shot(tag: String) -> void:
+	var sc := get_node_or_null("/root/ScreenshotCapture")
+	if sc and sc.has_method("is_enabled") and bool(sc.is_enabled()) and sc.has_method("notify_event"):
+		sc.notify_event(tag)
 
 
 func _update_hud() -> void:
@@ -4600,10 +4686,12 @@ func _update_hud() -> void:
 			_powerup_label.text = power_txt
 			if pu != "":
 				_powerup_label.add_theme_font_size_override("font_size", 20)
-				if pu.contains("BOOST"):
+				var speed_on: bool = _powerups.has_method("is_active") and bool(_powerups.is_active(PowerUp.Type.SPEEDBOOST))
+				if speed_on:
 					_powerup_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.18))
 				else:
 					_powerup_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.75))
+	_update_double_buff_hud()
 	if _status and _player:
 		var lane_names := ["Left", "Center", "Right"]
 		var lane: int = int(_player.get("lane")) if "lane" in _player else 1
