@@ -86,7 +86,8 @@ func _process(delta: float) -> void:
 	if only_during_run and not _run_active:
 		return
 	_timer += delta
-	if _timer >= maxf(interval_seconds, 0.5):
+	# Parser allows --shot-interval down to 0.25. Do not raise that back to 0.5.
+	if _timer >= maxf(interval_seconds, 0.25):
 		_timer = 0.0
 		capture("auto")
 	if _qa_mode and qa_seconds > 0.0 and _run_active and not _qa_quit_done:

@@ -90,6 +90,9 @@ var _ready_pose_t: float = 0.0
 ## External juice (set by Game3D)
 var camera_shake: float = 0.0
 var camera_shake_decay: float = 8.0
+## Reused so the per-frame solid check does not allocate a query every tick.
+var _cam_point_query: PhysicsPointQueryParameters3D
+var _cam_ray_query: PhysicsRayQueryParameters3D
 
 var _swipe_start: Vector2 = Vector2.ZERO
 var _is_swiping: bool = false
@@ -1915,21 +1918,25 @@ func _push_camera_out_of_solid() -> void:
 	if space == null:
 		return
 	var cam_p := _camera.global_position
-	var point := PhysicsPointQueryParameters3D.new()
-	point.position = cam_p
-	# Obstacles, street/train hulls, sky pads. Not the runner, not pickups.
-	point.collision_mask = 2 | 4 | 16
-	point.collide_with_areas = false
-	point.collide_with_bodies = true
-	if space.intersect_point(point, 1).is_empty():
+	if _cam_point_query == null:
+		_cam_point_query = PhysicsPointQueryParameters3D.new()
+		# Obstacles, street/train hulls, sky pads. Not the runner, not pickups.
+		_cam_point_query.collision_mask = 2 | 4 | 16
+		_cam_point_query.collide_with_areas = false
+		_cam_point_query.collide_with_bodies = true
+	_cam_point_query.position = cam_p
+	if space.intersect_point(_cam_point_query, 1).is_empty():
 		return
 	var from := global_position + Vector3(0.0, 1.2, 0.0)
-	var ray := PhysicsRayQueryParameters3D.create(from, cam_p)
-	ray.collision_mask = 2 | 4 | 16
-	ray.collide_with_areas = false
-	ray.collide_with_bodies = true
-	ray.exclude = [get_rid()]
-	var hit := space.intersect_ray(ray)
+	if _cam_ray_query == null:
+		_cam_ray_query = PhysicsRayQueryParameters3D.new()
+		_cam_ray_query.collision_mask = 2 | 4 | 16
+		_cam_ray_query.collide_with_areas = false
+		_cam_ray_query.collide_with_bodies = true
+	_cam_ray_query.from = from
+	_cam_ray_query.to = cam_p
+	_cam_ray_query.exclude = [get_rid()]
+	var hit := space.intersect_ray(_cam_ray_query)
 	if hit.is_empty():
 		return
 	var hit_pos: Vector3 = hit.position
