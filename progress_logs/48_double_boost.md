@@ -100,7 +100,9 @@ The zip was valid (496 entries, `testzip` clean) when Godot printed the export d
 
 ## Git
 
-Local commit only. Not pushed. Not staged: `export_presets.cfg`, keystores, `builds/`, `screenshots/`, `android/`, `.godot/`, `shaders/`, the AAB, or the real save.
+Local commit only. Not pushed. Staged list was the 18 paths in the commit. Not staged: `export_presets.cfg`, keystores, `builds/`, `screenshots/`, `android/`, `.godot/`, `shaders/`, the AAB, or the real save.
+
+Commit: `0b0e153918872d82e24085ad369cc3d3f582244a`
 
 ---
 
