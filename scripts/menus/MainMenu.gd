@@ -103,7 +103,7 @@ func _ready() -> void:
 	if an and an.has_method("set_screen"):
 		an.set_screen("main_menu")
 
-	print("[MainMenu] ready — living BG bank=", _bank(), " BEST=", _highscore_best())
+	Log.p("[MainMenu] ready — living BG bank=", _bank(), " BEST=", _highscore_best())
 	# Menu music bed (LoadingScreen may already have started it)
 	var am_menu := get_node_or_null("/root/AudioManager")
 	if am_menu and am_menu.has_method("play_menu_music"):
@@ -113,7 +113,7 @@ func _ready() -> void:
 	# QA safety net: buttons exist; skip mode-select (Casual unless --hardcore)
 	if _cli_wants_qa():
 		var hardcore := _cli_wants_hardcore()
-		print("[MainMenu] QA safety → ", "Hardcore" if hardcore else "Casual", " (skip mode-select)")
+		Log.p("[MainMenu] QA safety → ", "Hardcore" if hardcore else "Casual", " (skip mode-select)")
 		_start_game(hardcore)
 
 
@@ -238,7 +238,7 @@ func _show_mode_select() -> void:
 			_mode_desc.text = "Neon city · dual floors · robot runner\n\nCASUAL  best %d\nBalanced speed · normal lives\n\nHARDCORE  best %d\nFaster · darker · rare lives" % [best, hc]
 		if _mode_casual_btn:
 			_mode_casual_btn.grab_focus()
-	print("[MainMenu] mode select open")
+	Log.p("[MainMenu] mode select open")
 
 
 func _hide_mode_select() -> void:
@@ -308,7 +308,7 @@ func _process(_delta: float) -> void:
 				_game_packed = res as PackedScene
 	if _warm_i >= _WARM_PATHS.size():
 		set_process(false)
-		print("[MainMenu] game warmup complete")
+		Log.p("[MainMenu] game warmup complete")
 		return
 	_request_next_warm()
 
@@ -318,7 +318,7 @@ func _start_game(hardcore: bool) -> void:
 	if gm and gm.has_method("set_mode"):
 		gm.set_mode("hardcore" if hardcore else "casual")
 	var mode_name := "hardcore" if hardcore else "casual"
-	print("[MainMenu] Play → Game3D (", mode_name, ")")
+	Log.p("[MainMenu] Play → Game3D (", mode_name, ")")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "main_menu", "action": "play_3d", "game_mode": mode_name})
@@ -391,7 +391,7 @@ func _on_skins() -> void:
 
 
 func _on_iap_shop() -> void:
-	print("[MainMenu] IAP Butik")
+	Log.p("[MainMenu] IAP Butik")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "main_menu", "action": "iap_shop"})
@@ -399,17 +399,17 @@ func _on_iap_shop() -> void:
 
 
 func _on_scoreboards() -> void:
-	print("[MainMenu] Scoreboards")
+	Log.p("[MainMenu] Scoreboards")
 	get_tree().change_scene_to_file(SCOREBOARDS_SCENE)
 
 
 func _on_achievements() -> void:
-	print("[MainMenu] Achievements")
+	Log.p("[MainMenu] Achievements")
 	get_tree().change_scene_to_file(ACHIEVEMENTS_SCENE)
 
 
 func _on_settings() -> void:
-	print("[MainMenu] Options")
+	Log.p("[MainMenu] Options")
 	get_tree().change_scene_to_file(OPTIONS_SCENE)
 
 

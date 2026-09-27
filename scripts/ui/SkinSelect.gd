@@ -28,7 +28,7 @@ func show_select() -> void:
 	refresh()
 	if _close_btn:
 		_close_btn.grab_focus()
-	print("[SkinSelect] öppnad")
+	Log.p("[SkinSelect] öppnad")
 
 
 func hide_select() -> void:

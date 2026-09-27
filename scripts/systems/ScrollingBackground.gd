@@ -86,7 +86,7 @@ func _ready() -> void:
 
 	_build_layers()
 	_layout_segments()
-	print("[ScrollingBackground] ready road_tex=", road_texture != null,
+	Log.p("[ScrollingBackground] ready road_tex=", road_texture != null,
 		" segments=", _road_sprites.size(), " speed=", get_scroll_speed())
 
 

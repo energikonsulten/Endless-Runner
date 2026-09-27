@@ -275,7 +275,7 @@ func _try_attach_double_mesh() -> void:
 	if not _double_mesh_logged:
 		_double_mesh_logged = true
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[PowerUp3D] double mesh res://assets/models/double_pickup.glb")
+			Log.p("[PowerUp3D] double mesh res://assets/models/double_pickup.glb")
 
 
 func _notify_double_shot(tag: String) -> void:

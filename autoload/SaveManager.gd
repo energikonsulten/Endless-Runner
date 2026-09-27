@@ -104,7 +104,7 @@ func _ready() -> void:
 	_reset_to_defaults()
 	load_game()
 	apply_settings()
-	print("[SaveManager] redo — mynt=", total_coins,
+	Log.p("[SaveManager] redo — mynt=", total_coins,
 		" sound=", sound_enabled, " vib=", vibration_enabled, " ctrl=", control_type)
 
 
@@ -139,7 +139,7 @@ func flush_if_dirty() -> void:
 func _select_save_path() -> void:
 	save_path = TEST_SAVE_PATH if _cli_wants_isolated_save() else REAL_SAVE_PATH
 	if save_path == TEST_SAVE_PATH:
-		print("[SaveManager] TEST save — real file not opened")
+		Log.p("[SaveManager] TEST save — real file not opened")
 
 
 func _cli_wants_isolated_save() -> bool:
@@ -156,7 +156,7 @@ func load_game() -> void:
 	var cfg := ConfigFile.new()
 	var err := cfg.load(save_path)
 	if err != OK:
-		print("[SaveManager] ingen sparfil — använder defaults")
+		Log.p("[SaveManager] ingen sparfil — använder defaults")
 		_reset_to_defaults()
 		_loaded = true
 		data_loaded.emit()
@@ -219,7 +219,7 @@ func load_game() -> void:
 
 	_loaded = true
 	data_loaded.emit()
-	print("[SaveManager] laddad v", version, " — mynt=", total_coins,
+	Log.p("[SaveManager] laddad v", version, " — mynt=", total_coins,
 		" sound=", sound_enabled, " ctrl=", control_type)
 
 
@@ -335,7 +335,7 @@ func submit_run_score_mode(score: int, used_any_extra_life: bool, used_meta_extr
 		if dirty:
 			save_game()
 		flush_if_dirty()
-		print("[SaveManager] hardcore score=", score, " best=", highscore_hardcore, " records=", records)
+		Log.p("[SaveManager] hardcore score=", score, " best=", highscore_hardcore, " records=", records)
 		return records
 
 	# Absolute — alltid
@@ -362,7 +362,7 @@ func submit_run_score_mode(score: int, used_any_extra_life: bool, used_meta_extr
 	if dirty:
 		save_game()
 	flush_if_dirty()
-	print("[SaveManager] submit score=", score,
+	Log.p("[SaveManager] submit score=", score,
 		" any_life=", used_any_extra_life, " meta_life=", used_meta_extra_life,
 		" records=", records)
 	return records
@@ -428,21 +428,21 @@ func upgrade_increment(upgrade_id: String) -> void:
 ## Köp nästa nivå via UpgradeCatalog. Returnerar true om köpet gick igenom.
 func try_purchase_upgrade(upgrade_id: String) -> bool:
 	if not UpgradeCatalog.DEFS.has(upgrade_id):
-		push_warning("SaveManager: okänd upgrade %s" % upgrade_id)
+		Log.w("SaveManager: okänd upgrade %s" % upgrade_id)
 		return false
 	var level: int = get_upgrade_level(upgrade_id)
 	if UpgradeCatalog.is_maxed(upgrade_id, level):
-		print("[SaveManager] ", upgrade_id, " redan max")
+		Log.p("[SaveManager] ", upgrade_id, " redan max")
 		return false
 	var cost: int = UpgradeCatalog.get_cost(upgrade_id, level)
 	if not spend_coins(cost):
-		print("[SaveManager] för lite mynt för ", upgrade_id, " (kostar ", cost, ")")
+		Log.p("[SaveManager] för lite mynt för ", upgrade_id, " (kostar ", cost, ")")
 		return false
 	# spend_coins sparade redan — öka nivå (sparar igen)
 	upgrades[upgrade_id] = level + 1
 	upgrade_changed.emit(upgrade_id, upgrades[upgrade_id])
 	save_game()
-	print("[SaveManager] köpt ", upgrade_id, " → nivå ", upgrades[upgrade_id], " (−", cost, " mynt)")
+	Log.p("[SaveManager] köpt ", upgrade_id, " → nivå ", upgrades[upgrade_id], " (−", cost, " mynt)")
 	return true
 
 
@@ -476,18 +476,18 @@ func try_unlock_skin(skin_id: String) -> bool:
 	if skin_id.is_empty() or not SkinCatalog.DEFS.has(skin_id):
 		return false
 	if is_skin_unlocked(skin_id):
-		print("[SaveManager] skin redan upplåst: ", skin_id)
+		Log.p("[SaveManager] skin redan upplåst: ", skin_id)
 		return false
 	var cost: int = SkinCatalog.get_unlock_cost(skin_id)
 	if cost > 0 and not spend_coins(cost):
-		print("[SaveManager] för lite mynt för skin ", skin_id, " (kostar ", cost, ")")
+		Log.p("[SaveManager] för lite mynt för skin ", skin_id, " (kostar ", cost, ")")
 		return false
 	# Gratis (cost 0) eller betald — lägg till utan dubbel save-on-spend only
 	if not unlocked_skins.has(skin_id):
 		unlocked_skins.append(skin_id)
 		skin_unlocked.emit(skin_id)
 	save_game()
-	print("[SaveManager] skin upplåst: ", skin_id)
+	Log.p("[SaveManager] skin upplåst: ", skin_id)
 	return true
 
 
@@ -514,7 +514,7 @@ func get_unlocked_skins() -> PackedStringArray:
 func reset_all_progress() -> void:
 	_reset_to_defaults()
 	save_game()
-	print("[SaveManager] progress nollställd")
+	Log.p("[SaveManager] progress nollställd")
 
 
 # ===========================================================================
@@ -601,7 +601,7 @@ func set_ads_removed(removed: bool) -> void:
 		return
 	ads_removed = removed
 	save_game()
-	print("[SaveManager] ads_removed = ", ads_removed)
+	Log.p("[SaveManager] ads_removed = ", ads_removed)
 	settings_changed.emit()
 	var am := get_node_or_null("/root/AdManager")
 	if am and am.has_method("load_interstitial"):
@@ -619,7 +619,7 @@ func apply_settings() -> void:
 	var master_idx: int = AudioServer.get_bus_index("Master")
 	if master_idx >= 0:
 		AudioServer.set_bus_mute(master_idx, not sound_enabled)
-	print("[SaveManager] apply_settings — mute=", not sound_enabled)
+	Log.p("[SaveManager] apply_settings — mute=", not sound_enabled)
 
 
 ## Mobil-vibration om tillåten (no-op på desktop utan stöd).

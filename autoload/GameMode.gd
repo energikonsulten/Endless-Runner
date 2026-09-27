@@ -14,7 +14,7 @@ func set_mode(mode: String) -> void:
 		mode = MODE_CASUAL
 	current_mode = mode
 	mode_changed.emit(current_mode)
-	print("[GameMode] ", current_mode)
+	Log.p("[GameMode] ", current_mode)
 
 
 func is_hardcore() -> bool:

@@ -122,7 +122,7 @@ func build() -> bool:
 	# asks, but that path copies a cached Animation and does not instantiate.
 	set_process(false)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print(
+		Log.p(
 			"[CyberRunnerModel] ready (core clips) target_h=", "%.2f" % target_height,
 			" natural_h=", "%.2f" % natural_height_m,
 			" root_scale=", "%.3f" % _base_scale,
@@ -663,7 +663,7 @@ func _merge_clips(states: Array) -> void:
 		var file: String = str(CLIP_SOURCES[state])
 		var path: String = MODEL_DIR + file
 		if not ResourceLoader.exists(path):
-			push_warning("[CyberRunnerModel] skip missing ", path)
+			Log.w("[CyberRunnerModel] skip missing ", path)
 			continue
 		var packed: PackedScene = load(path) as PackedScene
 		if packed == null:

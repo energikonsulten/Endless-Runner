@@ -15,7 +15,7 @@ func _ready() -> void:
 		_back_btn.pressed.connect(_on_back)
 		_back_btn.grab_focus()
 	_refresh()
-	print("[Scoreboards] visad")
+	Log.p("[Scoreboards] visad")
 
 
 func _refresh() -> void:

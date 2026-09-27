@@ -77,14 +77,14 @@ func start_run() -> void:
 	speed_changed.emit(speed)
 	level_changed.emit(current_level, speed)
 	_analytics_log("level_manager", {"action": "run_start", "level": 1, "speed": speed})
-	print("[LevelManager] run start — level 1, speed=", speed)
+	Log.p("[LevelManager] run start — level 1, speed=", speed)
 
 
 func stop_run() -> void:
 	_run_active = false
 	_progression_paused = false
 	_waiting_for_break_continue = false
-	print("[LevelManager] run stop — level ", current_level)
+	Log.p("[LevelManager] run stop — level ", current_level)
 
 
 ## Återuppta samma run efter död + rewarded continue (nollställer inte nivå).
@@ -94,7 +94,7 @@ func resume_run() -> void:
 	_waiting_for_break_continue = false
 	var speed := get_speed_for_level(current_level)
 	speed_changed.emit(speed)
-	print("[LevelManager] run resume — level ", current_level, " speed=", speed)
+	Log.p("[LevelManager] run resume — level ", current_level, " speed=", speed)
 
 
 func is_run_active() -> bool:
@@ -167,7 +167,7 @@ func get_level_duration() -> float:
 ## Returnerar { "from_speed", "to_speed", "new_level", "completed_level" }.
 func advance_after_break() -> Dictionary:
 	if not _waiting_for_break_continue:
-		push_warning("LevelManager.advance_after_break: ingen aktiv break")
+		Log.w("LevelManager.advance_after_break: ingen aktiv break")
 		return {}
 
 	var completed: int = _break_completed_level
@@ -182,7 +182,7 @@ func advance_after_break() -> Dictionary:
 	var to_speed: float = get_speed_for_level(new_level)
 	# level_changed utan att tvinga omedelbar full speed — Game ramp:ar
 	level_changed.emit(new_level, to_speed)
-	print("[LevelManager] break klar → Level ", new_level, " ramp ", from_speed, "→", to_speed)
+	Log.p("[LevelManager] break klar → Level ", new_level, " ramp ", from_speed, "→", to_speed)
 
 	return {
 		"completed_level": completed,
@@ -239,11 +239,11 @@ func _complete_and_advance() -> void:
 		_waiting_for_break_continue = true
 		_break_completed_level = completed
 		level_break_started.emit(completed)
-		print("[LevelManager] BREAK efter level ", completed, " — väntar på Fortsätt")
+		Log.p("[LevelManager] BREAK efter level ", completed, " — väntar på Fortsätt")
 		return
 
 	if _progression_paused:
-		print("[LevelManager] level ", completed, " klar — progression pausad externt")
+		Log.p("[LevelManager] level ", completed, " klar — progression pausad externt")
 		return
 
 	current_level = completed + 1
@@ -251,7 +251,7 @@ func _complete_and_advance() -> void:
 	speed_changed.emit(speed)
 	level_changed.emit(current_level, speed)
 	if not OS.get_cmdline_user_args().has("--perf"):
-		print("[LevelManager] → Level ", current_level, " | speed=", speed)
+		Log.p("[LevelManager] → Level ", current_level, " | speed=", speed)
 
 
 func _analytics_log(event_name: String, data: Dictionary = {}) -> void:

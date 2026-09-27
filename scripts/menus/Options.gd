@@ -54,7 +54,7 @@ func _ready() -> void:
 		_back_btn.pressed.connect(_on_back)
 		_back_btn.grab_focus()
 
-	print("[Options] ready with volume sliders")
+	Log.p("[Options] ready with volume sliders")
 
 
 func _build_volume_rows() -> void:

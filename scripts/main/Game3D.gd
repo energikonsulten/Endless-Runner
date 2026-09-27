@@ -291,10 +291,10 @@ func _ready() -> void:
 	_selftest_hud = OS.is_debug_build() and _cli_flag("--selftest-hud")
 	if _qa_god:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] QA GOD mode (CLI --qa/--god)")
+			Log.p("[Game3D] QA GOD mode (CLI --qa/--god)")
 	if _qa_scan:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] QA scan ON (lane-block walk not skipped)")
+			Log.p("[Game3D] QA scan ON (lane-block walk not skipped)")
 	_base_obs_interval = obstacle_spawn_interval
 	_base_weight_life = weight_life
 	_base_ramp_interval = ramp_spawn_interval
@@ -320,7 +320,7 @@ func _ready() -> void:
 	_start_run(true)
 	_analytics_screen("game3d")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] boot hold — waiting ", boot_hold_seconds, "s before run")
+		Log.p("[Game3D] boot hold — waiting ", boot_hold_seconds, "s before run")
 
 
 func _process(delta: float) -> void:
@@ -476,7 +476,7 @@ func _process(delta: float) -> void:
 				if _player and _player.has_method("exit_underground"):
 					if bool(_player.exit_underground()):
 						if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-							print("[Game3D] underground TIME UP — auto surface")
+							Log.p("[Game3D] underground TIME UP — auto surface")
 						_shots_meta_now()
 						_shots_event("ug_exit")
 
@@ -498,7 +498,7 @@ func _process(delta: float) -> void:
 		if not _battery_spawn_logged_30 and _run_elapsed >= 30.0:
 			_battery_spawn_logged_30 = true
 			var live: int = _live_battery_pickup_count()
-			print("[Game3D] spawn ~30s: ", live, " batteries live (", _batteries_spawned,
+			Log.p("[Game3D] spawn ~30s: ", live, " batteries live (", _batteries_spawned,
 				" spawned; street interval=", coin_spawn_interval, " chance=", coin_spawn_chance,
 				"; skilled break-even ≈ 1 cell / 2-3 s Casual L1)")
 
@@ -659,10 +659,10 @@ func _start_run(from_boot: bool = false) -> void:
 	# Pre-seed track while still frozen on boot
 	_spawn_intro_pack()
 	_update_hud()
-	print("[Game3D] battery drain formula: base*(1+", battery_drain_per_level,
+	Log.p("[Game3D] battery drain formula: base*(1+", battery_drain_per_level,
 		"*(level-1))*upgrade_mul additive L1=base recharge=+", battery_recharge,
 		"+", _battery_charge_bonus, " saver_mul=", "%.2f" % _battery_drain_upgrade_mul)
-	print("[Game3D] battery bank ", int(_battery), "/", int(battery_max),
+	Log.p("[Game3D] battery bank ", int(_battery), "/", int(battery_max),
 		" drain=", "%.3f" % _battery_drain_rate(), "/s L1=",
 		"%.2f" % (battery_drain_hardcore if _is_hardcore else battery_drain_casual),
 		" recharge=+", battery_recharge + _battery_charge_bonus)
@@ -670,19 +670,19 @@ func _start_run(from_boot: bool = false) -> void:
 	if battery_charge_boost_per_level > 0.0:
 		boost_lv = int(round(_battery_charge_bonus / battery_charge_boost_per_level))
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] recharge=+%.1f (upgrade %d)" % [battery_recharge, boost_lv])
+		Log.p("[Game3D] recharge=+%.1f (upgrade %d)" % [battery_recharge, boost_lv])
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] Casual L1 drain=%.3f/s (street)" % battery_drain_casual)
+		Log.p("[Game3D] Casual L1 drain=%.3f/s (street)" % battery_drain_casual)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] Hardcore base=%.2f" % battery_drain_hardcore)
+		Log.p("[Game3D] Hardcore base=%.2f" % battery_drain_hardcore)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] HC base=%.2f" % battery_drain_hardcore)
+		Log.p("[Game3D] HC base=%.2f" % battery_drain_hardcore)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] charge_boost step=+%.2f" % battery_charge_boost_per_level)
-	print("[Game3D] battery spawn street interval=", coin_spawn_interval,
+		Log.p("[Game3D] charge_boost step=+%.2f" % battery_charge_boost_per_level)
+	Log.p("[Game3D] battery spawn street interval=", coin_spawn_interval,
 		" chance=", coin_spawn_chance, " (UG batteries off; street unchanged)")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] speedboost first=", speedboost_first_delay, "s interval=", _speedboost_interval(), "s")
+		Log.p("[Game3D] speedboost first=", speedboost_first_delay, "s interval=", _speedboost_interval(), "s")
 	_log_economy_table()
 
 	if from_boot:
@@ -716,7 +716,7 @@ func _finish_boot_hold() -> void:
 	_hide_run_loading()
 	_release_run_start()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] boot hold done — run start")
+		Log.p("[Game3D] boot hold done — run start")
 
 
 func _release_run_start() -> void:
@@ -1001,7 +1001,7 @@ func _enter_level_break(completed_level: int) -> void:
 	if _hint:
 		_hint.visible = false
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] level break L", completed_level)
+		Log.p("[Game3D] level break L", completed_level)
 
 
 func _on_level_continue() -> void:
@@ -1029,7 +1029,7 @@ func _on_level_continue() -> void:
 	if _hint:
 		_hint.visible = false
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] continue → L", new_level, " speed=", to_speed, " (no ramp)")
+		Log.p("[Game3D] continue → L", new_level, " speed=", to_speed, " (no ramp)")
 
 
 func _start_ramp(from_speed: float, to_speed: float) -> void:
@@ -1131,7 +1131,7 @@ func start_stumble_recovery(duration: float = 1.35) -> void:
 	_recovery_t = _recovery_dur
 	_apply_scroll_speed(_scroll_speed_now())
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] stumble recovery ", _recovery_dur, "s @ mul=", recovery_speed_mul)
+		Log.p("[Game3D] stumble recovery ", _recovery_dur, "s @ mul=", recovery_speed_mul)
 
 
 func _lanes() -> Array[float]:
@@ -1333,7 +1333,7 @@ func _spawn_intro_pack() -> void:
 		_next_hyperloop_dist = maxf(_next_hyperloop_dist, maxf(world_speed, 8.0) * 24.0)
 	_apply_world_speed()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] intro pack — coin lines + ramp/truck trail")
+		Log.p("[Game3D] intro pack — coin lines + ramp/truck trail")
 
 
 func _boost_pad_half_z() -> float:
@@ -1482,7 +1482,7 @@ func _spawn_sky_ramp() -> void:
 	if _sky_ramps_spawned <= 2:
 		_banner_msg("SKY PATH")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] sky stretch lane=", lane, " pieces=", pieces, " ramp_z=", ramp_z)
+		Log.p("[Game3D] sky stretch lane=", lane, " pieces=", pieces, " ramp_z=", ramp_z)
 
 
 func _spawn_sky_platform(lane: int, spawn_z: float, length: float = 5.0, p_y: float = -999.0, chain_step: int = 0) -> void:
@@ -1602,7 +1602,7 @@ func _spawn_jump_chain_at(lane: int, z0: float, pad_len: float, gap: float) -> v
 	_spawn_obs_cd = maxf(_spawn_obs_cd, 2.2)
 	_banner_msg("JUMP CHAIN")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] neon bridge batteries per_step=", per_step,
+		Log.p("[Game3D] neon bridge batteries per_step=", per_step,
 			" total=", _batteries_spawned - before_all,
 			" was_per_step=2 lanes=", step_lanes,
 			" pad=", "%.1f" % pad_len, " gap=", "%.1f" % gap)
@@ -2193,7 +2193,7 @@ func _realize_speedboost(job: Dictionary) -> void:
 		pu.collected.connect(_on_powerup_collected)
 	_hold_if_world_paused(pu)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] speedboost spawned lane=", lane, " floor=", fl)
+		Log.p("[Game3D] speedboost spawned lane=", lane, " floor=", fl)
 
 
 ## Place without gap search (used for ramp→train package).
@@ -2429,7 +2429,7 @@ func _spawn_long_full_shutdown(force_mul: float = -1.0, force_lane: int = -1, fo
 	_spawn_obs_cd = maxf(_spawn_obs_cd, breath)
 	_spawn_sequence_cd = maxf(_spawn_sequence_cd, breath * 0.8)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] HYPERLOOP lane=", shut_lane, " mul=", "%.1f" % mul, " free=", free_lane)
+		Log.p("[Game3D] HYPERLOOP lane=", shut_lane, " mul=", "%.1f" % mul, " free=", free_lane)
 
 
 func _spawn_obstacle() -> void:
@@ -2578,7 +2578,7 @@ func _spawn_obstacle_sequence() -> void:
 			_place_ramp(path_lane, z0 + 2.0, 0)
 		_spawn_obs_cd = maxf(_spawn_obs_cd, float(count) * 0.55 + (1.2 if _is_hardcore else 2.0))
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] sequence count=", count, " required=", required, " lane=", path_lane)
+		Log.p("[Game3D] sequence count=", count, " required=", required, " lane=", path_lane)
 
 
 func _spawn_underground_entrance(level: int, force_lane: int = -1, force_z: float = 0.0) -> Node:
@@ -2598,7 +2598,7 @@ func _spawn_underground_entrance(level: int, force_lane: int = -1, force_z: floa
 	if portal.has_signal("approaching") and not portal.approaching.is_connected(_on_ug_portal_approaching):
 		portal.approaching.connect(_on_ug_portal_approaching)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] underground entrance L", level, " lane=", lane)
+		Log.p("[Game3D] underground entrance L", level, " lane=", lane)
 	return portal
 
 
@@ -2636,11 +2636,11 @@ func _on_underground_entered() -> void:
 	if _qa_god:
 		_qa_saw_alt = true
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] underground start — max ", underground_stretch_seconds, "s")
+		Log.p("[Game3D] underground start — max ", underground_stretch_seconds, "s")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] UG drain=0")
+		Log.p("[Game3D] UG drain=0")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] UG batteries spawned=%d UG coins spawned=%d" % [_ug_batteries_spawned, _ug_coins_spawned])
+		Log.p("[Game3D] UG batteries spawned=%d UG coins spawned=%d" % [_ug_batteries_spawned, _ug_coins_spawned])
 
 
 func _on_underground_exited() -> void:
@@ -2654,13 +2654,13 @@ func _on_underground_exited() -> void:
 	_shots_meta_now()
 	_shots_event("ug_exit")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] underground exit")
+		Log.p("[Game3D] underground exit")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] UG drain=0")
+		Log.p("[Game3D] UG drain=0")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] UG visit coins spawned=%d target=%d" % [_ug_visit_have(), UG_VISIT_COIN_TARGET])
+		Log.p("[Game3D] UG visit coins spawned=%d target=%d" % [_ug_visit_have(), UG_VISIT_COIN_TARGET])
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] UG batteries spawned=%d UG coins spawned=%d" % [_ug_batteries_spawned, _ug_coins_spawned])
+		Log.p("[Game3D] UG batteries spawned=%d UG coins spawned=%d" % [_ug_batteries_spawned, _ug_coins_spawned])
 
 
 func _spawn_underground_reward_pack() -> void:
@@ -2834,7 +2834,7 @@ func _try_ug_coin(lane: int, z: float, peak: bool) -> bool:
 	if not _ug_visit_full_logged and _ug_visit_have() >= UG_VISIT_COIN_TARGET:
 		_ug_visit_full_logged = true
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] UG visit coins full timer_left=%.2f spawned=%d" % [_underground_timer, _ug_visit_have()])
+			Log.p("[Game3D] UG visit coins full timer_left=%.2f spawned=%d" % [_underground_timer, _ug_visit_have()])
 	return true
 
 
@@ -3680,7 +3680,7 @@ func _collect_battery_pickup(amount: int, fl: int) -> void:
 	_recharge_battery_bank(recharge)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		var shown: float = (battery_recharge + _battery_charge_bonus) * double_mul
-		print("[Game3D] battery pickup recharge=+%.1f%% double=%s applied=+%.1f" % [
+		Log.p("[Game3D] battery pickup recharge=+%.1f%% double=%s applied=+%.1f" % [
 			shown, "on" if double_mul > 1.0 else "off", recharge])
 	_analytics_event("battery_collected", {"amount": amount, "battery": int(_battery), "recharge": recharge})
 
@@ -3700,7 +3700,7 @@ func _apply_jump_chain_hit(step: int) -> void:
 		_banner_msg("CHAIN x4")
 		_show_sync_hud("JUMP x4")
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] jump chain complete")
+			Log.p("[Game3D] jump chain complete")
 	elif _jump_chain_hits > 0:
 		_show_sync_hud("JUMP x%d" % _jump_chain_hits)
 
@@ -3713,7 +3713,7 @@ func _on_powerup_collected(type: int, duration: float, _body: Node3D) -> void:
 		_banner_msg("TIMESTOP +1")
 		_analytics_event("timestop_collected", {"charges": _timestop_charges})
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] TimeStop charge → ", _timestop_charges)
+			Log.p("[Game3D] TimeStop charge → ", _timestop_charges)
 		return
 	if type == PowerUp.Type.EXTRA_LIFE:
 		_run_used_any_extra_life = true
@@ -3847,7 +3847,7 @@ func _on_player_dying() -> void:
 		_hint.visible = false
 	_hide_sync_hud()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] dying — world frozen for death anim")
+		Log.p("[Game3D] dying — world frozen for death anim")
 
 
 func _on_player_died() -> void:
@@ -3917,7 +3917,7 @@ func _show_death_ui() -> void:
 		if _player and _player.has_method("play_victory_pose"):
 			_player.play_victory_pose()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] death score=", _score, " coins=", _run_coins, " battery=", int(_battery))
+		Log.p("[Game3D] death score=", _score, " coins=", _run_coins, " battery=", int(_battery))
 
 
 func _on_play_again() -> void:
@@ -4078,7 +4078,7 @@ func _continue_after_rewarded() -> void:
 	_spawn_sky_ramp_cd = maxf(first_sky_ramp_delay, 10.0)
 	_analytics_event("ad_continue", {"video_n": _video_continues_this_run})
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] continue after ad — normal density reseed")
+		Log.p("[Game3D] continue after ad — normal density reseed")
 
 
 func _resume_was_underground() -> bool:
@@ -4135,7 +4135,7 @@ func _force_surface_to_street() -> void:
 	_hide_sync_hud()
 	# Reuse floor-personality helper with a large dt so fog/key light snap off UG.
 	_update_underground_env(10.0)
-	print("[Game3D] continue force STREET — ug_active=", _underground_active,
+	Log.p("[Game3D] continue force STREET — ug_active=", _underground_active,
 		" floor=", _player_floor(), " exit_spawned=", _underground_exit_spawned,
 		" exit_warned=", _underground_exit_warned, " street_layer=on")
 
@@ -4219,7 +4219,7 @@ func _trigger_battery_empty_death() -> void:
 		return
 	_battery_empty_triggered = true
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] battery empty — death path (same as obstacle hit)")
+		Log.p("[Game3D] battery empty — death path (same as obstacle hit)")
 	_analytics_event("battery_empty", {"score": _score, "distance": int(_distance)})
 	# QA god: hits do not kill; keep the empty bar visible for shots.
 	if _qa_god:
@@ -4266,7 +4266,7 @@ func _ensure_battery_hud() -> void:
 		var drop: float = 68.0 - _sync_label.offset_top
 		_sync_label.offset_top += drop
 		_sync_label.offset_bottom += drop
-	print("[Game3D] battery HUD ready — drain casual=", battery_drain_casual,
+	Log.p("[Game3D] battery HUD ready — drain casual=", battery_drain_casual,
 		" hardcore=", battery_drain_hardcore,
 		" +", int(round(battery_drain_per_level * 100.0)), "% of base/level (additive)",
 		" recharge=+", battery_recharge, " charge_boost step=+", battery_charge_boost_per_level)
@@ -4405,7 +4405,7 @@ func _on_timestop_pressed() -> void:
 	_banner_msg("TIME STOP")
 	_audio_powerup()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] TimeStop activated — charges left ", _timestop_charges)
+		Log.p("[Game3D] TimeStop activated — charges left ", _timestop_charges)
 	# Resume after freeze window (process always so timer fires while world paused)
 	get_tree().create_timer(4.5, true, false, true).timeout.connect(_end_timestop, CONNECT_ONE_SHOT)
 
@@ -4424,7 +4424,7 @@ func _end_timestop() -> void:
 		_player.set_controls_locked(false)
 	_update_timestop_ui()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] TimeStop ended")
+		Log.p("[Game3D] TimeStop ended")
 
 
 func _spawn_timestop_pickup() -> void:
@@ -4448,7 +4448,7 @@ func _spawn_timestop_pickup() -> void:
 		pu.collected.connect(_on_powerup_collected)
 	_banner_msg("TIMESTOP NEAR")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] TimeStop pickup spawned lane=", lane)
+		Log.p("[Game3D] TimeStop pickup spawned lane=", lane)
 
 
 # ===========================================================================
@@ -4494,7 +4494,7 @@ func _apply_mode_from_autoload() -> void:
 			_level_manager.set_hardcore(_is_hardcore)
 	_apply_hardcore_visuals()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] mode=", "hardcore" if _is_hardcore else "casual", " base=", speed_base)
+		Log.p("[Game3D] mode=", "hardcore" if _is_hardcore else "casual", " base=", speed_base)
 
 
 func _apply_hardcore_visuals() -> void:
@@ -4581,7 +4581,7 @@ func _log_difficulty_curve(level: int) -> void:
 		full = clampf((0.42 if _is_hardcore else 0.34) * dens, 0.0, 0.62)
 	var cd: float = _preview_spawn_cd(spd, dens, intro)
 	if not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] curve L", level,
+		Log.p("[Game3D] curve L", level,
 		" speed=", "%.1f" % spd,
 		" dens=", "%.2f" % dens,
 		" full=", "%.2f" % full,
@@ -4593,7 +4593,7 @@ func _log_difficulty_curve(level: int) -> void:
 
 
 func _log_difficulty_curve_table() -> void:
-	print("[Game3D] difficulty curve (", "hardcore" if _is_hardcore else "casual",
+	Log.p("[Game3D] difficulty curve (", "hardcore" if _is_hardcore else "casual",
 		") knobs increase L1->L15->elite; intro CD extra; min_gap keeps one path")
 	for lvl in [1, 2, 5, 10, 15, 20]:
 		var spd: float = world_speed
@@ -4605,7 +4605,7 @@ func _log_difficulty_curve_table() -> void:
 		if not intro:
 			full = clampf((0.42 if _is_hardcore else 0.34) * dens, 0.0, 0.62)
 		var cd: float = _preview_spawn_cd(spd, dens, intro)
-		print("[Game3D] curve table L", lvl,
+		Log.p("[Game3D] curve table L", lvl,
 			" speed=", "%.1f" % spd,
 			" dens=", "%.2f" % dens,
 			" full=", "%.2f" % full,
@@ -4642,7 +4642,7 @@ func _apply_environment_for_level(level: int) -> void:
 	_apply_theme_world_env(theme_id, level)
 	if theme_changed and level > 1:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] env theme=", theme_id, " L", level, " dark=", "%.2f" % dark)
+			Log.p("[Game3D] env theme=", theme_id, " L", level, " dark=", "%.2f" % dark)
 
 
 func _apply_theme_world_env(theme_id: String, level: int = 1) -> void:
@@ -4753,7 +4753,7 @@ func _apply_upgrades_from_save() -> void:
 	_coin_pickup_bonus = lv_coin
 	_battery_drain_upgrade_mul = maxf(1.0 - 0.04 * float(lv_drain), 0.70)
 	_battery_charge_bonus = battery_charge_boost_per_level * float(lv_charge)
-	print("[Game3D] upgrades speed+", lv_speed, " magnet+", lv_magnet, " shield+", lv_shield,
+	Log.p("[Game3D] upgrades speed+", lv_speed, " magnet+", lv_magnet, " shield+", lv_shield,
 		" coin+", lv_coin, " drain-", lv_drain, " charge+", lv_charge, " boost+", lv_boost)
 
 
@@ -5038,12 +5038,12 @@ func _tick_selftest_hit(delta: float) -> void:
 	var dead: bool = _player.get("is_dead") == true or _is_dying or _is_game_over
 	if dead:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("SELFTEST_HIT_OK")
+			Log.p("SELFTEST_HIT_OK")
 		get_tree().quit(0)
 		return
 	if _selftest_t > 2.5:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("SELFTEST_HIT_FAIL")
+			Log.p("SELFTEST_HIT_FAIL")
 		get_tree().quit(1)
 
 
@@ -5070,12 +5070,12 @@ func _tick_selftest_hud(delta: float) -> void:
 			var txt := str((c as Label).text)
 			if txt.find("2×") >= 0 or txt.find("2x") >= 0 or txt.find("BOOST") >= 0:
 				hits.append("%s=%s" % [c.name, txt])
-	print("[Game3D] HUD double labels=", hits.size(), " ", "; ".join(hits))
+	Log.p("[Game3D] HUD double labels=", hits.size(), " ", "; ".join(hits))
 	if hits.size() == 1:
-		print("HUD_DOUBLE_OK")
+		Log.p("HUD_DOUBLE_OK")
 		get_tree().quit(0)
 	else:
-		print("HUD_DOUBLE_FAIL")
+		Log.p("HUD_DOUBLE_FAIL")
 		get_tree().quit(1)
 
 
@@ -5160,7 +5160,7 @@ func _qa_script_intro_floors() -> void:
 	if ug:
 		ug.add_to_group("qa_intro_portals")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] QA intro floors TRAIN lane=", train_lane, " z=", ramp_z, " SKY lane=", sky_lane, " z=", sky_z, " UG lane=", ug_lane, " z=", ug_z)
+		Log.p("[Game3D] QA intro floors TRAIN lane=", train_lane, " z=", ramp_z, " SKY lane=", sky_lane, " z=", sky_z, " UG lane=", ug_lane, " z=", ug_z)
 
 
 ## --qa only: if wander missed the intro pads, spawn one pack on the current lane.
@@ -5180,7 +5180,7 @@ func _qa_update_floor_script(delta: float) -> void:
 		_qa_place_train_pack(clampi(lane, 0, 2), -maxf(world_speed, 6.0) * 2.4)
 		_qa_floor_lock_t = 3.2
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] QA backup TRAIN lane=", lane)
+			Log.p("[Game3D] QA backup TRAIN lane=", lane)
 	if not _qa_saw_sky and not _qa_sky_backup_done and _qa_run_t >= 18.0:
 		if _player_floor() == 0:
 			var nearest: Node = _qa_nearest_intro_portal()
@@ -5193,7 +5193,7 @@ func _qa_update_floor_script(delta: float) -> void:
 				_qa_place_sky_pack(lane_s, -maxf(world_speed, 6.0) * 2.4)
 				_qa_floor_lock_t = 3.2
 				if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-					print("[Game3D] QA backup SKY lane=", lane_s)
+					Log.p("[Game3D] QA backup SKY lane=", lane_s)
 	if not _qa_saw_alt and not _qa_alt_backup_done and _qa_run_t >= 32.0:
 		_qa_alt_backup_done = true
 		var lane2: int = int(_player.get("lane")) if "lane" in _player else 1
@@ -5203,13 +5203,13 @@ func _qa_update_floor_script(delta: float) -> void:
 		_qa_place_ug_drop(lane2, z)
 		_qa_floor_lock_t = 3.2
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Game3D] QA backup UG lane=", lane2, " z=", z)
+			Log.p("[Game3D] QA backup UG lane=", lane2, " z=", z)
 	if not _qa_shop_shown and _qa_run_t >= 47.0:
 		_qa_shop_shown = true
 		if _upgrade_shop and _upgrade_shop.has_method("show_shop"):
 			_upgrade_shop.show_shop()
 			if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-				print("[Game3D] QA shop peek — new battery upgrades listed")
+				Log.p("[Game3D] QA shop peek — new battery upgrades listed")
 	if _qa_shop_shown and not _qa_shop_closed and _qa_run_t >= 51.2:
 		_qa_shop_closed = true
 		if _upgrade_shop and _upgrade_shop.has_method("hide_shop"):
@@ -5272,7 +5272,7 @@ func _qa_probe_revive_pads() -> void:
 	var z_lo := z0 - 3.0 * (pad_len + gap) - pad_len
 	var pads := _count_lime_pads_between(z_lo, 0.4)
 	var steps := _count_battery_steps_between(z_lo, 0.4)
-	print("[Game3D] revive pads=%d steps=%d" % [pads, steps])
+	Log.p("[Game3D] revive pads=%d steps=%d" % [pads, steps])
 	_discard_probe_band(z_lo - 0.4, 0.6)
 	_batteries_spawned = bat0
 
@@ -5633,17 +5633,17 @@ func _score_now() -> int:
 
 func _log_economy_table() -> void:
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] economy: gold coins=shop wallet; batteries=survival recharge+score")
+		Log.p("[Game3D] economy: gold coins=shop wallet; batteries=survival recharge+score")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] economy targets: mediocre run 20-35 coins; good run 50-80 coins")
-	print("[Game3D] gold spawn interval=", gold_coin_spawn_interval, " chance=", gold_coin_spawn_chance,
+		Log.p("[Game3D] economy targets: mediocre run 20-35 coins; good run 50-80 coins")
+	Log.p("[Game3D] gold spawn interval=", gold_coin_spawn_interval, " chance=", gold_coin_spawn_chance,
 		" z=", gold_coin_spawn_z, " (batteries stay interval=", coin_spawn_interval, " chance=", coin_spawn_chance, ")")
-	print("[Game3D] battery economy: recharge=+", battery_recharge,
+	Log.p("[Game3D] battery economy: recharge=+", battery_recharge,
 		" Casual L1 drain=", "%.3f" % battery_drain_casual, "/s",
 		" Hardcore base=", "%.2f" % battery_drain_hardcore,
 		" charge_boost step=+", battery_charge_boost_per_level)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Game3D] shop price table (cost to buy next level):")
+		Log.p("[Game3D] shop price table (cost to buy next level):")
 	for id in UpgradeCatalog.ORDER:
 		var uid: String = str(id)
 		var d: Dictionary = UpgradeCatalog.get_def(uid)
@@ -5651,7 +5651,7 @@ func _log_economy_table() -> void:
 		var parts: PackedStringArray = PackedStringArray()
 		for lv in range(max_lv):
 			parts.append("L%d=%d" % [lv, UpgradeCatalog.get_cost(uid, lv)])
-		print("[Game3D]   ", uid, "  ", UpgradeCatalog.get_display_name(uid),
+		Log.p("[Game3D]   ", uid, "  ", UpgradeCatalog.get_display_name(uid),
 			"  ", " ".join(parts), "  max=", max_lv)
 
 

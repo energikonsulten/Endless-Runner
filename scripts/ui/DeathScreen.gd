@@ -198,7 +198,7 @@ func show_results(
 			"bank": bank,
 			"is_new_record": is_new_record,
 		})
-	print("[DeathScreen] visad — score=", score, " run_coins=", coins, " bank=", bank)
+	Log.p("[DeathScreen] visad — score=", score, " run_coins=", coins, " bank=", bank)
 
 
 func set_extra_stats(text: String) -> void:
@@ -309,7 +309,7 @@ func _are_ads_removed() -> bool:
 func _on_play_again() -> void:
 	if _reward_busy:
 		return
-	print("[DeathScreen] Spela igen")
+	Log.p("[DeathScreen] Spela igen")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "death_screen", "action": "play_again"})
@@ -319,7 +319,7 @@ func _on_play_again() -> void:
 func _on_reward_extra_life() -> void:
 	if _hardcore_mode or _reward_busy or _extra_life_used or _are_ads_removed():
 		return
-	print("[DeathScreen] Rewarded → extra liv")
+	Log.p("[DeathScreen] Rewarded → extra liv")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "death_screen", "action": "reward_extra_life"})
@@ -331,7 +331,7 @@ func _on_reward_extra_life() -> void:
 func _on_reward_double_coins() -> void:
 	if _reward_busy or _double_coins_used or _are_ads_removed() or _last_run_coins <= 0:
 		return
-	print("[DeathScreen] Rewarded → dubbla mynt")
+	Log.p("[DeathScreen] Rewarded → dubbla mynt")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "death_screen", "action": "reward_double_coins"})
@@ -343,7 +343,7 @@ func _on_reward_double_coins() -> void:
 func _on_shop() -> void:
 	if _reward_busy:
 		return
-	print("[DeathScreen] Öppna shop")
+	Log.p("[DeathScreen] Öppna shop")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "death_screen", "action": "shop"})
@@ -353,7 +353,7 @@ func _on_shop() -> void:
 func _on_skins() -> void:
 	if _reward_busy:
 		return
-	print("[DeathScreen] Öppna skins")
+	Log.p("[DeathScreen] Öppna skins")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "death_screen", "action": "skins"})
@@ -363,7 +363,7 @@ func _on_skins() -> void:
 func _on_menu() -> void:
 	if not menu_enabled or _reward_busy:
 		return
-	print("[DeathScreen] Till meny")
+	Log.p("[DeathScreen] Till meny")
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "death_screen", "action": "to_menu"})

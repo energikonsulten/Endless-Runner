@@ -98,7 +98,7 @@ func activate(type: int, duration: float = -1.0) -> void:
 		_apply_shield(true)
 
 	powerup_started.emit(type, float(_timers[type]))
-	print("[PowerUpController] ", PowerUp.type_name(type as PowerUp.Type),
+	Log.p("[PowerUpController] ", PowerUp.type_name(type as PowerUp.Type),
 		" aktiv ", "%.1f" % float(_timers[type]), "s")
 
 
@@ -179,13 +179,13 @@ func _grant_extra_life() -> void:
 			granted = true
 
 	if not granted:
-		print("[PowerUpController] Extra liv redan max — ingen stack")
+		Log.p("[PowerUpController] Extra liv redan max — ingen stack")
 		powerup_started.emit(PowerUp.Type.EXTRA_LIFE, float(extra_lives))
 		return
 
 	extra_lives_changed.emit(extra_lives)
 	powerup_started.emit(PowerUp.Type.EXTRA_LIFE, float(extra_lives))
-	print("[PowerUpController] EXTRA LIV → ", extra_lives)
+	Log.p("[PowerUpController] EXTRA LIV → ", extra_lives)
 
 
 func _set_extra_lives(count: int) -> void:
@@ -197,7 +197,7 @@ func _on_player_extra_life_used(remaining: int) -> void:
 	extra_lives = remaining
 	extra_lives_changed.emit(extra_lives)
 	powerup_ended.emit(PowerUp.Type.EXTRA_LIFE)
-	print("[PowerUpController] Extra liv använt — kvar ", remaining)
+	Log.p("[PowerUpController] Extra liv använt — kvar ", remaining)
 
 
 # ===========================================================================
@@ -211,7 +211,7 @@ func _apply_effect_start(type: int) -> void:
 		PowerUp.Type.SHIELD:
 			_apply_shield(true)
 		PowerUp.Type.DOUBLE_COINS:
-			print("[PowerUpController] 2x mynt aktiv")
+			Log.p("[PowerUpController] 2x mynt aktiv")
 		_:
 			pass
 
@@ -224,11 +224,11 @@ func _end_effect(type: int) -> void:
 		PowerUp.Type.SHIELD:
 			_apply_shield(false)
 		PowerUp.Type.DOUBLE_COINS:
-			print("[PowerUpController] 2x mynt av")
+			Log.p("[PowerUpController] 2x mynt av")
 		_:
 			pass
 	powerup_ended.emit(type)
-	print("[PowerUpController] slut: ", PowerUp.type_name(type as PowerUp.Type))
+	Log.p("[PowerUpController] slut: ", PowerUp.type_name(type as PowerUp.Type))
 
 
 func _apply_magnet(enabled: bool) -> void:

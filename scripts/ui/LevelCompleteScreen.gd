@@ -61,7 +61,7 @@ func show_break(completed_level: int, score: int, coins: int, next_level: int = 
 		_continue_btn.grab_focus()
 
 	shown.emit(completed_level, score, coins)
-	print("[LevelCompleteScreen] break efter level ", completed_level)
+	Log.p("[LevelCompleteScreen] break efter level ", completed_level)
 
 
 func hide_screen() -> void:
@@ -74,20 +74,20 @@ func is_open() -> bool:
 
 
 func _on_continue() -> void:
-	print("[LevelCompleteScreen] Fortsätt")
+	Log.p("[LevelCompleteScreen] Fortsätt")
 	continue_pressed.emit()
 
 
 func _on_shop() -> void:
-	print("[LevelCompleteScreen] Öppna shop")
+	Log.p("[LevelCompleteScreen] Öppna shop")
 	shop_pressed.emit()
 
 
 func _on_skins() -> void:
-	print("[LevelCompleteScreen] Öppna skins")
+	Log.p("[LevelCompleteScreen] Öppna skins")
 	skins_pressed.emit()
 
 
 func _on_menu() -> void:
-	print("[LevelCompleteScreen] Till meny")
+	Log.p("[LevelCompleteScreen] Till meny")
 	menu_pressed.emit()

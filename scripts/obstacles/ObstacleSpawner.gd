@@ -110,13 +110,13 @@ func set_scroll_speed(speed: float) -> void:
 func start_spawning() -> void:
 	_running = true
 	_spawn_cooldown = initial_delay
-	print("[ObstacleSpawner] start — interval≈", spawn_interval, "s")
+	Log.p("[ObstacleSpawner] start — interval≈", spawn_interval, "s")
 
 
 func stop_spawning() -> void:
 	_running = false
 	spawning_stopped.emit()
-	print("[ObstacleSpawner] stoppad")
+	Log.p("[ObstacleSpawner] stoppad")
 
 
 func is_spawning() -> bool:
@@ -164,7 +164,7 @@ func _try_spawn() -> bool:
 	var lane: int = _pick_lane()
 	var obs: Node = _acquire(type_key)
 	if obs == null:
-		push_warning("ObstacleSpawner: kunde inte skapa hinder för ", type_key)
+		Log.w("ObstacleSpawner: kunde inte skapa hinder för ", type_key)
 		return false
 
 	# Lane-positioner från spawner (matchar Player)
@@ -187,7 +187,7 @@ func _try_spawn() -> bool:
 		(obs as CanvasItem).visible = true
 
 	obstacle_spawned.emit(obs)
-	print("[ObstacleSpawner] spawn ", type_key, " lane=", lane, " y=", spawn_y)
+	Log.p("[ObstacleSpawner] spawn ", type_key, " lane=", lane, " y=", spawn_y)
 	return true
 
 
@@ -279,7 +279,7 @@ func _acquire(type_key: StringName) -> Node:
 	# Pool tom — skapa ny (upp till max)
 	var total: int = _count_all_instances()
 	if total >= pool_max_size:
-		push_warning("ObstacleSpawner: pool_max_size nådd (", pool_max_size, ")")
+		Log.w("ObstacleSpawner: pool_max_size nådd (", pool_max_size, ")")
 		return null
 	return _instantiate_type(type_key)
 

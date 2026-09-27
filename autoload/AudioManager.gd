@@ -111,7 +111,7 @@ func _ready() -> void:
 		if not am.achievement_unlocked.is_connected(_on_achievement_unlocked):
 			am.achievement_unlocked.connect(_on_achievement_unlocked)
 
-	print("[AudioManager] ready driver=", AudioServer.get_driver_name(),
+	Log.p("[AudioManager] ready driver=", AudioServer.get_driver_name(),
 		" enabled=", _enabled, " music_streams=",
 		int(_streams.get("music_menu") != null) + int(_streams.get("music_lvl1") != null))
 
@@ -142,7 +142,7 @@ func _process(delta: float) -> void:
 			var resume_at: float = maxf(_music_resume_pos, 0.0)
 			_music.play(resume_at)
 			_music_resume_pos = -1.0
-			print("[AudioManager] resume music key=", _current_music_key, " at=", "%.2f" % resume_at)
+			Log.p("[AudioManager] resume music key=", _current_music_key, " at=", "%.2f" % resume_at)
 	# Underground ambient disabled — keep bed silent if ever started
 	if _ambient and _ambient.playing:
 		_ambient.stop()
@@ -163,7 +163,7 @@ func _boot_music() -> void:
 	if _music and not _music.playing and _enabled:
 		await get_tree().create_timer(0.15).timeout
 		play_menu_music()
-	print("[AudioManager] boot driver=", AudioServer.get_driver_name(),
+	Log.p("[AudioManager] boot driver=", AudioServer.get_driver_name(),
 		" key=", _current_music_key,
 		" stream=", _music.stream != null if _music else false,
 		" playing=", _music.playing if _music else false,
@@ -375,7 +375,7 @@ func play_music_key(key: String, force_restart: bool = false) -> void:
 		return
 	var stream: AudioStream = _resolve_music_stream(key)
 	if stream == null:
-		push_warning("[AudioManager] no stream for key=", key)
+		Log.w("[AudioManager] no stream for key=", key)
 		return
 	# Incoming crossfade already has this stem — snap it onto _music
 	if not force_restart and _music_b and _music_b.playing and _music_b.stream == stream:
@@ -411,14 +411,14 @@ func play_music_key(key: String, force_restart: bool = false) -> void:
 	_music.volume_db = _music_base_db() + _music_vol_offset
 	_music.bus = BUS_MASTER
 	if not _music.is_inside_tree():
-		push_warning("[AudioManager] music player not in tree")
+		Log.w("[AudioManager] music player not in tree")
 		return
 	if not _music.playing or force_restart:
 		_music_resume_pos = -1.0
 		_music.play(0.0)
 		music_started.emit()
 	_music_watch_t = 0.0
-	print("[AudioManager] play ", key,
+	Log.p("[AudioManager] play ", key,
 		" vol_db=", "%.1f" % _music.volume_db,
 		" playing=", _music.playing,
 		" pos=", "%.2f" % _music.get_playback_position(),
@@ -445,11 +445,11 @@ func set_game_music(level: int, _underground: bool = false) -> void:
 		_current_music_key = key
 		return
 	if _should_crossfade_stems(key):
-		print("[AudioManager] stem change level=", level, " ", _current_music_key, "→", key, " crossfade")
+		Log.p("[AudioManager] stem change level=", level, " ", _current_music_key, "→", key, " crossfade")
 		_crossfade_to_key(key)
 		return
 	if key != _current_music_key:
-		print("[AudioManager] stem change level=", level, " ", _current_music_key, "→", key)
+		Log.p("[AudioManager] stem change level=", level, " ", _current_music_key, "→", key)
 	play_music_key(key)
 
 
@@ -591,7 +591,7 @@ func resume_run_music() -> void:
 		_music.play(at)
 	if not _music_ducked:
 		_music.volume_db = _music_base_db() + _music_vol_offset
-	print("[AudioManager] resume_run_music key=", _current_music_key,
+	Log.p("[AudioManager] resume_run_music key=", _current_music_key,
 		" pos=", "%.2f" % _music.get_playback_position())
 
 
@@ -1035,27 +1035,27 @@ func _load_streams() -> void:
 	var low_warn: AudioStream = _load_stream_optional(PATH_BATTERY_LOW_WARN)
 	_streams["battery_low"] = low_warn
 	if bat != null:
-		print("[AudioManager] battery pickup SFX wired (separate from coin.wav)")
+		Log.p("[AudioManager] battery pickup SFX wired (separate from coin.wav)")
 	else:
-		print("[AudioManager] sfx_battery_pickup.ogg not imported yet — coin.wav placeholder")
+		Log.p("[AudioManager] sfx_battery_pickup.ogg not imported yet — coin.wav placeholder")
 	if low_warn != null:
-		print("[AudioManager] battery low-warn SFX wired")
+		Log.p("[AudioManager] battery low-warn SFX wired")
 	else:
-		print("[AudioManager] sfx_battery_low_warn.ogg not imported yet")
+		Log.p("[AudioManager] sfx_battery_low_warn.ogg not imported yet")
 	_streams["powerup"] = _load_stream(PATH_POWERUP)
 	var pu_fb: AudioStream = _streams.get("powerup") as AudioStream
 	var sb: AudioStream = _load_stream_optional(PATH_SPEEDBOOST)
 	_streams["speedboost"] = sb if sb != null else pu_fb
 	if sb != null:
-		print("[AudioManager] speedboost whoosh SFX wired")
+		Log.p("[AudioManager] speedboost whoosh SFX wired")
 	else:
-		print("[AudioManager] sfx_speedboost_whoosh.ogg not imported yet — powerup.wav placeholder")
+		Log.p("[AudioManager] sfx_speedboost_whoosh.ogg not imported yet — powerup.wav placeholder")
 	var sb_end: AudioStream = _load_stream_optional(PATH_SPEEDBOOST_END)
 	_streams["speedboost_end"] = sb_end if sb_end != null else pu_fb
 	if sb_end != null:
-		print("[AudioManager] speedboost end SFX wired")
+		Log.p("[AudioManager] speedboost end SFX wired")
 	else:
-		print("[AudioManager] sfx_speedboost_end.ogg not imported yet — powerup.wav placeholder")
+		Log.p("[AudioManager] sfx_speedboost_end.ogg not imported yet — powerup.wav placeholder")
 	_streams["death"] = _load_stream(PATH_DEATH)
 	_streams["achievement"] = _load_stream(PATH_ACHIEVEMENT)
 	_streams["near_miss"] = _load_stream(PATH_NEAR_MISS)
@@ -1078,9 +1078,9 @@ func _log_loaded_summary() -> void:
 			ok.append(str(k))
 		else:
 			miss.append(str(k))
-	print("[AudioManager] SFX loaded: ", ", ".join(ok))
+	Log.p("[AudioManager] SFX loaded: ", ", ".join(ok))
 	if miss.size() > 0:
-		print("[AudioManager] SFX missing: ", ", ".join(miss))
+		Log.p("[AudioManager] SFX missing: ", ", ".join(miss))
 
 
 func _load_music_stem(candidates: Array[String]) -> AudioStream:
@@ -1103,7 +1103,7 @@ func _load_stream(path: String, loop: bool = false) -> AudioStream:
 	if path.is_empty():
 		return null
 	if not ResourceLoader.exists(path):
-		push_warning("[AudioManager] missing: %s" % path)
+		Log.w("[AudioManager] missing: %s" % path)
 		return null
 	var res: Resource = load(path)
 	if res is AudioStream:
@@ -1111,12 +1111,12 @@ func _load_stream(path: String, loop: bool = false) -> AudioStream:
 			_configure_loop(res as AudioStream)
 		if res is AudioStreamWAV:
 			var w0 := res as AudioStreamWAV
-			print("[AudioManager] loaded ", path.get_file(),
+			Log.p("[AudioManager] loaded ", path.get_file(),
 				" bytes=", w0.data.size(), " rate=", w0.mix_rate, " fmt=", w0.format)
 		else:
-			print("[AudioManager] loaded ", path.get_file())
+			Log.p("[AudioManager] loaded ", path.get_file())
 		return res as AudioStream
-	push_warning("[AudioManager] not AudioStream: %s" % path)
+	Log.w("[AudioManager] not AudioStream: %s" % path)
 	return null
 
 
@@ -1134,7 +1134,7 @@ func _configure_loop(stream: AudioStream) -> void:
 			w.loop_end = maxi(int(sec * float(w.mix_rate)) - 1, 1)
 		else:
 			w.loop_end = -1
-		print("[AudioManager] loop ", "len_s=%.1f" % sec,
+		Log.p("[AudioManager] loop ", "len_s=%.1f" % sec,
 			" rate=", w.mix_rate, " loop_end=", w.loop_end, " fmt=", w.format)
 	elif stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true

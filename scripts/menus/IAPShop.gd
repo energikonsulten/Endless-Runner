@@ -47,7 +47,7 @@ func _ready() -> void:
 	var an := get_node_or_null("/root/AnalyticsManager")
 	if an and an.has_method("set_screen"):
 		an.set_screen("iap_shop")
-	print("[IAPShop] redo")
+	Log.p("[IAPShop] redo")
 
 
 func _refresh_ui() -> void:
@@ -137,7 +137,7 @@ func _on_purchase_succeeded(product_id: String, reward: Dictionary) -> void:
 	if _status:
 		_status.text = msg
 	_refresh_ui()
-	print("[IAPShop] success ", product_id, " ", reward)
+	Log.p("[IAPShop] success ", product_id, " ", reward)
 
 
 func _on_purchase_failed(product_id: String, error: String) -> void:
@@ -150,14 +150,14 @@ func _on_purchase_failed(product_id: String, error: String) -> void:
 			_:
 				_status.text = "Purchase failed: %s" % error
 	_refresh_ui()
-	print("[IAPShop] fail ", product_id, " ", error)
+	Log.p("[IAPShop] fail ", product_id, " ", error)
 
 
 func _on_purchase_cancelled(product_id: String) -> void:
 	if _status:
 		_status.text = "Purchase cancelled."
 	_refresh_ui()
-	print("[IAPShop] cancelled ", product_id)
+	Log.p("[IAPShop] cancelled ", product_id)
 
 
 func _on_restore_finished(restored_ids: Array) -> void:

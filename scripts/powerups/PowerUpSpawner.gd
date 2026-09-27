@@ -79,7 +79,7 @@ func set_scroll_speed(speed: float) -> void:
 func start_spawning() -> void:
 	_running = true
 	_spawn_cooldown = initial_delay
-	print("[PowerUpSpawner] start")
+	Log.p("[PowerUpSpawner] start")
 
 
 func stop_spawning() -> void:

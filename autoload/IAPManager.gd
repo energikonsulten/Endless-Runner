@@ -327,7 +327,7 @@ func _native_query_products() -> void:
 		products_failed.emit("no_plugin")
 		return
 	# TODO: query product details, fyll _products med riktiga priser
-	push_warning("[IAPManager] native query_products ej implementerad — använd mock")
+	Log.w("[IAPManager] native query_products ej implementerad — använd mock")
 	products_failed.emit("not_implemented")
 
 
@@ -341,7 +341,7 @@ func _native_purchase(catalog_id: String) -> void:
 	# On success → _complete_purchase(catalog_id)
 	# On user cancel → _cancel_purchase(catalog_id)
 	# On error → _fail_purchase(catalog_id, err)
-	push_warning("[IAPManager] native purchase ej implementerad för %s" % play_id)
+	Log.w("[IAPManager] native purchase ej implementerad för %s" % play_id)
 	_fail_purchase(catalog_id, "not_implemented")
 
 
@@ -350,7 +350,7 @@ func _native_restore() -> void:
 		restore_finished.emit([])
 		return
 	# TODO: query purchases, för varje non-consumable owned → _apply_remove_ads()
-	push_warning("[IAPManager] native restore ej implementerad")
+	Log.w("[IAPManager] native restore ej implementerad")
 	restore_finished.emit([])
 
 
@@ -370,7 +370,7 @@ func _analytics(event_name: String, payload: Dictionary = {}) -> void:
 
 func _log(msg: String) -> void:
 	if debug_log:
-		print("[IAPManager] ", msg)
+		Log.p("[IAPManager] ", msg)
 
 
 func get_status() -> Dictionary:

@@ -121,12 +121,12 @@ func _ready() -> void:
 			cam.enabled = true
 			cam.make_current()
 			cam.position = Vector2(0.0, -360.0)
-		print("[Game] player pos=", _player.global_position,
+		Log.p("[Game] player pos=", _player.global_position,
 			" cam=", cam.global_position if cam else Vector2.ZERO)
 
 	_update_hud()
 	_analytics_screen("game")
-	print("[Game] run start. equipped=", _equipped_skin_id())
+	Log.p("[Game] run start. equipped=", _equipped_skin_id())
 
 
 func _process(delta: float) -> void:
@@ -297,7 +297,7 @@ func _on_level_changed(new_level: int, speed: float) -> void:
 	_apply_speed_to_world()
 	if new_level > 1 and _level_banner and _level_banner.has_method("show_level"):
 		_level_banner.show_level(new_level)
-	print("[Game] Level ", new_level, " — world_speed=", world_speed)
+	Log.p("[Game] Level ", new_level, " — world_speed=", world_speed)
 
 
 func _on_speed_changed(speed: float) -> void:
@@ -309,7 +309,7 @@ func _on_speed_changed(speed: float) -> void:
 
 func _on_level_completed(completed_level: int) -> void:
 	_analytics_level_complete(completed_level)
-	print("[Game] Level completed: ", completed_level)
+	Log.p("[Game] Level completed: ", completed_level)
 	# Break hanteras via level_break_started (LevelManager sätter pause själv)
 
 
@@ -361,7 +361,7 @@ func _enter_level_break(completed_level: int) -> void:
 			current_coins,
 			completed_level + 1
 		)
-	print("[Game] Level break UI — completed L", completed_level)
+	Log.p("[Game] Level break UI — completed L", completed_level)
 
 
 func _on_level_continue() -> void:
@@ -420,7 +420,7 @@ func _on_level_continue() -> void:
 		# Kort notis om upprampning
 		pass
 
-	print("[Game] Fortsätt → ramp ", from_speed, "→", to_speed, " över ", ramp_duration_seconds, "s")
+	Log.p("[Game] Fortsätt → ramp ", from_speed, "→", to_speed, " över ", ramp_duration_seconds, "s")
 
 
 # ===========================================================================
@@ -453,7 +453,7 @@ func _update_ramp(delta: float) -> void:
 		# Bekräfta target hos LevelManager (redan på rätt level)
 		if _level_manager and _level_manager.has_method("get_current_speed"):
 			world_speed = float(_level_manager.get_current_speed())
-		print("[Game] Upprampning klar — speed=", world_speed)
+		Log.p("[Game] Upprampning klar — speed=", world_speed)
 
 
 func _cancel_ramp() -> void:
@@ -557,7 +557,7 @@ func _update_hud() -> void:
 # ===========================================================================
 
 func _on_obstacle_hit(obstacle: Node2D, body: Node2D) -> void:
-	print("[Game] Hinder: ", obstacle.name if obstacle else "?", " → ", body.name if body else "?")
+	Log.p("[Game] Hinder: ", obstacle.name if obstacle else "?", " → ", body.name if body else "?")
 
 
 func _on_player_coin_collected(amount: int) -> void:
@@ -578,7 +578,7 @@ func _on_player_coin_collected(amount: int) -> void:
 	_analytics_coins(gained)
 	_audio_coin()
 	if mult > 1 or _coin_pickup_bonus > 0:
-		print("[Game] +", gained, " mynt → run ", current_coins, " bank ", _bank_total())
+		Log.p("[Game] +", gained, " mynt → run ", current_coins, " bank ", _bank_total())
 
 
 func _on_coin_spawner_collected(_coin: Node2D, _amount: int) -> void:
@@ -598,7 +598,7 @@ func _on_powerup_collected(type: int, duration: float, _body: Node2D) -> void:
 
 
 func _on_powerup_started(type: int, remaining: float) -> void:
-	print("[Game] Power-up start type=", type, " remaining=", remaining)
+	Log.p("[Game] Power-up start type=", type, " remaining=", remaining)
 	# Extra liv (type 3) från power-up → ogiltiggör Raw
 	if type == 3:
 		_run_used_any_extra_life = true
@@ -620,7 +620,7 @@ func _on_powerup_started(type: int, remaining: float) -> void:
 
 
 func _on_powerup_ended(type: int) -> void:
-	print("[Game] Power-up slut type=", type)
+	Log.p("[Game] Power-up slut type=", type)
 	if type == 3 and _level_banner and _level_banner.has_method("show_message"):
 		_level_banner.show_message("LIFE USED!")
 
@@ -680,7 +680,7 @@ func _on_player_died() -> void:
 	# Interstitial före DeathScreen (mock delay om ingen plugin)
 	_pending_death_is_record = is_record
 	_show_interstitial_then_death()
-	print("[Game] Död — score=", current_score,
+	Log.p("[Game] Död — score=", current_score,
 		" any_life=", _run_used_any_extra_life, " meta_life=", _run_used_meta_extra_life,
 		" records=", records)
 
@@ -775,7 +775,7 @@ func _on_reward_double_coins_requested() -> void:
 
 
 func _on_rewarded_extra_life_earned(_reward_type: String, _amount: int) -> void:
-	print("[Game] Rewarded: extra liv — fortsätter run")
+	Log.p("[Game] Rewarded: extra liv — fortsätter run")
 	_ad_continue_used_this_death = true
 	_run_used_any_extra_life = true
 	if _death_screen and _death_screen.has_method("mark_extra_life_claimed"):
@@ -793,7 +793,7 @@ func _on_rewarded_double_coins_earned(_reward_type: String, _amount: int) -> voi
 		_update_score_from_distance()
 		_ach_report_coins(bonus)
 		_analytics_coins(bonus)
-	print("[Game] Rewarded: dubbla mynt +", bonus, " → run ", current_coins, " bank ", _bank_total())
+	Log.p("[Game] Rewarded: dubbla mynt +", bonus, " → run ", current_coins, " bank ", _bank_total())
 	if _death_screen and _death_screen.has_method("mark_double_coins_claimed"):
 		_death_screen.mark_double_coins_claimed(current_coins, _bank_total())
 	_update_hud()
@@ -811,7 +811,7 @@ func _on_rewarded_ad_closed_no_claim() -> void:
 func _death_reward_failed() -> void:
 	if _death_screen and _death_screen.has_method("set_reward_busy"):
 		_death_screen.set_reward_busy(false)
-	print("[Game] Rewarded misslyckades / AdManager saknas")
+	Log.p("[Game] Rewarded misslyckades / AdManager saknas")
 
 
 ## Fortsätt samma run efter rewarded extra liv (ingen full restart).
@@ -872,7 +872,7 @@ func _continue_run_after_ad() -> void:
 		_level_banner.show_message("CONTINUED!")
 
 	_update_hud()
-	print("[Game] Fortsatt efter rewarded — score=", current_score, " coins=", current_coins)
+	Log.p("[Game] Fortsatt efter rewarded — score=", current_score, " coins=", current_coins)
 
 
 # ===========================================================================
@@ -895,7 +895,7 @@ func _on_open_skins() -> void:
 
 func _on_skin_changed(skin_id: String) -> void:
 	_apply_skin_to_player(skin_id)
-	print("[Game] skin bytt till ", skin_id)
+	Log.p("[Game] skin bytt till ", skin_id)
 
 
 func _apply_equipped_skin() -> void:
@@ -925,7 +925,7 @@ func _equipped_skin_id() -> String:
 
 
 func _on_upgrade_purchased(upgrade_id: String, new_level: int) -> void:
-	print("[Game] Upgrade köpt: ", upgrade_id, " → ", new_level)
+	Log.p("[Game] Upgrade köpt: ", upgrade_id, " → ", new_level)
 	_apply_upgrades_from_save()
 	# Om vi är mitt i en run (level break): uppdatera world_speed bas om level 1 speed
 	if not _is_game_over and _level_manager and "current_level" in _level_manager:
@@ -966,7 +966,7 @@ func _apply_upgrades_from_save() -> void:
 	_coin_pickup_bonus = lv_coin
 	score_per_coin = base_score_per_coin + lv_coin * 5
 
-	print("[Game] upgrades applied — speed+", lv_speed, " magnet+", lv_magnet,
+	Log.p("[Game] upgrades applied — speed+", lv_speed, " magnet+", lv_magnet,
 		" shield+", lv_shield, " coin+", lv_coin)
 
 
@@ -1201,10 +1201,10 @@ func _restart_soft() -> void:
 
 	_start_run()
 	_update_hud()
-	print("[Game] Soft reset")
+	Log.p("[Game] Soft reset")
 
 
 func _on_menu_pressed() -> void:
-	print("[Game] Till meny → MainMenu")
+	Log.p("[Game] Till meny → MainMenu")
 	_analytics_quit_menu("game")
 	get_tree().change_scene_to_file("res://scenes/menus/MainMenu.tscn")

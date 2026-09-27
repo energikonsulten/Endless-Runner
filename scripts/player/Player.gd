@@ -147,7 +147,7 @@ func _ready() -> void:
 
 	_play_anim("run")
 	# Skin appliceras av Game via apply_skin() efter SaveManager load
-	print("[Player] ready pos=", global_position, " cam_current=", _camera.is_current() if _camera else false)
+	Log.p("[Player] ready pos=", global_position, " cam_current=", _camera.is_current() if _camera else false)
 
 
 func _physics_process(delta: float) -> void:
@@ -392,10 +392,10 @@ func add_extra_life() -> bool:
 	if is_dead:
 		return false
 	if extra_lives >= MAX_EXTRA_LIVES:
-		print("[Player] Extra liv redan max (", MAX_EXTRA_LIVES, ")")
+		Log.p("[Player] Extra liv redan max (", MAX_EXTRA_LIVES, ")")
 		return false
 	extra_lives += 1
-	print("[Player] Extra liv: ", extra_lives, "/", MAX_EXTRA_LIVES)
+	Log.p("[Player] Extra liv: ", extra_lives, "/", MAX_EXTRA_LIVES)
 	return true
 
 
@@ -419,7 +419,7 @@ func revive_from_ad(invuln_seconds: float = 2.0) -> void:
 	velocity = Vector2.ZERO
 	_play_anim("run")
 	start_invulnerability(invuln_seconds)
-	print("[Player] revive_from_ad — invuln ", invuln_seconds, "s")
+	Log.p("[Player] revive_from_ad — invuln ", invuln_seconds, "s")
 
 
 func _consume_extra_life() -> void:
@@ -427,7 +427,7 @@ func _consume_extra_life() -> void:
 	start_invulnerability(1.6)
 	_try_vibrate(50)
 	extra_life_used.emit(extra_lives)
-	print("[Player] Extra liv förbrukat — kvar: ", extra_lives)
+	Log.p("[Player] Extra liv förbrukat — kvar: ", extra_lives)
 
 
 func _try_vibrate(ms: int = 40) -> void:
@@ -507,7 +507,7 @@ func _consume_shield_hit() -> void:
 	start_invulnerability(0.9)
 	_try_vibrate(30)
 	shield_hit.emit()
-	print("[Player] Sköld absorberade träff")
+	Log.p("[Player] Sköld absorberade träff")
 
 
 func _set_shield_visual(active: bool) -> void:
@@ -540,7 +540,7 @@ func set_control_scheme(scheme: String) -> void:
 	if scheme != "swipe" and scheme != "buttons":
 		scheme = "swipe"
 	control_scheme = scheme
-	print("[Player] control_scheme=", control_scheme)
+	Log.p("[Player] control_scheme=", control_scheme)
 
 
 ## Byt skin (placeholder: färg + textur). Anropas från Game / SkinSelect.
@@ -578,7 +578,7 @@ func apply_skin(skin_id: String) -> void:
 	elif _sprite:
 		_sprite.modulate = _base_sprite_modulate
 
-	print("[Player] skin: ", current_skin_id, " tex=", tex != null)
+	Log.p("[Player] skin: ", current_skin_id, " tex=", tex != null)
 
 
 func _sprite_has_visible_texture() -> bool:
@@ -657,7 +657,7 @@ func collect_coin(amount: int = 1) -> void:
 ## Sätt lane X-positioner (t.ex. från Game-scenen vid start).
 func set_lane_positions(positions: Array[float]) -> void:
 	if positions.size() < 3:
-		push_warning("Player.set_lane_positions: förväntar minst 3 filer")
+		Log.w("Player.set_lane_positions: förväntar minst 3 filer")
 		return
 	lane_positions = positions
 	lane = clampi(lane, 0, lane_positions.size() - 1)

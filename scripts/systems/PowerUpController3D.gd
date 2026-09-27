@@ -84,7 +84,7 @@ func activate(type: int, duration: float = -1.0) -> void:
 	if _player and _player.has_method("set_powerup_visual"):
 		_player.set_powerup_visual(type, true)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[PowerUpController3D] ", _type_name(type), " active ", "%.1f" % float(_timers[type]), "s")
+		Log.p("[PowerUpController3D] ", _type_name(type), " active ", "%.1f" % float(_timers[type]), "s")
 
 
 func is_active(type: int) -> bool:

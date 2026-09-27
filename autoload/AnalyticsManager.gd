@@ -45,7 +45,7 @@ func _ready() -> void:
 	# Catch app close / scene tree quit
 	if not get_tree().root.tree_exiting.is_connected(_on_tree_exiting):
 		get_tree().root.tree_exiting.connect(_on_tree_exiting)
-	print("[Analytics] session ", session_id, " → ", _log_path)
+	Log.p("[Analytics] session ", session_id, " → ", _log_path)
 
 
 func _notification(what: int) -> void:
@@ -104,7 +104,7 @@ func end_session(reason: String = "unknown") -> void:
 	})
 	_flush_all()
 	_update_index()
-	print("[Analytics] session end (", reason, ") ", "%.1f" % duration, "s runs=", runs_this_session)
+	Log.p("[Analytics] session end (", reason, ") ", "%.1f" % duration, "s runs=", runs_this_session)
 	session_id = ""
 
 
@@ -262,7 +262,7 @@ func _append_line(entry: Dictionary) -> void:
 	if f == null:
 		f = FileAccess.open(_log_path, FileAccess.WRITE)
 	if f == null:
-		push_warning("[Analytics] kunde inte öppna logg: %s" % _log_path)
+		Log.w("[Analytics] kunde inte öppna logg: %s" % _log_path)
 		return
 	f.seek_end()
 	f.store_line(JSON.stringify(entry))

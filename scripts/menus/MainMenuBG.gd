@@ -38,7 +38,7 @@ func _ready() -> void:
 	set_process(true)
 	resized.connect(_on_resized)
 	queue_redraw()
-	print("[MainMenuBG] texture=", _tex != null, " size=", size)
+	Log.p("[MainMenuBG] texture=", _tex != null, " size=", size)
 
 
 func _on_resized() -> void:
@@ -56,7 +56,7 @@ func _load_texture() -> void:
 			if res is Texture2D:
 				_tex = res as Texture2D
 				return
-	push_warning("[MainMenuBG] no background texture found under assets/ui/")
+	Log.w("[MainMenuBG] no background texture found under assets/ui/")
 
 
 func _rebuild_particles() -> void:

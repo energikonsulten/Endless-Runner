@@ -35,7 +35,7 @@ func show_shop() -> void:
 	refresh()
 	if _close_btn:
 		_close_btn.grab_focus()
-	print("[UpgradeShop] öppnad")
+	Log.p("[UpgradeShop] öppnad")
 
 
 func hide_shop() -> void:

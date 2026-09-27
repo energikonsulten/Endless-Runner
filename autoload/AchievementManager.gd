@@ -113,7 +113,7 @@ func _ready() -> void:
 	_build_toast()
 	# Vänta en frame så SaveManager hunnit load om order byts
 	call_deferred("_sync_from_save_manager")
-	print("[AchievementManager] redo — unlocked=", unlocked.size())
+	Log.p("[AchievementManager] redo — unlocked=", unlocked.size())
 
 
 func _sync_from_save_manager() -> void:
@@ -247,7 +247,7 @@ func _unlock(id: String) -> void:
 	var title: String = str(DEFS[id].get("title", id))
 	achievement_unlocked.emit(id, title)
 	_enqueue_toast(id)
-	print("[AchievementManager] UNLOCKED: ", id, " — ", title)
+	Log.p("[AchievementManager] UNLOCKED: ", id, " — ", title)
 
 
 # ===========================================================================

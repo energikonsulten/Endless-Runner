@@ -67,17 +67,17 @@ func _ready() -> void:
 		enabled = false
 	if enabled:
 		_begin_session()
-		print("[ScreenshotCapture] ON interval=", interval_seconds, "s → ", _session_dir)
+		Log.p("[ScreenshotCapture] ON interval=", interval_seconds, "s → ", _session_dir)
 		if _qa_mode:
 			if qa_seconds > 0.0:
-				print("[ScreenshotCapture] QA auto-quit after ", qa_seconds, "s of run")
+				Log.p("[ScreenshotCapture] QA auto-quit after ", qa_seconds, "s of run")
 			else:
-				print("[ScreenshotCapture] QA auto-quit OFF (--qa-seconds=0)")
+				Log.p("[ScreenshotCapture] QA auto-quit OFF (--qa-seconds=0)")
 	else:
 		if _perf_measure:
-			print("[ScreenshotCapture] OFF (--perf, no captures)")
+			Log.p("[ScreenshotCapture] OFF (--perf, no captures)")
 		else:
-			print("[ScreenshotCapture] OFF (pass --screenshots or use debug build)")
+			Log.p("[ScreenshotCapture] OFF (pass --screenshots or use debug build)")
 
 
 func _process(delta: float) -> void:
@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 		_qa_run_elapsed += delta
 		if _qa_run_elapsed >= qa_seconds:
 			_qa_quit_done = true
-			print("[ScreenshotCapture] QA auto-quit shots=", _shot_i, " dir=", _session_dir)
+			Log.p("[ScreenshotCapture] QA auto-quit shots=", _shot_i, " dir=", _session_dir)
 			get_tree().quit()
 
 
@@ -107,7 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			enabled = not enabled
 			if enabled and _session_dir.is_empty():
 				_begin_session()
-			print("[ScreenshotCapture] enabled=", enabled)
+			Log.p("[ScreenshotCapture] enabled=", enabled)
 			get_viewport().set_input_as_handled()
 		KEY_F10:
 			if _session_dir.is_empty():
@@ -167,7 +167,7 @@ func capture(tag: String = "shot") -> String:
 		return ""
 	var img: Image = tex.get_image()
 	if img == null or img.is_empty():
-		push_warning("[ScreenshotCapture] empty image (headless/dummy renderer?)")
+		Log.w("[ScreenshotCapture] empty image (headless/dummy renderer?)")
 		return ""
 	# Godot 4.x on this target: do NOT flip_y — it inverted HUD + world in QA shots
 	_shot_i += 1
@@ -182,9 +182,9 @@ func capture(tag: String = "shot") -> String:
 	var path := _session_dir.path_join(fname)
 	var err := img.save_png(path)
 	if err != OK:
-		push_warning("[ScreenshotCapture] save failed %s err=%s" % [path, str(err)])
+		Log.w("[ScreenshotCapture] save failed %s err=%s" % [path, str(err)])
 		return ""
-	print("[ScreenshotCapture] saved ", path)
+	Log.p("[ScreenshotCapture] saved ", path)
 	capture_saved.emit(path)
 	return path
 

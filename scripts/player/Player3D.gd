@@ -207,7 +207,7 @@ func _ready() -> void:
 	floor_level = 0
 	global_position.y = 0.12
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Player3D] ready model=", _use_model, " scale=", visual_scale, " cam_z=", camera_distance)
+		Log.p("[Player3D] ready model=", _use_model, " scale=", visual_scale, " cam_z=", camera_distance)
 	_drop_dual_material_overrides(self)
 
 
@@ -239,7 +239,7 @@ func _setup_cyber_runner() -> void:
 	_visual.add_child(model)
 	if not bool(model.call("build")):
 		model.queue_free()
-		push_warning("[Player3D] cyber runner failed — fallback procedural")
+		Log.w("[Player3D] cyber runner failed — fallback procedural")
 		return
 	_cyber = model
 	_use_model = true
@@ -258,7 +258,7 @@ func _setup_cyber_runner() -> void:
 	if _visual:
 		_visual.visible = true
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Player3D] main character = Meshy cyber runner")
+		Log.p("[Player3D] main character = Meshy cyber runner")
 
 
 func _hide_procedural_meshes() -> void:
@@ -753,7 +753,7 @@ func take_ramp_up() -> bool:
 	_set_visual_jump()
 	_spawn_floor_fx(Color(0.45, 1.0, 0.12))
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Player3D] RAMP BOOST")
+		Log.p("[Player3D] RAMP BOOST")
 	return true
 
 
@@ -777,7 +777,7 @@ func take_sky_ramp() -> bool:
 	_set_visual_jump()
 	_spawn_floor_fx(Color(0.5, 1.0, 0.18))
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Player3D] SKY RAMP v=", velocity.y)
+		Log.p("[Player3D] SKY RAMP v=", velocity.y)
 	return true
 
 
@@ -883,7 +883,7 @@ func fall_to_lower() -> bool:
 	add_camera_shake(0.15)
 	_spawn_floor_fx(Color(1.0, 0.7, 0.2))
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[Player3D] DROP OFF PLATFORM")
+		Log.p("[Player3D] DROP OFF PLATFORM")
 	return true
 
 
@@ -927,7 +927,7 @@ func enter_underground() -> bool:
 		underground_entered.emit()
 		floor_changed.emit(floor_level)
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Player3D] ENTER UNDERGROUND y=", global_position.y)
+			Log.p("[Player3D] ENTER UNDERGROUND y=", global_position.y)
 	)
 	add_camera_shake(0.18)
 	ramp_fov_kick = 0.0
@@ -983,7 +983,7 @@ func exit_underground() -> bool:
 		underground_exited.emit()
 		floor_changed.emit(floor_level)
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[Player3D] EXIT UNDERGROUND")
+			Log.p("[Player3D] EXIT UNDERGROUND")
 	)
 	add_camera_shake(0.12)
 	ramp_fov_kick = 0.0

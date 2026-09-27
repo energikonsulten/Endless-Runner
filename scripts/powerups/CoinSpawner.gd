@@ -73,13 +73,13 @@ func set_scroll_speed(speed: float) -> void:
 func start_spawning() -> void:
 	_running = true
 	_spawn_cooldown = initial_delay
-	print("[CoinSpawner] start — interval≈", spawn_interval, "s")
+	Log.p("[CoinSpawner] start — interval≈", spawn_interval, "s")
 
 
 func stop_spawning() -> void:
 	_running = false
 	spawning_stopped.emit()
-	print("[CoinSpawner] stoppad")
+	Log.p("[CoinSpawner] stoppad")
 
 
 func is_spawning() -> bool:
@@ -223,7 +223,7 @@ func _acquire() -> Node:
 		if is_instance_valid(c):
 			return c
 	if _count_all() >= pool_max_size:
-		push_warning("CoinSpawner: pool_max_size nådd")
+		Log.w("CoinSpawner: pool_max_size nådd")
 		return null
 	return _instantiate()
 

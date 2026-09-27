@@ -61,7 +61,7 @@ func _ready() -> void:
 	_apply_theme_palette(_theme_id, _hardcore)
 	_build_segments()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		print("[ScrollingRoad3D] ready segments=", _segments.size(), " theme=", _theme_id)
+		Log.p("[ScrollingRoad3D] ready segments=", _segments.size(), " theme=", _theme_id)
 
 
 func _process(delta: float) -> void:
@@ -136,10 +136,10 @@ func set_environment_theme(theme_id: String, hardcore: bool = false, darkness: f
 		_build_segments()
 		theme_changed.emit(_theme_id)
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[ScrollingRoad3D] theme → ", _theme_id, " hardcore=", _hardcore, " dark=", "%.2f" % _theme_darkness)
+			Log.p("[ScrollingRoad3D] theme → ", _theme_id, " hardcore=", _hardcore, " dark=", "%.2f" % _theme_darkness)
 	else:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			print("[ScrollingRoad3D] darkness → ", "%.2f" % _theme_darkness)
+			Log.p("[ScrollingRoad3D] darkness → ", "%.2f" % _theme_darkness)
 
 
 ## Theme swap every 5 levels. Late run uses darker palette ids.

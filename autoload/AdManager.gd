@@ -396,7 +396,7 @@ func _native_load_interstitial() -> void:
 	# TODO: anropa plugin load med get_interstitial_unit_id()
 	# Vid success: _interstitial_ready = true; interstitial_loaded.emit()
 	_interstitial_ready = false
-	push_warning("[AdManager] native interstitial load ej implementerad — använd mock eller fyll i plugin-API")
+	Log.w("[AdManager] native interstitial load ej implementerad — använd mock eller fyll i plugin-API")
 	interstitial_failed.emit("not_implemented")
 
 
@@ -405,7 +405,7 @@ func _native_show_interstitial() -> void:
 		_on_interstitial_closed()
 		return
 	# TODO: plugin show; på closed → _on_interstitial_closed()
-	push_warning("[AdManager] native interstitial show ej implementerad")
+	Log.w("[AdManager] native interstitial show ej implementerad")
 	_on_interstitial_closed()
 
 
@@ -416,7 +416,7 @@ func _native_load_rewarded() -> void:
 		return
 	# TODO: anropa plugin load med get_rewarded_unit_id()
 	_rewarded_ready = false
-	push_warning("[AdManager] native rewarded load ej implementerad — använd mock eller fyll i plugin-API")
+	Log.w("[AdManager] native rewarded load ej implementerad — använd mock eller fyll i plugin-API")
 	rewarded_failed.emit("not_implemented")
 
 
@@ -425,7 +425,7 @@ func _native_show_rewarded(_reward_type: String) -> void:
 		_on_rewarded_closed()
 		return
 	# TODO: plugin show; på user earned reward → _grant_reward(...); closed → _on_rewarded_closed()
-	push_warning("[AdManager] native rewarded show ej implementerad")
+	Log.w("[AdManager] native rewarded show ej implementerad")
 	_on_rewarded_closed()
 
 
@@ -446,7 +446,7 @@ func _analytics(event_name: String, payload: Dictionary = {}) -> void:
 
 func _log(msg: String) -> void:
 	if debug_log:
-		print("[AdManager] ", msg)
+		Log.p("[AdManager] ", msg)
 
 
 ## Debug / Options: tvinga Remove Ads av/på utan IAP (sparar till SaveManager).

@@ -29,7 +29,7 @@ static func insets(from: Node) -> Vector4:
 	var who := "?"
 	if from != null:
 		who = str(from.get_path()) if from.is_inside_tree() else str(from.name)
-	print("[SafeArea] ", who, " safe=", safe, " win=", win_size, " insets L=", extra.x, " T=", extra.y, " R=", extra.z, " B=", extra.w)
+	Log.p("[SafeArea] ", who, " safe=", safe, " win=", win_size, " insets L=", extra.x, " T=", extra.y, " R=", extra.z, " B=", extra.w)
 	return extra
 
 

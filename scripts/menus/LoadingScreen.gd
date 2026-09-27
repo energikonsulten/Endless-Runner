@@ -74,7 +74,7 @@ func _ready() -> void:
 	if am and am.has_method("play_menu_music"):
 		am.play_menu_music()
 	call_deferred("_request_next")
-	print("[LoadingScreen] preloading ", _total, " assets")
+	Log.p("[LoadingScreen] preloading ", _total, " assets")
 
 
 func _process(delta: float) -> void:
@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 		ResourceLoader.load_threaded_get(_current_path)
 		_loaded += 1
 	elif st == ResourceLoader.THREAD_LOAD_FAILED:
-		push_warning("[LoadingScreen] failed: ", _current_path)
+		Log.w("[LoadingScreen] failed: ", _current_path)
 		_loaded += 1
 	else:
 		# Invalid / not requested — count and move on
@@ -138,7 +138,7 @@ func _request_next() -> void:
 	if _status:
 		_status.text = "Ready"
 	_refresh_progress()
-	print("[LoadingScreen] complete loaded=", _loaded, "/", _total)
+	Log.p("[LoadingScreen] complete loaded=", _loaded, "/", _total)
 
 
 func _refresh_progress() -> void:
@@ -165,11 +165,11 @@ func _go_menu() -> void:
 	set_process(false)
 	_free_warmup()
 	if OS.is_debug_build() and _cli_flag("--selftest-hit"):
-		print("[LoadingScreen] selftest-hit → Game3D (not --qa)")
+		Log.p("[LoadingScreen] selftest-hit → Game3D (not --qa)")
 		get_tree().change_scene_to_file("res://scenes/main/Game3D.tscn")
 		return
 	if OS.is_debug_build() and _cli_flag("--selftest-hud"):
-		print("[LoadingScreen] selftest-hud → Game3D (not --qa)")
+		Log.p("[LoadingScreen] selftest-hud → Game3D (not --qa)")
 		get_tree().change_scene_to_file("res://scenes/main/Game3D.tscn")
 		return
 	if _cli_wants_qa():
@@ -177,7 +177,7 @@ func _go_menu() -> void:
 		var gm := get_node_or_null("/root/GameMode")
 		if gm and gm.has_method("set_mode"):
 			gm.set_mode("hardcore" if hardcore else "casual")
-		print("[LoadingScreen] QA → Game3D ", "hardcore" if hardcore else "casual", " (skip MainMenu)")
+		Log.p("[LoadingScreen] QA → Game3D ", "hardcore" if hardcore else "casual", " (skip MainMenu)")
 		get_tree().change_scene_to_file("res://scenes/main/Game3D.tscn")
 		return
 	get_tree().change_scene_to_file(MENU_SCENE)
