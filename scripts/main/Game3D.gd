@@ -243,6 +243,14 @@ const BATTERY_POOL_WARM := 12
 ## Ramp + FULL nodes warmed at boot and reused. Instantiating both in one frame was 60–78 ms.
 var _full_pool: Array[Node] = []
 var _ramp_pool: Array[Node] = []
+## Analytics append moved off the level-up frame (~7 ms of disk).
+var _deferred_analytics_level: int = -1
+var _deferred_analytics_speed: float = 0.0
+var _banner_warm_i: int = 0
+const _BANNER_WARM: PackedStringArray = [
+	"LVL2", "LVL3", "LVL4", "LVL5", "LVL6", "LVL10", "LVL15",
+	"JUMP CHAIN", "SKY PATH", "NEAR MISS", "BOOST", "2× BOOST",
+]
 var _heavies_prewarmed: bool = false
 const FULL_POOL_WARM := 3
 const RAMP_POOL_WARM := 3
@@ -316,6 +324,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _deferred_analytics_level > 0:
+		var lv := _deferred_analytics_level
+		var spd := _deferred_analytics_speed
+		_deferred_analytics_level = -1
+		_analytics_level(lv, spd)
 	if _selftest_hit:
 		_tick_selftest_hit(delta)
 	if _selftest_hud:
@@ -325,6 +338,7 @@ func _process(delta: float) -> void:
 	if _boot_hold:
 		_boot_hold_t += delta
 		_drain_heavy_spawns()
+		_prewarm_level_banner()
 		_update_hud()
 		if _boot_hold_t >= boot_hold_seconds:
 			_finish_boot_hold()
@@ -683,8 +697,22 @@ func _start_run(from_boot: bool = false) -> void:
 		_release_run_start()
 
 
+func _prewarm_level_banner() -> void:
+	if _level_banner == null or not _level_banner.has_method("prewarm_draw"):
+		return
+	if _banner_warm_i < _BANNER_WARM.size():
+		_level_banner.prewarm_draw(_BANNER_WARM[_banner_warm_i])
+		_banner_warm_i += 1
+	elif _banner_warm_i == _BANNER_WARM.size():
+		if _level_banner.has_method("prewarm_hide"):
+			_level_banner.prewarm_hide()
+		_banner_warm_i += 1
+
+
 func _finish_boot_hold() -> void:
 	_boot_hold = false
+	if _level_banner and _level_banner.has_method("prewarm_hide"):
+		_level_banner.prewarm_hide()
 	_hide_run_loading()
 	_release_run_start()
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
@@ -778,6 +806,8 @@ func _clear_world_pickups() -> void:
 
 
 ## Remove obstacles/portals closer than `seconds` of travel (fair continue after pause).
+## Lime jump-chain pads are not hazards. A revive used to drop the queued ones and
+## free the ones already in the world, leaving the step's batteries with no pad.
 func _clear_imminent_hazards(seconds: float = 0.5) -> void:
 	var horizon: float = maxf(world_speed, 6.0) * maxf(seconds, 0.15)
 	# Obstacles scroll +Z toward player at z≈0; ahead means z in (-horizon, +small]
@@ -789,6 +819,12 @@ func _clear_imminent_hazards(seconds: float = 0.5) -> void:
 				continue
 			if not (child is Node3D):
 				continue
+			if _is_lime_pad_node(child):
+				continue
+			# Parked pool nodes sit at z=40. They are not in the play field.
+			var active: Variant = child.get("_active")
+			if active != null and active == false:
+				continue
 			var z: float = (child as Node3D).global_position.z
 			# Within 0.5s ahead, or already slightly past
 			if z > -horizon:
@@ -797,10 +833,19 @@ func _clear_imminent_hazards(seconds: float = 0.5) -> void:
 	var keep: Array[Dictionary] = []
 	for job in _pending_spawns:
 		var jk := str(job.get("kind", ""))
+		if jk == "sky" and int(job.get("chain_step", 0)) > 0:
+			keep.append(job)
+			continue
 		if (jk == "full" or jk == "ramp" or jk == "sky") and float(job.get("z", -9999.0)) > -horizon:
 			continue
 		keep.append(job)
 	_pending_spawns = keep
+
+
+func _is_lime_pad_node(node: Node) -> bool:
+	if not node.is_in_group("sky_platforms"):
+		return false
+	return int(node.get("chain_step")) > 0
 
 
 func _reset_player() -> void:
@@ -906,7 +951,9 @@ func _on_level_changed(new_level: int, speed: float) -> void:
 	if _is_game_over or _in_level_break:
 		return
 	_ach_report_level(new_level)
-	_analytics_level(new_level, speed)
+	# Disk append is ~7 ms. It waits one frame so the level frame stays short.
+	_deferred_analytics_level = new_level
+	_deferred_analytics_speed = speed
 	_update_post15_density(new_level)
 	_apply_environment_for_level(new_level)
 	_shots_meta_now()
@@ -1261,6 +1308,7 @@ func _spawn_intro_pack() -> void:
 		_hyperloops_spawned += 1
 		_spawn_coin_ramp_to_truck(2, -58.0, -66.0)
 	if _qa_god:
+		_qa_probe_revive_pads()
 		# Long FULL in a side lane (not player start) so 90 s AFK shots show a shutdown tube.
 		var start_lane: int = 1
 		if _player and "lane" in _player:
@@ -1736,8 +1784,11 @@ func _realize_spawn(job: Dictionary) -> void:
 
 
 ## Budget allows an immediate build. Otherwise the job waits and its Z keeps scrolling.
+## Ramp and FULL always wait for the drain, so a ramp package cannot build both
+## (or their coin burst) on the decision frame. Each still costs the whole cap.
 func _enqueue_or_build(job: Dictionary) -> void:
-	if not _heavy_budget_ok(_heavy_cost(job)):
+	var kind := str(job.get("kind", ""))
+	if kind == "full" or kind == "ramp" or not _heavy_budget_ok(_heavy_cost(job)):
 		_pending_spawns.append(job)
 		return
 	_realize_spawn(job)
@@ -1845,6 +1896,9 @@ func _prewarm_heavy_pools() -> void:
 			_obstacles_root.add_child(obs)
 			if obs.has_signal("despawned") and not obs.despawned.is_connected(_on_pooled_full_despawned):
 				obs.despawned.connect(_on_pooled_full_despawned.bind(obs))
+			# Build the tube once under the loading hold. Later spawns only resize it.
+			if obs.has_method("setup"):
+				obs.setup(1, 40.0, 0.0, 0, 6.0)
 			if obs is Node3D:
 				(obs as Node3D).global_position = Vector3(0.0, -420.0, 40.0)
 			if obs.has_method("deactivate"):
@@ -4526,7 +4580,8 @@ func _log_difficulty_curve(level: int) -> void:
 	if not intro:
 		full = clampf((0.42 if _is_hardcore else 0.34) * dens, 0.0, 0.62)
 	var cd: float = _preview_spawn_cd(spd, dens, intro)
-	print("[Game3D] curve L", level,
+	if not OS.get_cmdline_user_args().has("--perf"):
+		print("[Game3D] curve L", level,
 		" speed=", "%.1f" % spd,
 		" dens=", "%.2f" % dens,
 		" full=", "%.2f" % full,
@@ -5202,6 +5257,122 @@ func _qa_place_sky_pack(lane: int, ramp_z: float) -> void:
 	_place_ramp(lane, ramp_z, 5, ["qa_intro_portals"]) # Kind.SKY_RAMP
 	_sky_ramps_spawned += 1
 	_spawn_coins_sky_ramp(lane, ramp_z, first_plat_z)
+
+
+## God-mode revive check. A chain inside the hazard window must keep a pad per battery step.
+func _qa_probe_revive_pads() -> void:
+	if not _qa_god:
+		return
+	var bat0 := _batteries_spawned
+	var z0 := -1.15
+	var pad_len := 1.05
+	var gap := 0.32
+	_spawn_jump_chain_at(0, z0, pad_len, gap)
+	_clear_imminent_hazards(0.55)
+	var z_lo := z0 - 3.0 * (pad_len + gap) - pad_len
+	var pads := _count_lime_pads_between(z_lo, 0.4)
+	var steps := _count_battery_steps_between(z_lo, 0.4)
+	print("[Game3D] revive pads=%d steps=%d" % [pads, steps])
+	_discard_probe_band(z_lo - 0.4, 0.6)
+	_batteries_spawned = bat0
+
+
+func _count_lime_pads_between(z_lo: float, z_hi: float) -> int:
+	var n := 0
+	if _obstacles_root:
+		for child in _obstacles_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D):
+				continue
+			if not _is_lime_pad_node(child):
+				continue
+			var z: float = (child as Node3D).global_position.z
+			if z >= z_lo and z <= z_hi:
+				n += 1
+	for job in _pending_spawns:
+		if str(job.get("kind", "")) != "sky" or int(job.get("chain_step", 0)) <= 0:
+			continue
+		var jz: float = float(job.get("z", 0.0))
+		if jz >= z_lo and jz <= z_hi:
+			n += 1
+	return n
+
+
+func _count_battery_steps_between(z_lo: float, z_hi: float) -> int:
+	var hits: Array[int] = []
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if jk != "battery" and jk != "battery_y":
+			continue
+		var jz: float = float(job.get("z", 0.0))
+		if jz < z_lo or jz > z_hi:
+			continue
+		var step := int(job.get("chain", 0))
+		if step <= 0:
+			step = _probe_step_for_z(jz)
+		if step > 0 and not hits.has(step):
+			hits.append(step)
+	if _coins_root:
+		for child in _coins_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D):
+				continue
+			if child.get("pickup_kind") != null and str(child.pickup_kind) == "coin":
+				continue
+			var z: float = (child as Node3D).global_position.z
+			if z < z_lo or z > z_hi:
+				continue
+			var step2 := int(child.get("jump_chain_step")) if child.get("jump_chain_step") != null else 0
+			if step2 <= 0:
+				step2 = _probe_step_for_z(z)
+			if step2 > 0 and not hits.has(step2):
+				hits.append(step2)
+	return hits.size()
+
+
+func _probe_step_for_z(z: float) -> int:
+	var best := 0
+	var best_d := 999.0
+	var step_i := 0
+	if _obstacles_root:
+		for child in _obstacles_root.get_children():
+			if not _is_lime_pad_node(child):
+				continue
+			step_i += 1
+			var d := absf((child as Node3D).global_position.z - z)
+			if d < best_d:
+				best_d = d
+				best = int(child.get("chain_step"))
+	for job in _pending_spawns:
+		if str(job.get("kind", "")) != "sky" or int(job.get("chain_step", 0)) <= 0:
+			continue
+		var d2 := absf(float(job.get("z", 0.0)) - z)
+		if d2 < best_d:
+			best_d = d2
+			best = int(job.get("chain_step", 0))
+	return best if best_d < 2.2 else 0
+
+
+func _discard_probe_band(z_lo: float, z_hi: float) -> void:
+	var keep: Array[Dictionary] = []
+	for job in _pending_spawns:
+		var jz: float = float(job.get("z", 0.0))
+		var jk := str(job.get("kind", ""))
+		if jz >= z_lo and jz <= z_hi and (
+			jk == "sky" or jk == "battery" or jk == "battery_y" or jk == "coin" or jk == "coin_y"
+		):
+			continue
+		keep.append(job)
+	_pending_spawns = keep
+	for root in [_obstacles_root, _coins_root]:
+		if root == null:
+			continue
+		for child in root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D):
+				continue
+			var z: float = (child as Node3D).global_position.z
+			if z < z_lo or z > z_hi:
+				continue
+			if _is_lime_pad_node(child) or child.is_in_group("batteries") or child.is_in_group("coins"):
+				child.queue_free()
 
 
 func _qa_place_jump_chain(lane: int, z0: float) -> void:

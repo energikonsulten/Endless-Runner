@@ -77,6 +77,7 @@ var _local_type_mat: StandardMaterial3D = null
 ## Last built hyperloop (pooled reuse skips a 60 ms rebuild when mul/style match).
 var _visual_mul: float = -1.0
 var _visual_hyper: bool = false
+var _col_owned: bool = false
 
 
 func _enter_tree() -> void:
@@ -308,6 +309,11 @@ func apply_length_multiplier(mul: float) -> void:
 	):
 		length_multiplier = new_mul
 		return
+	# Pooled street trains keep the tube they built at warmup and only move it.
+	if want_hyper and new_mul >= 3.0 and _resize_long_tube(new_mul):
+		_visual_mul = length_multiplier
+		_visual_hyper = true
+		return
 	length_multiplier = new_mul
 	# Base segment ~3.5 m; total length clearly readable from chase cam
 	var body_z: float = maxf(_base_body_z * length_multiplier, 4.0)
@@ -353,6 +359,11 @@ func apply_length_multiplier(mul: float) -> void:
 ## Physics wall for FULL — solid lane block (CharacterBody hits layer 4).
 func _ensure_hull_body(body_z: float, body_y: float) -> void:
 	if _hull != null and is_instance_valid(_hull):
+		var kept := _hull.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if kept != null and kept.shape is BoxShape3D:
+			(kept.shape as BoxShape3D).size = Vector3(1.55, body_y, body_z)
+			kept.position = Vector3(0.0, body_y * 0.5 + 0.02, 0.0)
+			return
 		_hull.queue_free()
 		_hull = null
 	_hull = StaticBody3D.new()
@@ -494,10 +505,10 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 	deck.material_override = mat_deck
 	_hyperloop_root.add_child(deck)
 
-	# Rings wrap the cylinder and stick out past the hull (readable at 15–25 m)
+	# Always 12 rings so a pooled train can grow without building new meshes.
 	var rings_n: int = clampi(int(round(body_z / 2.55)), 3, 12)
 	var ring_mesh: TorusMesh = _cached_torus(radius * 0.88, radius * 1.62, 24, 16)
-	for i in range(rings_n):
+	for i in range(12):
 		var t: float = float(i) / float(maxi(rings_n - 1, 1))
 		var ring_z: float = lerpf(body_z * 0.47, -body_z * 0.47, t)
 		var ring := MeshInstance3D.new()
@@ -506,6 +517,7 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 		ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 		ring.position = Vector3(0.0, tube_y, ring_z)
 		ring.material_override = mat_ring
+		ring.visible = i < rings_n
 		_hyperloop_root.add_child(ring)
 
 	# Mouth rim at +Z (toward player) — circle, not a crate face
@@ -519,6 +531,7 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 
 	for side in [-1.0, 1.0]:
 		var rail := MeshInstance3D.new()
+		rail.name = "RailL" if side < 0.0 else "RailR"
 		rail.mesh = _cached_box(Vector3(0.07, 0.12, body_z * 0.94))
 		rail.position = Vector3(side * (radius + 0.06), tube_y, 0.0)
 		rail.material_override = mat_rail
@@ -541,6 +554,85 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 	nose.position = Vector3(0.0, tube_y, -body_z * 0.5 + radius * 0.2)
 	nose.material_override = mat_ring
 	_hyperloop_root.add_child(nose)
+
+
+## Move the warmed tube to a new length. False if this node has no long tube yet.
+func _resize_long_tube(new_mul: float) -> bool:
+	if _hyperloop_root == null or not is_instance_valid(_hyperloop_root):
+		return false
+	var tube := _hyperloop_root.get_node_or_null("Tube") as MeshInstance3D
+	if tube == null or tube.mesh == null:
+		return false
+	_cache_length_bases()
+	length_multiplier = new_mul
+	var body_z: float = maxf(_base_body_z * new_mul, 4.0)
+	var body_y: float = 1.75
+	var body_x: float = 1.55
+	platform_length = body_z
+	platform_top_y = body_y + 0.06
+	despawn_z_past_player = _base_despawn_past + body_z * 0.6
+	despawn_z_absolute = maxf(despawn_z_absolute, 45.0 + body_z)
+	var radius: float = clampf(body_x * 0.45, 0.62, 0.76)
+	var tube_y: float = 0.82
+	_hyperloop_root.visible = true
+	var mesh_h := 1.0
+	if tube.mesh is CylinderMesh:
+		mesh_h = maxf((tube.mesh as CylinderMesh).height, 0.001)
+	tube.scale = Vector3(1.0, (body_z * 0.98) / mesh_h, 1.0)
+	tube.position = Vector3(0.0, tube_y, 0.0)
+	var deck := _hyperloop_root.get_node_or_null("Deck") as MeshInstance3D
+	if deck != null and deck.mesh is BoxMesh:
+		var authored := maxf((deck.mesh as BoxMesh).size.z, 0.001)
+		deck.scale = Vector3(1.0, 1.0, (body_z * 0.94) / authored)
+		deck.position = Vector3(0.0, body_y + 0.02, 0.0)
+	var rings_n: int = clampi(int(round(body_z / 2.55)), 3, 12)
+	var shown := 0
+	for c in _hyperloop_root.get_children():
+		if not (c is MeshInstance3D):
+			continue
+		var nm := String(c.name)
+		var mi := c as MeshInstance3D
+		if nm.begins_with("Ring"):
+			if shown < rings_n:
+				var t: float = float(shown) / float(maxi(rings_n - 1, 1))
+				mi.position = Vector3(0.0, tube_y, lerpf(body_z * 0.47, -body_z * 0.47, t))
+				mi.visible = true
+				shown += 1
+			else:
+				mi.visible = false
+		elif nm == "MouthRim":
+			mi.position = Vector3(0.0, tube_y, body_z * 0.5 - 0.04)
+		elif nm == "Nose":
+			mi.position = Vector3(0.0, tube_y, -body_z * 0.5 + radius * 0.2)
+		elif nm.begins_with("WarnX"):
+			mi.position = Vector3(0.0, tube_y, body_z * 0.5 + 0.06)
+		elif nm == "RailL" or nm == "RailR":
+			if mi.mesh is BoxMesh:
+				var rz := maxf((mi.mesh as BoxMesh).size.z, 0.001)
+				mi.scale = Vector3(1.0, 1.0, (body_z * 0.94) / rz)
+			var side := -1.0 if nm == "RailL" else 1.0
+			mi.position = Vector3(side * (radius + 0.06), tube_y, 0.0)
+	if _collision != null and _collision.shape is BoxShape3D:
+		var cs := _collision.shape as BoxShape3D
+		if not _col_owned:
+			cs = cs.duplicate() as BoxShape3D
+			_collision.shape = cs
+			_col_owned = true
+		cs.size = Vector3(body_x, body_y * 0.92, body_z)
+		_collision.position = Vector3(0.0, body_y * 0.5, 0.0)
+	_ensure_hull_body(body_z, body_y)
+	_fit_climb_platform()
+	return true
+
+
+func _fit_climb_platform() -> void:
+	if _platform == null or not is_instance_valid(_platform):
+		_ensure_climb_platform()
+		return
+	for c in _platform.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+			((c as CollisionShape3D).shape as BoxShape3D).size.z = platform_length
+			(c as CollisionShape3D).position.y = platform_top_y
 
 
 func _hyper_mat(col: Color, emission: float) -> StandardMaterial3D:

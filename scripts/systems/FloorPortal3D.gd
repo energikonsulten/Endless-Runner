@@ -42,6 +42,8 @@ var _shaft_mat: StandardMaterial3D
 var _rim_mat: StandardMaterial3D
 ## Shared pad/rail mats. Pulse mutates shaft/rim copies, never the cache.
 static var _mat_cache: Dictionary = {}
+## Skip a second material walk when a pooled pad is reused as the same kind.
+var _painted_kind: int = -1
 
 @onready var _mesh: MeshInstance3D = get_node_or_null("MeshInstance3D") as MeshInstance3D
 @onready var _arrow: MeshInstance3D = get_node_or_null("Arrow") as MeshInstance3D
@@ -58,6 +60,7 @@ func _ready() -> void:
 	_base_scale = scale
 	_apply_lane()
 	_apply_visuals()
+	_painted_kind = int(portal_kind)
 	if not body_entered.is_connected(_on_body_entered):
 		body_entered.connect(_on_body_entered)
 
@@ -114,7 +117,9 @@ func setup(p_lane: int, spawn_z: float, scroll_speed: float, kind: int = Kind.RA
 	_base_scale = Vector3.ONE
 	if _collision:
 		_collision.set_deferred("disabled", false)
-	_apply_visuals()
+	if _painted_kind != int(portal_kind):
+		_apply_visuals()
+		_painted_kind = int(portal_kind)
 
 
 func set_pooled(value: bool) -> void:
@@ -205,9 +210,7 @@ func _apply_visuals() -> void:
 		if nm == "Arrow" or nm.begins_with("ChevronUp"):
 			_set_mat(mi, col_glow, 3.2)
 		elif nm == "Glow":
-			_set_mat(mi, Color(col_glow.r, col_glow.g, col_glow.b, 0.4), 1.8 if ug else 1.4)
-			if mi.material_override is StandardMaterial3D:
-				(mi.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_set_mat(mi, Color(col_glow.r, col_glow.g, col_glow.b, 0.4), 1.8 if ug else 1.4, true)
 			mi.visible = ug
 		elif nm == "Ring" and ug:
 			_set_mat(mi, col_glow, 4.2)
@@ -237,25 +240,29 @@ func _is_ug_portal() -> bool:
 	return portal_kind == Kind.UNDERGROUND_DROP or portal_kind == Kind.UNDERGROUND_EXIT
 
 
-func _set_mat(mi: MeshInstance3D, col: Color, emission: float) -> void:
+func _set_mat(mi: MeshInstance3D, col: Color, emission: float, transparent: bool = false) -> void:
 	if mi == null:
 		return
-	var alpha: int = 1 if col.a < 0.99 else 0
-	var key := "%s|%.3f|%d" % [col, emission, alpha]
+	# Ramp / sky pads stay opaque. Alpha on a shared mat made the slab glassy
+	# after the cache started reusing one StandardMaterial3D.
+	var use_alpha := transparent or col.a < 0.99
+	var paint := col
+	if not use_alpha:
+		paint.a = 1.0
+	var key := "%s|%.3f|%d" % [paint, emission, 1 if use_alpha else 0]
 	var existing: Variant = _mat_cache.get(key)
 	var mat: StandardMaterial3D
 	if existing is StandardMaterial3D:
 		mat = existing as StandardMaterial3D
 	else:
 		mat = StandardMaterial3D.new()
-		mat.albedo_color = col
+		mat.albedo_color = paint
 		mat.metallic = 0.35
 		mat.roughness = 0.25
 		mat.emission_enabled = true
-		mat.emission = Color(col.r, col.g, col.b)
+		mat.emission = Color(paint.r, paint.g, paint.b)
 		mat.emission_energy_multiplier = emission
-		if alpha == 1:
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if use_alpha else BaseMaterial3D.TRANSPARENCY_DISABLED
 		_mat_cache[key] = mat
 	mi.material_override = mat
 

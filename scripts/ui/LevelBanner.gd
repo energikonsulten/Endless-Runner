@@ -8,6 +8,7 @@ class_name LevelBanner
 @export var fade_seconds: float = 0.18
 
 var _tween: Tween
+var _styled: bool = false
 
 
 func _ready() -> void:
@@ -18,8 +19,9 @@ func _ready() -> void:
 
 
 func _style_label() -> void:
-	if _label == null:
+	if _label == null or _styled:
 		return
+	_styled = true
 	_label.add_theme_font_size_override("font_size", 48)
 	_label.add_theme_color_override("font_color", Color(0.55, 0.98, 1.0, 1.0))
 	_label.add_theme_color_override("font_shadow_color", Color(0.05, 0.0, 0.15, 0.95))
@@ -27,6 +29,30 @@ func _style_label() -> void:
 	_label.add_theme_constant_override("outline_size", 8)
 	_label.add_theme_constant_override("shadow_offset_x", 2)
 	_label.add_theme_constant_override("shadow_offset_y", 3)
+
+
+## One boot frame per string so the size-48 outline atlas exists before the run.
+func prewarm_draw(text: String) -> void:
+	if _label == null:
+		return
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+		_tween = null
+	_style_label()
+	_label.text = text
+	_label.scale = Vector2.ONE
+	_label.modulate.a = 1.0
+	visible = true
+
+
+func prewarm_hide() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+		_tween = null
+	visible = false
+	if _label:
+		_label.text = ""
+		_label.modulate.a = 0.0
 
 
 ## Visa "Level X" (eller valfri text).

@@ -250,7 +250,8 @@ func _complete_and_advance() -> void:
 	var speed := get_speed_for_level(current_level)
 	speed_changed.emit(speed)
 	level_changed.emit(current_level, speed)
-	print("[LevelManager] → Level ", current_level, " | speed=", speed)
+	if not OS.get_cmdline_user_args().has("--perf"):
+		print("[LevelManager] → Level ", current_level, " | speed=", speed)
 
 
 func _analytics_log(event_name: String, data: Dictionary = {}) -> void:
