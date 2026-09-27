@@ -71,7 +71,12 @@ var _length_bases_cached: bool = false
 ## One shared material per color. Warning pulse duplicates it for this obstacle only.
 static var _live: Array[Obstacle3D] = []
 static var _mat_cache: Dictionary = {}
+## Primitive meshes survive AssetWarmup free() so later FULL rebuilds skip torus gen.
+static var _mesh_cache: Dictionary = {}
 var _local_type_mat: StandardMaterial3D = null
+## Last built hyperloop (pooled reuse skips a 60 ms rebuild when mul/style match).
+var _visual_mul: float = -1.0
+var _visual_hyper: bool = false
 
 
 func _enter_tree() -> void:
@@ -259,9 +264,10 @@ func setup(p_lane: int, spawn_z: float, scroll_speed: float, p_floor: int = 0, p
 	_warn_pulse = 0.0
 	if _collision:
 		_collision.disabled = false
-	# UG FULL: type-colored box (street hyperloop tube stays on floor 0/1)
-	if floor_level == -1 and obstacle_type == Type.FULL:
-		hyperloop_style = false
+	# UG FULL: type-colored box (street hyperloop tube stays on floor 0/1).
+	# Restore true on street reuse — a pooled UG node must not stay a plain box.
+	if obstacle_type == Type.FULL:
+		hyperloop_style = floor_level != -1
 	if climbable or obstacle_type == Type.FULL:
 		apply_length_multiplier(p_length_mul)
 		_ensure_climb_platform()
@@ -292,7 +298,17 @@ func _cache_length_bases() -> void:
 ## mul 1 ≈ short pod · 3–4 medium · 6–8 long lane-block · 10 mega.
 func apply_length_multiplier(mul: float) -> void:
 	_cache_length_bases()
-	length_multiplier = clampf(mul, length_multiplier_min, length_multiplier_max)
+	var new_mul: float = clampf(mul, length_multiplier_min, length_multiplier_max)
+	var want_hyper: bool = hyperloop_style and obstacle_type == Type.FULL
+	if (
+		_hyperloop_root != null and is_instance_valid(_hyperloop_root)
+		and _hull != null and is_instance_valid(_hull)
+		and is_equal_approx(_visual_mul, new_mul)
+		and _visual_hyper == want_hyper
+	):
+		length_multiplier = new_mul
+		return
+	length_multiplier = new_mul
 	# Base segment ~3.5 m; total length clearly readable from chase cam
 	var body_z: float = maxf(_base_body_z * length_multiplier, 4.0)
 	var body_y: float = 1.75
@@ -330,6 +346,8 @@ func apply_length_multiplier(mul: float) -> void:
 		_platform.queue_free()
 		_platform = null
 	_ensure_climb_platform()
+	_visual_mul = length_multiplier
+	_visual_hyper = want_hyper
 
 
 ## Physics wall for FULL — solid lane block (CharacterBody hits layer 4).
@@ -362,9 +380,7 @@ func _build_simple_full_box(body_x: float, body_y: float, body_z: float) -> void
 	_hyperloop_root.name = "HyperloopVisual"
 	add_child(_hyperloop_root)
 	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(body_x, body_y, body_z)
-	body.mesh = bm
+	body.mesh = _cached_box(Vector3(body_x, body_y, body_z))
 	body.position.y = body_y * 0.5
 	body.material_override = _make_type_mat(Type.FULL)
 	_hyperloop_root.add_child(body)
@@ -391,18 +407,14 @@ func _build_hyperloop_visual(body_x: float, body_y: float, body_z: float) -> voi
 
 	# Continuous undercarriage tube
 	var tube := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(body_x * 0.92, body_y * 0.72, body_z * 0.98)
-	tube.mesh = tm
+	tube.mesh = _cached_box(Vector3(body_x * 0.92, body_y * 0.72, body_z * 0.98))
 	tube.position = Vector3(0.0, body_y * 0.42, 0.0)
 	tube.material_override = mat_body
 	_hyperloop_root.add_child(tube)
 
 	# Top running deck (visual; climb platform is separate StaticBody)
 	var deck := MeshInstance3D.new()
-	var dm := BoxMesh.new()
-	dm.size = Vector3(body_x * 1.02, 0.12, body_z * 0.98)
-	deck.mesh = dm
+	deck.mesh = _cached_box(Vector3(body_x * 1.02, 0.12, body_z * 0.98))
 	deck.position = Vector3(0.0, body_y + 0.02, 0.0)
 	deck.material_override = _hyper_mat(Color(0.22, 0.24, 0.32), 0.35)
 	_hyperloop_root.add_child(deck)
@@ -411,9 +423,7 @@ func _build_hyperloop_visual(body_x: float, body_y: float, body_z: float) -> voi
 	for i in range(segments):
 		var z_c: float = -body_z * 0.5 + actual_seg * (float(i) + 0.5)
 		var pod := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(body_x * 0.88, body_y * 0.55, actual_seg * 0.72)
-		pod.mesh = pm
+		pod.mesh = _cached_box(Vector3(body_x * 0.88, body_y * 0.55, actual_seg * 0.72))
 		pod.position = Vector3(0.0, body_y * 0.55, z_c)
 		pod.material_override = mat_body
 		_hyperloop_root.add_child(pod)
@@ -421,12 +431,7 @@ func _build_hyperloop_visual(body_x: float, body_y: float, body_z: float) -> voi
 		if i < segments - 1:
 			var ring_z: float = -body_z * 0.5 + actual_seg * float(i + 1)
 			var ring := MeshInstance3D.new()
-			var rm := TorusMesh.new()
-			rm.inner_radius = 0.55
-			rm.outer_radius = 0.78
-			rm.rings = 12
-			rm.ring_segments = 20
-			ring.mesh = rm
+			ring.mesh = _cached_torus(0.55, 0.78, 12, 20)
 			ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 			ring.position = Vector3(0.0, body_y * 0.5, ring_z)
 			ring.material_override = mat_ring
@@ -435,26 +440,20 @@ func _build_hyperloop_visual(body_x: float, body_y: float, body_z: float) -> voi
 	# Side neon rails full length
 	for side in [-1.0, 1.0]:
 		var rail := MeshInstance3D.new()
-		var rb := BoxMesh.new()
-		rb.size = Vector3(0.08, 0.18, body_z * 0.96)
-		rail.mesh = rb
+		rail.mesh = _cached_box(Vector3(0.08, 0.18, body_z * 0.96))
 		rail.position = Vector3(side * body_x * 0.52, body_y * 0.35, 0.0)
 		rail.material_override = mat_rail
 		_hyperloop_root.add_child(rail)
 
 	# Front face toward player (+Z) — big X so "lane block" reads instantly
 	var face := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(body_x * 0.95, body_y * 0.9, 0.18)
-	face.mesh = fm
+	face.mesh = _cached_box(Vector3(body_x * 0.95, body_y * 0.9, 0.18))
 	face.position = Vector3(0.0, body_y * 0.5, body_z * 0.5 - 0.05)
 	face.material_override = mat_front
 	_hyperloop_root.add_child(face)
 	for sign_x in [-1.0, 1.0]:
 		var arm := MeshInstance3D.new()
-		var ab := BoxMesh.new()
-		ab.size = Vector3(0.18, body_y * 0.75, 0.12)
-		arm.mesh = ab
+		arm.mesh = _cached_box(Vector3(0.18, body_y * 0.75, 0.12))
 		arm.rotation_degrees = Vector3(0.0, 0.0, 35.0 * sign_x)
 		arm.position = Vector3(0.0, body_y * 0.5, body_z * 0.5 + 0.02)
 		arm.material_override = _hyper_mat(Color(1.0, 0.95, 0.2), 6.0)
@@ -462,9 +461,7 @@ func _build_hyperloop_visual(body_x: float, body_y: float, body_z: float) -> voi
 
 	# Nose/cab further ahead (−Z)
 	var nose := MeshInstance3D.new()
-	var nm := BoxMesh.new()
-	nm.size = Vector3(body_x * 0.7, body_y * 0.45, minf(1.4, body_z * 0.15))
-	nose.mesh = nm
+	nose.mesh = _cached_box(Vector3(body_x * 0.7, body_y * 0.45, minf(1.4, body_z * 0.15)))
 	nose.position = Vector3(0.0, body_y * 0.7, -body_z * 0.5 + 0.4)
 	nose.material_override = mat_ring
 	_hyperloop_root.add_child(nose)
@@ -483,13 +480,7 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 
 	var tube := MeshInstance3D.new()
 	tube.name = "Tube"
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius
-	cm.bottom_radius = radius
-	cm.height = body_z * 0.98
-	cm.radial_segments = 20
-	cm.rings = 1
-	tube.mesh = cm
+	tube.mesh = _cached_cyl(radius, radius, body_z * 0.98, 20, 1)
 	tube.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	tube.position = Vector3(0.0, tube_y, 0.0)
 	tube.material_override = mat_body
@@ -498,26 +489,20 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 	# Deck narrower than the rings so hoops stay the silhouette
 	var deck := MeshInstance3D.new()
 	deck.name = "Deck"
-	var dm := BoxMesh.new()
-	dm.size = Vector3(radius * 1.65, 0.10, body_z * 0.94)
-	deck.mesh = dm
+	deck.mesh = _cached_box(Vector3(radius * 1.65, 0.10, body_z * 0.94))
 	deck.position = Vector3(0.0, body_y + 0.02, 0.0)
 	deck.material_override = mat_deck
 	_hyperloop_root.add_child(deck)
 
 	# Rings wrap the cylinder and stick out past the hull (readable at 15–25 m)
 	var rings_n: int = clampi(int(round(body_z / 2.55)), 3, 12)
+	var ring_mesh: TorusMesh = _cached_torus(radius * 0.88, radius * 1.62, 24, 16)
 	for i in range(rings_n):
 		var t: float = float(i) / float(maxi(rings_n - 1, 1))
 		var ring_z: float = lerpf(body_z * 0.47, -body_z * 0.47, t)
 		var ring := MeshInstance3D.new()
 		ring.name = "Ring%d" % i
-		var rm := TorusMesh.new()
-		rm.inner_radius = radius * 0.88
-		rm.outer_radius = radius * 1.62
-		rm.rings = 24
-		rm.ring_segments = 16
-		ring.mesh = rm
+		ring.mesh = ring_mesh
 		ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 		ring.position = Vector3(0.0, tube_y, ring_z)
 		ring.material_override = mat_ring
@@ -526,12 +511,7 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 	# Mouth rim at +Z (toward player) — circle, not a crate face
 	var rim := MeshInstance3D.new()
 	rim.name = "MouthRim"
-	var rim_m := TorusMesh.new()
-	rim_m.inner_radius = radius * 0.72
-	rim_m.outer_radius = radius * 1.78
-	rim_m.rings = 24
-	rim_m.ring_segments = 16
-	rim.mesh = rim_m
+	rim.mesh = _cached_torus(radius * 0.72, radius * 1.78, 24, 16)
 	rim.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	rim.position = Vector3(0.0, tube_y, body_z * 0.5 - 0.04)
 	rim.material_override = mat_rim
@@ -539,9 +519,7 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 
 	for side in [-1.0, 1.0]:
 		var rail := MeshInstance3D.new()
-		var rb := BoxMesh.new()
-		rb.size = Vector3(0.07, 0.12, body_z * 0.94)
-		rail.mesh = rb
+		rail.mesh = _cached_box(Vector3(0.07, 0.12, body_z * 0.94))
 		rail.position = Vector3(side * (radius + 0.06), tube_y, 0.0)
 		rail.material_override = mat_rail
 		_hyperloop_root.add_child(rail)
@@ -551,9 +529,7 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 	for sign_x in [-1.0, 1.0]:
 		var arm := MeshInstance3D.new()
 		arm.name = "WarnX"
-		var ab := BoxMesh.new()
-		ab.size = Vector3(0.11, radius * 1.15, 0.08)
-		arm.mesh = ab
+		arm.mesh = _cached_box(Vector3(0.11, radius * 1.15, 0.08))
 		arm.rotation_degrees = Vector3(0.0, 0.0, 38.0 * sign_x)
 		arm.position = Vector3(0.0, tube_y, x_z)
 		arm.material_override = mat_x
@@ -561,12 +537,7 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 
 	var nose := MeshInstance3D.new()
 	nose.name = "Nose"
-	var sm := SphereMesh.new()
-	sm.radius = radius * 0.92
-	sm.height = radius * 1.84
-	sm.radial_segments = 16
-	sm.rings = 8
-	nose.mesh = sm
+	nose.mesh = _cached_sphere(radius * 0.92, radius * 1.84, 16, 8)
 	nose.position = Vector3(0.0, tube_y, -body_z * 0.5 + radius * 0.2)
 	nose.material_override = mat_ring
 	_hyperloop_root.add_child(nose)
@@ -590,6 +561,60 @@ static func _cached_std(albedo: Color, emission: Color, energy: float, metallic:
 	mat.emission_energy_multiplier = energy
 	_mat_cache[key] = mat
 	return mat
+
+
+static func _cached_box(size: Vector3) -> BoxMesh:
+	var key := "box:%.4f,%.4f,%.4f" % [size.x, size.y, size.z]
+	var existing: Variant = _mesh_cache.get(key)
+	if existing is BoxMesh:
+		return existing as BoxMesh
+	var m := BoxMesh.new()
+	m.size = size
+	_mesh_cache[key] = m
+	return m
+
+
+static func _cached_torus(inner: float, outer: float, rings: int, segs: int) -> TorusMesh:
+	var key := "tor:%.4f,%.4f,%d,%d" % [inner, outer, rings, segs]
+	var existing: Variant = _mesh_cache.get(key)
+	if existing is TorusMesh:
+		return existing as TorusMesh
+	var m := TorusMesh.new()
+	m.inner_radius = inner
+	m.outer_radius = outer
+	m.rings = rings
+	m.ring_segments = segs
+	_mesh_cache[key] = m
+	return m
+
+
+static func _cached_cyl(top_r: float, bot_r: float, height: float, radial: int, rings: int) -> CylinderMesh:
+	var key := "cyl:%.4f,%.4f,%.4f,%d,%d" % [top_r, bot_r, height, radial, rings]
+	var existing: Variant = _mesh_cache.get(key)
+	if existing is CylinderMesh:
+		return existing as CylinderMesh
+	var m := CylinderMesh.new()
+	m.top_radius = top_r
+	m.bottom_radius = bot_r
+	m.height = height
+	m.radial_segments = radial
+	m.rings = rings
+	_mesh_cache[key] = m
+	return m
+
+
+static func _cached_sphere(radius: float, height: float, radial: int, rings: int) -> SphereMesh:
+	var key := "sph:%.4f,%.4f,%d,%d" % [radius, height, radial, rings]
+	var existing: Variant = _mesh_cache.get(key)
+	if existing is SphereMesh:
+		return existing as SphereMesh
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = height
+	m.radial_segments = radial
+	m.rings = rings
+	_mesh_cache[key] = m
+	return m
 
 
 func _y_for_floor(fl: int) -> float:

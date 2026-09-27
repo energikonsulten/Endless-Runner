@@ -87,7 +87,8 @@ func _process(delta: float) -> void:
 			_warmed = true
 			return
 		_warm_frames += 1
-		if _warm_frames < 3:
+		# Extra frames so GPU compiles hyperloop torus + lime-pad shaders.
+		if _warm_frames < 8:
 			return
 		_free_warmup()
 		if _elapsed >= _min_show_t:

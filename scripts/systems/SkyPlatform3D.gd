@@ -37,6 +37,10 @@ void fragment() {
 """
 
 static var _lime_fade_shader: Shader
+static var _unit_box: BoxMesh
+static var _mat_cache: Dictionary = {}
+static var _glass_mat: StandardMaterial3D
+static var _glass_edge_mat: StandardMaterial3D
 
 @export var lane: int = 1
 @export var lane_positions: Array[float] = [-2.0, 0.0, 2.0]
@@ -51,13 +55,18 @@ static var _lime_fade_shader: Shader
 var _scroll_speed: float = -1.0
 var _active: bool = true
 var paused: bool = false
+var _visual_built: bool = false
+var _col: CollisionShape3D
+var _body_mesh: MeshInstance3D
+var _edge_l: MeshInstance3D
+var _edge_r: MeshInstance3D
 
 
 func _ready() -> void:
 	add_to_group("sky_platforms")
 	collision_layer = LAYER_SKY
 	collision_mask = 0
-	_build_visual()
+	# Visual is built in setup() so add_child + setup is one build, not two.
 
 
 func _physics_process(delta: float) -> void:
@@ -84,9 +93,10 @@ func setup(p_lane: int, spawn_z: float, speed: float, length: float = 5.0, p_flo
 	_active = true
 	paused = false
 	visible = true
-	# Rebuild collision to match length
-	_clear_shapes()
-	_build_visual()
+	if _visual_built:
+		_apply_sizes()
+	else:
+		_build_visual()
 
 
 func set_scroll_speed(speed: float) -> void:
@@ -105,9 +115,48 @@ func set_paused(value: bool) -> void:
 	paused = value
 
 
-func _clear_shapes() -> void:
-	for c in get_children():
-		c.queue_free()
+func _shared_unit_box() -> BoxMesh:
+	if _unit_box == null:
+		_unit_box = BoxMesh.new()
+		_unit_box.size = Vector3.ONE
+	return _unit_box
+
+
+func _shared_glass() -> StandardMaterial3D:
+	if _glass_mat == null:
+		_glass_mat = StandardMaterial3D.new()
+		_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass_mat.albedo_color = Color(0.32, 0.38, 0.46, 0.42)
+		_glass_mat.emission_enabled = true
+		_glass_mat.emission = Color(0.28, 0.34, 0.42)
+		_glass_mat.emission_energy_multiplier = 0.35
+		_glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_glass_mat.roughness = 0.28
+		_glass_mat.metallic = 0.55
+	return _glass_mat
+
+
+func _shared_glass_edge() -> StandardMaterial3D:
+	if _glass_edge_mat == null:
+		_glass_edge_mat = StandardMaterial3D.new()
+		_glass_edge_mat.emission_enabled = true
+		_glass_edge_mat.albedo_color = Color(0.35, 0.9, 1.0)
+		_glass_edge_mat.emission = Color(0.25, 0.85, 1.0)
+		_glass_edge_mat.emission_energy_multiplier = 1.35
+	return _glass_edge_mat
+
+
+func _apply_sizes() -> void:
+	if _col != null and _col.shape is BoxShape3D:
+		(_col.shape as BoxShape3D).size = Vector3(platform_width, 0.12, platform_length)
+	if _body_mesh != null:
+		_body_mesh.scale = Vector3(platform_width * 0.98, 0.08, platform_length * 0.98)
+	if _edge_l != null:
+		_edge_l.scale = Vector3(0.05, 0.04, platform_length * 0.95)
+		_edge_l.position = Vector3(-platform_width * 0.45, 0.01, 0.0)
+	if _edge_r != null:
+		_edge_r.scale = Vector3(0.05, 0.04, platform_length * 0.95)
+		_edge_r.position = Vector3(platform_width * 0.45, 0.01, 0.0)
 
 
 func _build_visual() -> void:
@@ -118,66 +167,63 @@ func _build_visual() -> void:
 	col.shape = box
 	col.position = Vector3(0.0, -0.06, 0.0)
 	add_child(col)
+	_col = col
 
 	var mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(platform_width * 0.98, 0.08, platform_length * 0.98)
-	mesh.mesh = bm
+	mesh.mesh = _shared_unit_box()
+	mesh.scale = Vector3(platform_width * 0.98, 0.08, platform_length * 0.98)
 	mesh.position = Vector3(0.0, -0.04, 0.0)
 	var lime: bool = chain_step > 0
 	if lime:
 		mesh.material_override = _lime_fade_material(Color(0.42, 1.0, 0.12, 0.55), Color(0.5, 1.0, 0.14), 2.2)
 	else:
-		var mat := StandardMaterial3D.new()
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = Color(0.32, 0.38, 0.46, 0.42)
-		mat.emission_enabled = true
-		mat.emission = Color(0.28, 0.34, 0.42)
-		mat.emission_energy_multiplier = 0.35
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 0.28
-		mat.metallic = 0.55
-		mesh.material_override = mat
+		mesh.material_override = _shared_glass()
 	add_child(mesh)
+	_body_mesh = mesh
 
 	# Thin edge — lime on jump-chain, cyan on sky glass
+	var edge_mat: Material = (
+		_lime_fade_material(Color(0.7, 1.0, 0.2, 1.0), Color(0.55, 1.0, 0.12), 2.8)
+		if lime else _shared_glass_edge()
+	)
 	for side in [-1.0, 1.0]:
 		var edge := MeshInstance3D.new()
-		var eb := BoxMesh.new()
-		eb.size = Vector3(0.05, 0.04, platform_length * 0.95)
-		edge.mesh = eb
+		edge.mesh = _shared_unit_box()
+		edge.scale = Vector3(0.05, 0.04, platform_length * 0.95)
 		edge.position = Vector3(side * platform_width * 0.45, 0.01, 0.0)
-		if lime:
-			edge.material_override = _lime_fade_material(Color(0.7, 1.0, 0.2, 1.0), Color(0.55, 1.0, 0.12), 2.8)
-		else:
-			var em := StandardMaterial3D.new()
-			em.emission_enabled = true
-			em.albedo_color = Color(0.35, 0.9, 1.0)
-			em.emission = Color(0.25, 0.85, 1.0)
-			em.emission_energy_multiplier = 1.35
-			edge.material_override = em
+		edge.material_override = edge_mat
 		add_child(edge)
+		if side < 0.0:
+			_edge_l = edge
+		else:
+			_edge_r = edge
 	if lime:
+		var chev_mat: Material = _lime_fade_material(Color(0.75, 1.0, 0.2, 1.0), Color(0.6, 1.0, 0.15), 3.2)
 		for i in 2:
 			var ch := MeshInstance3D.new()
-			var cb := BoxMesh.new()
-			cb.size = Vector3(0.55 - float(i) * 0.12, 0.07, 0.16)
-			ch.mesh = cb
+			ch.mesh = _shared_unit_box()
+			ch.scale = Vector3(0.55 - float(i) * 0.12, 0.07, 0.16)
 			ch.position = Vector3(0.0, 0.12, 0.35 - float(i) * 0.4)
 			ch.rotation_degrees = Vector3(-30.0, 0.0, 0.0)
-			ch.material_override = _lime_fade_material(Color(0.75, 1.0, 0.2, 1.0), Color(0.6, 1.0, 0.15), 3.2)
+			ch.material_override = chev_mat
 			add_child(ch)
+	_visual_built = true
 
 
 func _lime_fade_material(albedo: Color, emission: Color, energy: float) -> ShaderMaterial:
 	if _lime_fade_shader == null:
 		_lime_fade_shader = Shader.new()
 		_lime_fade_shader.code = LIME_NEAR_FADE
+	var key := "%s|%s|%.2f" % [albedo, emission, energy]
+	var existing: Variant = _mat_cache.get(key)
+	if existing is ShaderMaterial:
+		return existing as ShaderMaterial
 	var mat := ShaderMaterial.new()
 	mat.shader = _lime_fade_shader
 	mat.set_shader_parameter("albedo_color", albedo)
 	mat.set_shader_parameter("emission_color", emission)
 	mat.set_shader_parameter("emission_energy", energy)
+	_mat_cache[key] = mat
 	return mat
 
 

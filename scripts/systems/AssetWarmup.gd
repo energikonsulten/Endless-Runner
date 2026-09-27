@@ -2,6 +2,7 @@ extends RefCounted
 class_name AssetWarmup
 
 const CyberRunner := preload("res://scripts/player/CyberRunnerModel.gd")
+const SkyPlatform3DScript := preload("res://scripts/systems/SkyPlatform3D.gd")
 ## Instantiate each Meshy clip, obstacle, pickup and one particle once during
 ## the loading screen so texture decode and shader compile happen before the run.
 ## The host keeps the returned root for a few frames, then frees it.
@@ -48,8 +49,22 @@ static func spawn(host: Node) -> Node3D:
 		elif inst != null:
 			root.add_child(inst)
 	for path in _OBSTACLE_SCENES:
-		_place_scene(root, path, x)
+		var inst := _place_scene(root, path, x)
 		x += 1.6
+		if inst != null and inst.has_method("setup"):
+			if path.ends_with("ObstacleFull3D.tscn"):
+				# Compile hyperloop torus/cylinder shaders at two common lengths.
+				inst.call("setup", 1, 0.0, 0.0, 0, 4.5)
+			elif path.ends_with("FloorRamp3D.tscn"):
+				inst.call("setup", 1, 0.0, 0.0, 0)
+	var full_long := _place_scene(root, "res://scenes/obstacles/ObstacleFull3D.tscn", x)
+	x += 1.6
+	if full_long != null and full_long.has_method("setup"):
+		full_long.call("setup", 1, 0.0, 0.0, 0, 8.0)
+	_warm_sky_pad(root, x, 8.0, 1.45, 1)
+	x += 1.6
+	_warm_sky_pad(root, x, 5.2, 4.2, 0)
+	x += 1.6
 	_place_scene(root, _PICKUP_SCENES[0], x)
 	x += 1.6
 	var gold := _place_scene(root, _PICKUP_SCENES[0], x)
@@ -63,6 +78,15 @@ static func spawn(host: Node) -> Node3D:
 	_place_scene(root, _PICKUP_SCENES[3], x)
 	root.add_child(_particle())
 	return root
+
+
+static func _warm_sky_pad(root: Node3D, x: float, length: float, y: float, chain_step: int) -> void:
+	var plat: Node = SkyPlatform3DScript.new()
+	if plat is Node3D:
+		(plat as Node3D).position = Vector3(x, 0.2, 0.0)
+	root.add_child(plat)
+	if plat.has_method("setup"):
+		plat.call("setup", 1, 0.0, 0.0, length, y, chain_step)
 
 
 static func _place_scene(root: Node3D, path: String, x: float) -> Node:

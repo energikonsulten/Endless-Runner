@@ -34,11 +34,14 @@ var _scroll_speed: float = -1.0
 
 var _active: bool = true
 var _consumed: bool = false
+var _pooled: bool = false
 var _pulse_t: float = 0.0
 var _base_scale: Vector3 = Vector3.ONE
 var _approach_signaled: bool = false
 var _shaft_mat: StandardMaterial3D
 var _rim_mat: StandardMaterial3D
+## Shared pad/rail mats. Pulse mutates shaft/rim copies, never the cache.
+static var _mat_cache: Dictionary = {}
 
 @onready var _mesh: MeshInstance3D = get_node_or_null("MeshInstance3D") as MeshInstance3D
 @onready var _arrow: MeshInstance3D = get_node_or_null("Arrow") as MeshInstance3D
@@ -114,18 +117,27 @@ func setup(p_lane: int, spawn_z: float, scroll_speed: float, kind: int = Kind.RA
 	_apply_visuals()
 
 
+func set_pooled(value: bool) -> void:
+	_pooled = value
+
+
 func deactivate() -> void:
 	_active = false
 	monitoring = false
 	visible = false
 	if _collision:
 		_collision.set_deferred("disabled", true)
+	if is_in_group("qa_intro_portals"):
+		remove_from_group("qa_intro_portals")
 	despawned.emit()
 
 
 func destroy() -> void:
-	_active = false
-	queue_free()
+	if _pooled:
+		deactivate()
+	else:
+		_active = false
+		queue_free()
 
 
 func _apply_lane() -> void:
@@ -199,7 +211,12 @@ func _apply_visuals() -> void:
 			mi.visible = ug
 		elif nm == "Ring" and ug:
 			_set_mat(mi, col_glow, 4.2)
-			_rim_mat = mi.material_override as StandardMaterial3D
+			# Pulse mutates emission — keep a unique copy, not the shared cache.
+			if mi.material_override is StandardMaterial3D:
+				_rim_mat = (mi.material_override as StandardMaterial3D).duplicate()
+				mi.material_override = _rim_mat
+			else:
+				_rim_mat = null
 		elif ug and nm == "MeshInstance3D":
 			_set_mat(mi, col_main, 0.45)
 		else:
@@ -223,13 +240,23 @@ func _is_ug_portal() -> bool:
 func _set_mat(mi: MeshInstance3D, col: Color, emission: float) -> void:
 	if mi == null:
 		return
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.metallic = 0.35
-	mat.roughness = 0.25
-	mat.emission_enabled = true
-	mat.emission = Color(col.r, col.g, col.b)
-	mat.emission_energy_multiplier = emission
+	var alpha: int = 1 if col.a < 0.99 else 0
+	var key := "%s|%.3f|%d" % [col, emission, alpha]
+	var existing: Variant = _mat_cache.get(key)
+	var mat: StandardMaterial3D
+	if existing is StandardMaterial3D:
+		mat = existing as StandardMaterial3D
+	else:
+		mat = StandardMaterial3D.new()
+		mat.albedo_color = col
+		mat.metallic = 0.35
+		mat.roughness = 0.25
+		mat.emission_enabled = true
+		mat.emission = Color(col.r, col.g, col.b)
+		mat.emission_energy_multiplier = emission
+		if alpha == 1:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_cache[key] = mat
 	mi.material_override = mat
 
 

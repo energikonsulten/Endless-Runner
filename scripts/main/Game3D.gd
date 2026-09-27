@@ -240,7 +240,14 @@ var _heavy_built_count: int = 0
 var _battery_pool: Array[Node] = []
 var _batteries_prewarmed: bool = false
 const BATTERY_POOL_WARM := 12
-## FULL, ramp, battery GLB, speedboost GLB, gold discs. Max 2 nodes per frame.
+## Ramp + FULL nodes warmed at boot and reused. Instantiating both in one frame was 60–78 ms.
+var _full_pool: Array[Node] = []
+var _ramp_pool: Array[Node] = []
+var _heavies_prewarmed: bool = false
+const FULL_POOL_WARM := 3
+const RAMP_POOL_WARM := 3
+## FULL, ramp, battery GLB, speedboost GLB, gold discs, neon pads. Max 2 nodes per frame.
+## Ramp and FULL each consume the whole cap so they never share a frame.
 const HEAVY_SPAWN_CAP := 2
 ## Lime neon step: chain peak + landings. Was 2 (1 peak + 1 landing).
 const NEON_STEP_BATTERY_COUNT := 6
@@ -761,6 +768,8 @@ func _hide_run_loading() -> void:
 
 func _clear_world_pickups() -> void:
 	_pending_spawns.clear()
+	_full_pool.clear()
+	_ramp_pool.clear()
 	for root in [_obstacles_root, _coins_root, _powerups_root, _portals_root]:
 		if root == null:
 			continue
@@ -788,7 +797,7 @@ func _clear_imminent_hazards(seconds: float = 0.5) -> void:
 	var keep: Array[Dictionary] = []
 	for job in _pending_spawns:
 		var jk := str(job.get("kind", ""))
-		if (jk == "full" or jk == "ramp") and float(job.get("z", -9999.0)) > -horizon:
+		if (jk == "full" or jk == "ramp" or jk == "sky") and float(job.get("z", -9999.0)) > -horizon:
 			continue
 		keep.append(job)
 	_pending_spawns = keep
@@ -1231,6 +1240,7 @@ func _banner_level(level: int) -> void:
 func _spawn_intro_pack() -> void:
 	## Fair open: short welcome batteries + gold shop-coins (distinct lanes)
 	_prewarm_battery_pool()
+	_prewarm_heavy_pools()
 	_spawn_coin_line(1, -8.0, 2, 1.45, 0)
 	_spawn_coin_line(0, -11.5, 5, 1.4, 0, 1, "coin")
 	_spawn_obstacle_at(0, 0, _scene_low, -22.0)
@@ -1428,6 +1438,26 @@ func _spawn_sky_ramp() -> void:
 
 
 func _spawn_sky_platform(lane: int, spawn_z: float, length: float = 5.0, p_y: float = -999.0, chain_step: int = 0) -> void:
+	var job := {
+		"kind": "sky",
+		"lane": lane,
+		"z": spawn_z,
+		"length": length,
+		"y": p_y,
+		"chain_step": chain_step,
+		"speed": world_speed,
+		"paused": _world_paused,
+	}
+	# Lime jump-chain pads were a 43–63 ms burst. Spread those.
+	# Sky glass is a cheap shared box — building 8 at once is still under the cap
+	# of spreading them into extra 33 ms frames.
+	if chain_step > 0:
+		_enqueue_or_build(job)
+	else:
+		_realize_sky(job)
+
+
+func _realize_sky(job: Dictionary) -> void:
 	var plat: Node = SkyPlatform3DScript.new()
 	if _obstacles_root:
 		_obstacles_root.add_child(plat)
@@ -1437,7 +1467,15 @@ func _spawn_sky_platform(lane: int, spawn_z: float, length: float = 5.0, p_y: fl
 	if "lane_positions" in plat:
 		plat.lane_positions = lanes
 	if plat.has_method("setup"):
-		plat.setup(lane, spawn_z, world_speed, length, p_y, chain_step)
+		plat.setup(
+			int(job.get("lane", 1)),
+			float(job.get("z", 0.0)),
+			float(job.get("speed", world_speed)),
+			float(job.get("length", 5.0)),
+			float(job.get("y", -999.0)),
+			int(job.get("chain_step", 0))
+		)
+	_hold_if_world_paused(plat)
 
 
 ## Four synced jump pads. Dwell ≥0.7 s each; gap shorter than a full jump so you land on the next pad.
@@ -1649,20 +1687,29 @@ func _physics_process(delta: float) -> void:
 		_pending_spawns[i] = job
 
 
-func _heavy_budget_ok() -> bool:
+func _heavy_cost(job: Dictionary) -> int:
+	match str(job.get("kind", "")):
+		"full", "ramp":
+			return HEAVY_SPAWN_CAP
+		_:
+			return 1
+
+
+func _heavy_budget_ok(cost: int = 1) -> bool:
 	var frame := Engine.get_process_frames()
 	if frame != _heavy_built_frame:
 		_heavy_built_frame = frame
 		_heavy_built_count = 0
-	if _heavy_built_count >= HEAVY_SPAWN_CAP:
+	if _heavy_built_count + cost > HEAVY_SPAWN_CAP:
 		return false
-	_heavy_built_count += 1
+	_heavy_built_count += cost
 	return true
 
 
 func _drain_heavy_spawns() -> void:
 	while not _pending_spawns.is_empty():
-		if not _heavy_budget_ok():
+		var cost: int = _heavy_cost(_pending_spawns[0])
+		if not _heavy_budget_ok(cost):
 			break
 		var job: Dictionary = _pending_spawns.pop_front()
 		_realize_spawn(job)
@@ -1674,6 +1721,8 @@ func _realize_spawn(job: Dictionary) -> void:
 			_realize_full(job)
 		"ramp":
 			_realize_ramp(job)
+		"sky":
+			_realize_sky(job)
 		"battery":
 			_realize_battery(job)
 		"battery_y":
@@ -1688,7 +1737,7 @@ func _realize_spawn(job: Dictionary) -> void:
 
 ## Budget allows an immediate build. Otherwise the job waits and its Z keeps scrolling.
 func _enqueue_or_build(job: Dictionary) -> void:
-	if not _heavy_budget_ok():
+	if not _heavy_budget_ok(_heavy_cost(job)):
 		_pending_spawns.append(job)
 		return
 	_realize_spawn(job)
@@ -1732,14 +1781,23 @@ func _emit_obstacle_now(scene: PackedScene, lane: int, floor_lv: int, spawn_z: f
 
 
 func _realize_full(job: Dictionary) -> void:
-	_emit_obstacle_now(
-		_scene_full,
-		int(job.get("lane", 1)),
-		int(job.get("floor", 0)),
-		float(job.get("z", obstacle_spawn_z)),
-		float(job.get("mul", 1.0)),
-		float(job.get("speed", world_speed))
-	)
+	if _obstacles_root == null or _scene_full == null:
+		return
+	var obs: Node = _claim_full_node()
+	if obs == null:
+		return
+	var lanes := _lanes()
+	if "lane_positions" in obs:
+		obs.lane_positions = lanes
+	if obs.has_method("setup"):
+		obs.setup(
+			int(job.get("lane", 1)),
+			float(job.get("z", obstacle_spawn_z)),
+			float(job.get("speed", world_speed)),
+			int(job.get("floor", 0)),
+			float(job.get("mul", 1.0))
+		)
+	_hold_if_world_paused(obs)
 
 
 func _place_ramp(lane: int, spawn_z: float, portal_kind: int, groups: Array = []) -> void:
@@ -1754,17 +1812,15 @@ func _place_ramp(lane: int, spawn_z: float, portal_kind: int, groups: Array = []
 		"speed": world_speed,
 		"paused": _world_paused,
 	}
-	if _heavy_budget_ok():
-		_realize_ramp(job)
-	else:
-		_pending_spawns.append(job)
+	_enqueue_or_build(job)
 
 
 func _realize_ramp(job: Dictionary) -> void:
 	if _portals_root == null or _scene_ramp == null:
 		return
-	var portal: Node = _scene_ramp.instantiate()
-	_portals_root.add_child(portal)
+	var portal: Node = _claim_ramp_node()
+	if portal == null:
+		return
 	var lanes := _lanes()
 	if "lane_positions" in portal:
 		portal.lane_positions = lanes
@@ -1775,6 +1831,92 @@ func _realize_ramp(job: Dictionary) -> void:
 		for g in groups:
 			portal.add_to_group(str(g))
 	_hold_if_world_paused(portal)
+
+
+func _prewarm_heavy_pools() -> void:
+	if _heavies_prewarmed:
+		return
+	_heavies_prewarmed = true
+	if _obstacles_root != null and _scene_full != null:
+		for _i in FULL_POOL_WARM:
+			var obs := _scene_full.instantiate()
+			if obs.has_method("set_pooled"):
+				obs.set_pooled(true)
+			_obstacles_root.add_child(obs)
+			if obs.has_signal("despawned") and not obs.despawned.is_connected(_on_pooled_full_despawned):
+				obs.despawned.connect(_on_pooled_full_despawned.bind(obs))
+			if obs is Node3D:
+				(obs as Node3D).global_position = Vector3(0.0, -420.0, 40.0)
+			if obs.has_method("deactivate"):
+				obs.deactivate()
+			elif not _full_pool.has(obs):
+				_full_pool.append(obs)
+	if _portals_root != null and _scene_ramp != null:
+		for _j in RAMP_POOL_WARM:
+			var portal := _scene_ramp.instantiate()
+			if portal.has_method("set_pooled"):
+				portal.set_pooled(true)
+			_portals_root.add_child(portal)
+			if portal.has_signal("despawned") and not portal.despawned.is_connected(_on_pooled_ramp_despawned):
+				portal.despawned.connect(_on_pooled_ramp_despawned.bind(portal))
+			if portal is Node3D:
+				(portal as Node3D).global_position = Vector3(0.0, -420.0, 40.0)
+			if portal.has_method("deactivate"):
+				portal.deactivate()
+			elif not _ramp_pool.has(portal):
+				_ramp_pool.append(portal)
+
+
+func _on_pooled_full_despawned(obs: Node) -> void:
+	if obs == null or not is_instance_valid(obs):
+		return
+	if obs.get("_pooled") != true:
+		return
+	if not _full_pool.has(obs):
+		_full_pool.append(obs)
+	obs.visible = false
+	if obs is Node3D:
+		(obs as Node3D).global_position = Vector3(0.0, -420.0, 40.0)
+
+
+func _on_pooled_ramp_despawned(portal: Node) -> void:
+	if portal == null or not is_instance_valid(portal):
+		return
+	if portal.get("_pooled") != true:
+		return
+	if not _ramp_pool.has(portal):
+		_ramp_pool.append(portal)
+	portal.visible = false
+	if portal is Node3D:
+		(portal as Node3D).global_position = Vector3(0.0, -420.0, 40.0)
+
+
+func _claim_full_node() -> Node:
+	while not _full_pool.is_empty():
+		var pooled: Node = _full_pool.pop_back()
+		if is_instance_valid(pooled):
+			return pooled
+	var obs := _scene_full.instantiate()
+	if obs.has_method("set_pooled"):
+		obs.set_pooled(true)
+	_obstacles_root.add_child(obs)
+	if obs.has_signal("despawned") and not obs.despawned.is_connected(_on_pooled_full_despawned):
+		obs.despawned.connect(_on_pooled_full_despawned.bind(obs))
+	return obs
+
+
+func _claim_ramp_node() -> Node:
+	while not _ramp_pool.is_empty():
+		var pooled: Node = _ramp_pool.pop_back()
+		if is_instance_valid(pooled):
+			return pooled
+	var portal := _scene_ramp.instantiate()
+	if portal.has_method("set_pooled"):
+		portal.set_pooled(true)
+	_portals_root.add_child(portal)
+	if portal.has_signal("despawned") and not portal.despawned.is_connected(_on_pooled_ramp_despawned):
+		portal.despawned.connect(_on_pooled_ramp_despawned.bind(portal))
+	return portal
 
 
 func _prewarm_battery_pool() -> void:
@@ -2016,10 +2158,7 @@ func _spawn_obstacle_at_exact(lane: int, floor_lv: int, scene: PackedScene, spaw
 			"speed": world_speed,
 			"paused": _world_paused,
 		}
-		if not _heavy_budget_ok():
-			_pending_spawns.append(job)
-			return
-		_realize_full(job)
+		_enqueue_or_build(job)
 		return
 	_emit_obstacle_now(scene, lane, floor_lv, spawn_z, length_mul, world_speed)
 
@@ -3307,6 +3446,20 @@ func _sky_pad_covers(lane: int, spawn_z: float, world_y: float) -> bool:
 			half = maxf(float(child.platform_length) * 0.5, 1.0)
 		if absf((child as Node3D).global_position.z - spawn_z) <= half + 1.2:
 			return true
+	for job in _pending_spawns:
+		if str(job.get("kind", "")) != "sky":
+			continue
+		if int(job.get("lane", -1)) != lane:
+			continue
+		var py: float = float(job.get("y", 4.2))
+		if py < -900.0:
+			py = 4.2
+		if absf(py - world_y) > 1.7:
+			continue
+		var plen: float = float(job.get("length", 5.0))
+		var half_p: float = maxf(plen * 0.5, 1.0)
+		if absf(float(job.get("z", 0.0)) - spawn_z) <= half_p + 1.2:
+			return true
 	return false
 
 
@@ -3376,10 +3529,7 @@ func _try_spawn_speedboost() -> bool:
 		"speed": world_speed,
 		"paused": _world_paused,
 	}
-	if _heavy_budget_ok():
-		_realize_speedboost(job)
-	else:
-		_pending_spawns.append(job)
+	_enqueue_or_build(job)
 	return true
 
 
