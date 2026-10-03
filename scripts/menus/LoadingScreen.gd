@@ -3,6 +3,8 @@ extends Control
 ## Goal: when the menu appears, Play starts instantly with no hitch.
 
 const MENU_SCENE := "res://scenes/menus/MainMenu.tscn"
+const LOAD_BUDGET_MS := 20000  # preload budget; after that the rest is skipped
+const PAINT_FRAMES := 2
 const AssetWarmupScript := preload("res://scripts/systems/AssetWarmup.gd")
 
 const PRELOAD_PATHS: PackedStringArray = [
@@ -56,6 +58,9 @@ var _elapsed: float = 0.0
 var _warm_root: Node3D = null
 var _warm_frames: int = 0
 var _warmed: bool = false
+var _paint_wait: int = 0
+var _t0_ms: int = 0
+var _err: Label = null
 
 
 func _ready() -> void:
@@ -69,6 +74,7 @@ func _ready() -> void:
 	if _status:
 		_status.text = "Loading cyber grid…"
 	_update_pct(0.0)
+	_t0_ms = Time.get_ticks_msec()
 	# Kick menu music early if AudioManager ready
 	var am := get_node_or_null("/root/AudioManager")
 	if am and am.has_method("play_menu_music"):
@@ -94,42 +100,33 @@ func _process(delta: float) -> void:
 		if _elapsed >= _min_show_t:
 			_go_menu()
 		return
+	if _paint_wait > 0:
+		_paint_wait -= 1
+		return
 	if _current_path.is_empty():
-		return
-	var st := ResourceLoader.load_threaded_get_status(_current_path)
-	if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		return
-	if st == ResourceLoader.THREAD_LOAD_LOADED:
-		ResourceLoader.load_threaded_get(_current_path)
-		_loaded += 1
-	elif st == ResourceLoader.THREAD_LOAD_FAILED:
-		Log.w("[LoadingScreen] failed: ", _current_path)
-		_loaded += 1
-	else:
-		# Invalid / not requested — count and move on
-		_loaded += 1
-	_refresh_progress()
-	_current_path = ""
-	_request_next()
+		return  # _request_next() runs deferred from _ready, then chains from _load_current()
+	_load_current()
 
 
+## Preload runs on the MAIN thread, one resource per step (Fas 53). The old threaded
+## request (use_sub_threads=true) could sit in IN_PROGRESS forever on the phone and leave
+## the bar at 0% "Caching Game3D.tscn". Sync loads cannot deadlock against the worker
+## pool, a 20 s budget stops the preload, and every failure is shown on screen.
 func _request_next() -> void:
+	if _i < PRELOAD_PATHS.size() and Time.get_ticks_msec() - _t0_ms > LOAD_BUDGET_MS:
+		_show_error("Preload over %d s - skipping the rest" % int(LOAD_BUDGET_MS / 1000))
+		_i = PRELOAD_PATHS.size()
+		_loaded = _total
 	while _i < PRELOAD_PATHS.size():
 		var path: String = PRELOAD_PATHS[_i]
 		_i += 1
 		if not ResourceLoader.exists(path):
-			_loaded += 1
-			_refresh_progress()
-			continue
-		var err := ResourceLoader.load_threaded_request(path, "", true)
-		if err != OK:
-			# Already cached or busy — try sync load once
-			if ResourceLoader.exists(path):
-				load(path)
+			Log.w("[LoadingScreen] missing: ", path)
 			_loaded += 1
 			_refresh_progress()
 			continue
 		_current_path = path
+		_paint_wait = PAINT_FRAMES  # let the "Caching ..." text paint before the blocking load
 		if _status:
 			_status.text = "Caching  %s" % path.get_file()
 		return
@@ -140,6 +137,35 @@ func _request_next() -> void:
 	_refresh_progress()
 	Log.p("[LoadingScreen] complete loaded=", _loaded, "/", _total)
 
+
+func _load_current() -> void:
+	var path := _current_path
+	_current_path = ""
+	var res: Resource = ResourceLoader.load(path)
+	if res == null:
+		Log.w("[LoadingScreen] failed: ", path)
+		_show_error("failed to load %s" % path.get_file())
+	else:
+		AssetWarmup.kept[path] = res  # keep it cached for MainMenu / Game3D
+	_loaded += 1
+	_refresh_progress()
+	_request_next()
+
+
+func _show_error(msg: String) -> void:
+	Log.w("[LoadingScreen] ", msg)
+	_min_show_t = maxf(_min_show_t, 2.5)  # keep the screen up long enough to read it
+	if _err == null:
+		var box := get_node_or_null("Center/VBox")
+		if box == null:
+			return
+		_err = Label.new()
+		_err.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
+		_err.add_theme_font_size_override("font_size", 14)
+		_err.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_err.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(_err)
+	_err.text = msg if _err.text.is_empty() else _err.text + "\n" + msg
 
 func _refresh_progress() -> void:
 	var t: float = 0.0

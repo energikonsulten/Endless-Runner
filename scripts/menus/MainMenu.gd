@@ -256,62 +256,16 @@ func _on_mode_hardcore() -> void:
 	_start_game(true)
 
 
-const _WARM_PATHS: PackedStringArray = [
-	"res://scenes/main/Game3D.tscn",
-	"res://assets/player/Meshy_AI_cyber_runner_rigged_biped/Meshy_AI_cyber_runner_rigged_biped_Animation_Running_withSkin.glb",
-	"res://assets/player/Meshy_AI_cyber_runner_rigged_biped/Meshy_AI_cyber_runner_rigged_biped_Animation_Jump_Over_Obstacle_withSkin.glb",
-	"res://assets/player/Meshy_AI_cyber_runner_rigged_biped/Meshy_AI_cyber_runner_rigged_biped_Animation_Run_Jump_and_Roll_withSkin.glb",
-	"res://assets/player/Meshy_AI_cyber_runner_rigged_biped/Meshy_AI_cyber_runner_rigged_biped_Animation_Knock_Down_1_withSkin.glb",
-	"res://assets/player/Meshy_AI_cyber_runner_rigged_biped/Meshy_AI_cyber_runner_rigged_biped_Animation_RunFast_withSkin.glb",
-	"res://assets/player/Meshy_AI_cyber_runner_rigged_biped/Meshy_AI_cyber_runner_rigged_biped_Animation_Run_Turn_Left_withSkin.glb",
-	"res://assets/player/Meshy_AI_cyber_runner_rigged_biped/Meshy_AI_cyber_runner_rigged_biped_Animation_Run_Turn_Right_withSkin.glb",
-]
-
-var _warm_i: int = 0
 var _game_packed: PackedScene = null
 
 
+## Fas 53: no threaded requests here. LoadingScreen already loaded Game3D on the main
+## thread and parked it in AssetWarmup.kept; _start_game falls back to a plain load().
 func _begin_game_warmup() -> void:
-	_warm_i = 0
-	set_process(true)
-	# Kick first resource immediately
-	_request_next_warm()
-
-
-func _request_next_warm() -> void:
-	while _warm_i < _WARM_PATHS.size():
-		var path: String = _WARM_PATHS[_warm_i]
-		_warm_i += 1
-		if not ResourceLoader.exists(path):
-			continue
-		var err := ResourceLoader.load_threaded_request(path, "", true)
-		if err != OK:
-			# Fallback: may already be loading
-			continue
-		return
-	set_process(false)
-
-
-func _process(_delta: float) -> void:
-	if _warm_i <= 0 and _WARM_PATHS.is_empty():
-		return
-	# Advance through warm queue when current finishes (or immediately if done)
-	var prev_i: int = maxi(_warm_i - 1, 0)
-	if prev_i < _WARM_PATHS.size():
-		var path: String = _WARM_PATHS[prev_i]
-		var st := ResourceLoader.load_threaded_get_status(path)
-		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return
-		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			var res: Resource = ResourceLoader.load_threaded_get(path)
-			if path == GAME_SCENE and res is PackedScene:
-				_game_packed = res as PackedScene
-	if _warm_i >= _WARM_PATHS.size():
-		set_process(false)
-		Log.p("[MainMenu] game warmup complete")
-		return
-	_request_next_warm()
-
+	var kept: Variant = AssetWarmup.kept.get(GAME_SCENE)
+	if kept is PackedScene:
+		_game_packed = kept as PackedScene
+	Log.p("[MainMenu] game warmup complete")
 
 func _start_game(hardcore: bool) -> void:
 	var gm := get_node_or_null("/root/GameMode")
@@ -328,12 +282,6 @@ func _start_game(hardcore: bool) -> void:
 	_show_menu_loading("LOADING %s…" % mode_name.to_upper())
 	# One frame so overlay paints, then switch
 	await get_tree().process_frame
-	if _game_packed == null:
-		var st := ResourceLoader.load_threaded_get_status(GAME_SCENE)
-		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			var res: Resource = ResourceLoader.load_threaded_get(GAME_SCENE)
-			if res is PackedScene:
-				_game_packed = res as PackedScene
 	if _game_packed == null and ResourceLoader.exists(GAME_SCENE):
 		_game_packed = load(GAME_SCENE) as PackedScene
 	if _game_packed:

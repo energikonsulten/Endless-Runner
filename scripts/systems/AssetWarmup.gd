@@ -8,6 +8,8 @@ const SkyPlatform3DScript := preload("res://scripts/systems/SkyPlatform3D.gd")
 ## The host keeps the returned root for a few frames, then frees it.
 
 static var done: bool = false
+## Resources LoadingScreen preloaded (path -> Resource). Kept so MainMenu/Game3D reuse them.
+static var kept: Dictionary = {}
 
 const _OBSTACLE_SCENES: PackedStringArray = [
 	"res://scenes/obstacles/ObstacleLow3D.tscn",
