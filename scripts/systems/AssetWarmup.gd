@@ -8,6 +8,10 @@ const SkyPlatform3DScript := preload("res://scripts/systems/SkyPlatform3D.gd")
 ## The host keeps the returned root for a few frames, then frees it.
 
 static var done: bool = false
+## PLAN B switch (Fas 53b). true = no boot pre-caching at all: LoadingScreen goes straight
+## to the menu, AssetWarmup.spawn() does nothing and Play loads Game3D with a plain load().
+## Flip this ONE constant for the 0.2.10 export. `-- --skip-preload` forces it on for PC tests.
+const SKIP_PRELOAD := false
 ## Resources LoadingScreen preloaded (path -> Resource). Kept so MainMenu/Game3D reuse them.
 static var kept: Dictionary = {}
 
@@ -26,8 +30,12 @@ const _PICKUP_SCENES: PackedStringArray = [
 ]
 
 
+static func skip_preload() -> bool:
+	return SKIP_PRELOAD or OS.get_cmdline_user_args().has("--skip-preload")
+
+
 static func spawn(host: Node) -> Node3D:
-	if done or host == null:
+	if done or host == null or skip_preload():
 		return null
 	done = true
 	var root := Node3D.new()

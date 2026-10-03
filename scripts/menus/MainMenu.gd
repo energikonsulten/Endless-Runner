@@ -262,6 +262,8 @@ var _game_packed: PackedScene = null
 ## Fas 53: no threaded requests here. LoadingScreen already loaded Game3D on the main
 ## thread and parked it in AssetWarmup.kept; _start_game falls back to a plain load().
 func _begin_game_warmup() -> void:
+	if AssetWarmup.skip_preload():
+		return  # Plan B: nothing is cached, Play loads Game3D directly
 	var kept: Variant = AssetWarmup.kept.get(GAME_SCENE)
 	if kept is PackedScene:
 		_game_packed = kept as PackedScene
@@ -279,9 +281,14 @@ func _start_game(hardcore: bool) -> void:
 	if _status_label:
 		_status_label.text = "Loading…"
 	# Full-screen loading overlay while Game3D instantiates
-	_show_menu_loading("LOADING %s…" % mode_name.to_upper())
+	if AssetWarmup.skip_preload():
+		_show_menu_loading("Laddar...")
+	else:
+		_show_menu_loading("LOADING %s…" % mode_name.to_upper())
 	# One frame so overlay paints, then switch
 	await get_tree().process_frame
+	if AssetWarmup.skip_preload():
+		await get_tree().process_frame  # Plan B: make sure "Laddar..." is on screen before the blocking load
 	if _game_packed == null and ResourceLoader.exists(GAME_SCENE):
 		_game_packed = load(GAME_SCENE) as PackedScene
 	if _game_packed:

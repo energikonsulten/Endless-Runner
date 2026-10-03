@@ -79,6 +79,10 @@ func _ready() -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am and am.has_method("play_menu_music"):
 		am.play_menu_music()
+	if AssetWarmup.skip_preload():
+		Log.p("[LoadingScreen] SKIP_PRELOAD on - straight to the menu")
+		call_deferred("_go_menu")
+		return
 	call_deferred("_request_next")
 	Log.p("[LoadingScreen] preloading ", _total, " assets")
 

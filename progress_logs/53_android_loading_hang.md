@@ -27,3 +27,15 @@ Phone stays on the loading screen at 0% with status "Caching Game3D.tscn". PC is
 
 ## Rule
 Do not use `ResourceLoader.load_threaded_request(..., use_sub_threads=true)` for the boot/Play path.
+## Plan B (Fas 53b): SKIP_PRELOAD switch, default OFF
+`scripts/systems/AssetWarmup.gd` has `const SKIP_PRELOAD := false` and `AssetWarmup.skip_preload()`
+(the constant OR the `-- --skip-preload` command-line switch). When on:
+- LoadingScreen does no pre-caching and goes straight to the menu (or the QA / selftest scene).
+- AssetWarmup.spawn() does nothing.
+- MainMenu skips its warmup. Play shows "Laddar..." for 2 frames, then loads Game3D with a plain `load()`.
+
+0.2.10 / code 12 steps:
+1. Set `const SKIP_PRELOAD := true` in scripts/systems/AssetWarmup.gd and commit that.
+2. In export_presets.cfg set both presets to `version/code=12` and `version/name="0.2.10"` / `"0.2.10-debug"` (do not commit).
+3. `godot --headless --path . --export-release "Android Release" builds/EndlessRunner-release-0.2.10-code12.aab`
+4. Kill only the hung Gradle java process, then verify manifest, jarsigner, SHA256 and the protected hashes.
