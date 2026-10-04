@@ -462,6 +462,7 @@ func _process(delta: float) -> void:
 				_spawn_obstacle_sequence()
 			_spawn_sequence_cd = sequence_spawn_interval * (12.0 / maxf(world_speed, 8.0))
 
+		_tick_ug_preload(delta)
 		# Underground: timed stretch then auto-surface (no exit ramp)
 		if _underground_active:
 			_tick_ug_visit_coins(delta)
@@ -800,6 +801,7 @@ func _hide_run_loading() -> void:
 
 
 func _clear_world_pickups() -> void:
+	_ug_pre_reset()
 	_pending_spawns.clear()
 	_full_pool.clear()
 	_ramp_pool.clear()
@@ -1721,8 +1723,10 @@ func _spawn_obstacle_at(lane: int, floor_lv: int, scene: PackedScene, spawn_z: f
 		return
 	var half_z: float = _estimate_obstacle_half_z(scene, length_mul)
 	var safe_z: float = _find_safe_lane_spawn_z(lane, floor_lv, spawn_z, half_z)
-	# Also stay clear of jump-boost pads on this lane
-	safe_z = _nudge_clear_of_boosts(lane, safe_z, half_z)
+	# Also stay clear of jump-boost pads on this lane. Street pads are not on the UG floor:
+	# before Fas 56 a pad in the same lane pushed UG gates to z -150..-280 (empty start).
+	if floor_lv != -1:
+		safe_z = _nudge_clear_of_boosts(lane, safe_z, half_z)
 	_spawn_obstacle_at_exact(lane, floor_lv, scene, safe_z, length_mul)
 
 
@@ -1732,7 +1736,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for i in _pending_spawns.size():
 		var job := _pending_spawns[i]
-		if bool(job.get("paused", false)):
+		if bool(job.get("paused", false)) or bool(job.get("ug_hold", false)):
 			continue
 		var speed := float(job.get("speed", 0.0))
 		if speed <= 0.0:
@@ -1770,6 +1774,7 @@ func _drain_heavy_spawns() -> void:
 
 
 func _realize_spawn(job: Dictionary) -> void:
+	_ug_cur_hold = bool(job.get("ug_hold", false))
 	match str(job.get("kind", "")):
 		"full":
 			_realize_full(job)
@@ -1787,12 +1792,15 @@ func _realize_spawn(job: Dictionary) -> void:
 			_realize_coin_y(job)
 		"boost":
 			_realize_speedboost(job)
+	_ug_cur_hold = false
 
 
 ## Budget allows an immediate build. Otherwise the job waits and its Z keeps scrolling.
 ## Ramp and FULL always wait for the drain, so a ramp package cannot build both
 ## (or their coin burst) on the decision frame. Each still costs the whole cap.
 func _enqueue_or_build(job: Dictionary) -> void:
+	if _ug_pre_building:
+		job["ug_hold"] = true
 	var kind := str(job.get("kind", ""))
 	if kind == "full" or kind == "ramp" or not _heavy_budget_ok(_heavy_cost(job)):
 		_pending_spawns.append(job)
@@ -1803,6 +1811,8 @@ func _enqueue_or_build(job: Dictionary) -> void:
 ## UG discs wait on the cap but stay in front of battery GLBs, so a bridge
 ## backlog cannot hold them until they have scrolled into view.
 func _queue_coin_ahead(job: Dictionary) -> void:
+	if _ug_pre_building:
+		job["ug_hold"] = true
 	var at := 0
 	while at < _pending_spawns.size():
 		var jk := str(_pending_spawns[at].get("kind", ""))
@@ -1820,7 +1830,16 @@ func _queued_full_half(length_mul: float) -> float:
 
 
 func _hold_if_world_paused(node: Node) -> void:
-	if _world_paused and node != null and node.has_method("set_paused"):
+	if node == null:
+		return
+	# UG preload: held nodes wait (paused) until the drop lands. See _ug_pre_release().
+	if (_ug_pre_building or _ug_cur_hold) and node.has_method("set_paused"):
+		node.set_paused(true)
+		node.set_meta("ug_hold", true)
+		return
+	if node.has_meta("ug_hold"):
+		node.remove_meta("ug_hold")
+	if _world_paused and node.has_method("set_paused"):
 		node.set_paused(true)
 
 
@@ -2627,20 +2646,31 @@ func _on_underground_entered() -> void:
 	_underground_exit_spawned = false
 	_underground_exit_warned = false
 	_underground_timer = underground_stretch_seconds
-	_ug_visit_coin_base = _ug_coins_spawned
-	_ug_pattern_i = 0
+	var preloaded: bool = _ug_pre_active
+	_ug_entry_preloaded = preloaded
+	_ug_entry_clock = 0.0
+	_ug_first_obs_t = -1.0
+	_ug_first_coin_t = -1.0
+	if not preloaded:
+		_ug_visit_coin_base = _ug_coins_spawned
+		_ug_pattern_i = 0
 	_ug_coin_cd = 0.0
-	_ug_visit_full_logged = false
+	if not preloaded:
+		_ug_visit_full_logged = false
 	_ug_audit_hits = 0
 	_ug_audit_checks = 0
 	# Hide street mesh so jump camera never looks through the road slab
 	if _road and _road.has_method("set_street_layer_visible"):
 		_road.set_street_layer_visible(false)
-	_spawn_underground_reward_pack()
-	# Two lines inside the zone the entry gates occupy (first seconds), then timed
-	# waves from obstacle_spawn_z. Coins never appear closer than this.
-	_spawn_ug_visit_wave(-40.0)
-	_spawn_ug_visit_wave(-62.0)
+	if preloaded:
+		_ug_pre_release()
+	else:
+		# No hole was seen coming (resume / odd entry): the old build-at-drop path.
+		_spawn_underground_reward_pack()
+		# Two lines inside the zone the entry gates occupy (first seconds), then timed
+		# waves from obstacle_spawn_z. Coins never appear closer than this.
+		_spawn_ug_visit_wave(-40.0)
+		_spawn_ug_visit_wave(-62.0)
 	_ug_coin_cd = _ug_next_coin_gap()
 	_audio_drop_underground()
 	_banner_msg("DROPZONE")
@@ -2674,6 +2704,8 @@ func _on_underground_exited() -> void:
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		Log.p("[Game3D] UG visit coins spawned=%d target=%d" % [_ug_visit_have(), UG_VISIT_COIN_TARGET])
 		Log.p("[UGAudit] coin-in-obstacle hits=%d checks=%d" % [_ug_audit_hits, _ug_audit_checks])
+		Log.p("[UGPreload] visit summary first_obstacle=%.2fs first_coin=%.2fs (-1 = none reached) preloaded=%s coins=%d" % [
+			_ug_first_obs_t, _ug_first_coin_t, str(_ug_entry_preloaded), _ug_visit_have()])
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		Log.p("[Game3D] UG batteries spawned=%d UG coins spawned=%d" % [_ug_batteries_spawned, _ug_coins_spawned])
 
@@ -2695,6 +2727,223 @@ func _spawn_underground_reward_pack() -> void:
 	_spawn_obstacle_at(1, -1, _ug_typed_scene(2), obstacle_spawn_z - 22.0)
 
 
+# ---------------------------------------------------------------------------
+# Fas 56: UG preload. The obstacles and gold of a UG visit are built while the player is on the
+# street and the drop hole is approaching, then held (paused, not scrolling) until the drop lands.
+# The first obstacle / disc is placed UG_FIRST_HIT_S x speed ahead, so it reaches the player about
+# 2.5 s after the drop. Steps are spread over frames and share HEAVY_SPAWN_CAP.
+# ---------------------------------------------------------------------------
+const UG_FIRST_HIT_S: float = 2.5
+var _ug_pre_active: bool = false
+var _ug_pre_portal: Node = null
+var _ug_pre_plan: Array = []
+var _ug_pre_building: bool = false
+var _ug_cur_hold: bool = false
+var _ug_pre_scan_t: float = 0.0
+var _ug_pre_t: float = 0.0
+var _ug_pre_frames: int = 0
+var _ug_entry_clock: float = -1.0
+var _ug_first_obs_t: float = -1.0
+var _ug_first_coin_t: float = -1.0
+var _ug_entry_preloaded: bool = false
+
+
+func _ug_pre_reset() -> void:
+	_ug_pre_active = false
+	_ug_pre_portal = null
+	_ug_pre_plan.clear()
+	_ug_pre_building = false
+	_ug_cur_hold = false
+	_ug_pre_scan_t = 0.0
+	_ug_entry_clock = -1.0
+
+
+func _tick_ug_preload(delta: float) -> void:
+	if _boot_hold or _player == null or _portals_root == null:
+		return
+	if _underground_active:
+		_ug_track_first_hits(delta)
+		return
+	if _ug_pre_active:
+		_ug_pre_t += delta
+		if _ug_pre_should_cancel():
+			_ug_pre_cancel()
+			return
+		_ug_pre_step()
+		return
+	_ug_pre_scan_t -= delta
+	if _ug_pre_scan_t > 0.0:
+		return
+	_ug_pre_scan_t = 0.2
+	if _player_floor() != 0:
+		return
+	if OS.is_debug_build() and _cli_flag("--qa-ug-nopreload"):
+		return # QA only: the 0.2.11 build-at-drop path, for before/after timing
+	for p in _portals_root.get_children():
+		if not is_instance_valid(p) or not (p is Node3D) or p.has_meta("ug_pre"):
+			continue
+		if p.get("portal_kind") == null or int(p.get("portal_kind")) != 3:
+			continue
+		var pz: float = (p as Node3D).global_position.z
+		if pz < -130.0 or pz > -6.0:
+			continue
+		p.set_meta("ug_pre", true)
+		_ug_pre_begin(p)
+		return
+
+
+func _ug_pre_begin(portal: Node) -> void:
+	var spd: float = maxf(world_speed, 8.0)
+	var d0: float = maxf(UG_FIRST_HIT_S * spd, 24.0)
+	var shift: float = d0 - 16.0 # the old entry pack started 16 m ahead
+	_ug_pre_portal = portal
+	_ug_pre_active = true
+	_ug_pre_t = 0.0
+	_ug_pre_frames = 0
+	_ug_pre_plan.clear()
+	_ug_visit_coin_base = _ug_coins_spawned
+	_ug_pattern_i = 0
+	_ug_visit_full_logged = false
+	var near: Array = [[0, 0, 16.0], [2, 1, 26.0], [0, 2, 38.0], [2, 0, 50.0]]
+	if _is_hardcore:
+		near.append([0, 1, 58.0])
+	var last_near: float = 0.0
+	for o in near:
+		last_near = float(o[2]) + shift
+		_ug_pre_plan.append({"t": "obs", "lane": int(o[0]), "i": int(o[1]), "z": -last_near})
+	var far: float = maxf(absf(obstacle_spawn_z), last_near + 14.0)
+	_ug_pre_plan.append({"t": "obs", "lane": 0, "i": 0, "z": -far})
+	_ug_pre_plan.append({"t": "obs", "lane": 2, "i": 1, "z": -(far + 10.0)})
+	_ug_pre_plan.append({"t": "obs", "lane": 1, "i": 2, "z": -(far + 22.0)})
+	_ug_pre_plan.append({"t": "wave", "z": -(d0 + 1.0)})
+	_ug_pre_plan.append({"t": "wave", "z": -(d0 + 24.0)})
+	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		Log.p("[UGPreload] begin hole_z=%.1f speed=%.1f first_item_z=%.1f steps=%d" % [
+			(portal as Node3D).global_position.z, spd, -d0, _ug_pre_plan.size()])
+
+
+func _ug_pre_step() -> void:
+	if _ug_pre_plan.is_empty():
+		return
+	var st: Dictionary = _ug_pre_plan[0]
+	if str(st["t"]) == "obs":
+		if not _heavy_budget_ok(1):
+			return
+		_ug_pre_plan.pop_front()
+		_ug_pre_building = true
+		_spawn_obstacle_at(int(st["lane"]), -1, _ug_typed_scene(int(st["i"])), float(st["z"]))
+		_ug_pre_building = false
+	else:
+		_ug_pre_plan.pop_front()
+		_ug_pre_building = true
+		_spawn_ug_visit_wave(float(st["z"]))
+		_ug_pre_building = false
+	_ug_pre_frames += 1
+
+
+func _ug_pre_should_cancel() -> bool:
+	if _player.get("is_changing_floor") == true or _player_floor() == -1:
+		return false
+	if _ug_pre_portal == null or not is_instance_valid(_ug_pre_portal):
+		return true
+	return (_ug_pre_portal as Node3D).global_position.z > 14.0
+
+
+func _ug_pre_held_nodes() -> Array:
+	var out: Array = []
+	for root in [_obstacles_root, _coins_root]:
+		if root == null:
+			continue
+		for child in root.get_children():
+			if is_instance_valid(child) and child.has_meta("ug_hold"):
+				out.append(child)
+	return out
+
+
+func _ug_pre_unhold_jobs() -> void:
+	for i in _pending_spawns.size():
+		var job: Dictionary = _pending_spawns[i]
+		if job.has("ug_hold"):
+			job.erase("ug_hold")
+			_pending_spawns[i] = job
+
+
+## Hole passed without a drop: the held content must not stay in the world.
+func _ug_pre_cancel() -> void:
+	var dropped: int = 0
+	var keep: Array[Dictionary] = []
+	for job in _pending_spawns:
+		if job.has("ug_hold"):
+			dropped += 1
+		else:
+			keep.append(job)
+	_pending_spawns = keep
+	for n in _ug_pre_held_nodes():
+		n.remove_meta("ug_hold")
+		if n.has_method("set_paused"):
+			n.set_paused(false)
+		(n as Node3D).global_position.z = 30.0 # behind the player: its own despawn recycles it
+		dropped += 1
+	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		Log.p("[UGPreload] cancelled (no drop), removed=%d" % dropped)
+	_ug_pre_reset()
+
+
+## Drop landed: held content starts scrolling; steps that are still unbuilt are built now.
+func _ug_pre_release() -> void:
+	_ug_pre_unhold_jobs()
+	var released: int = 0
+	for n in _ug_pre_held_nodes():
+		n.remove_meta("ug_hold")
+		if n.has_method("set_paused"):
+			n.set_paused(_world_paused)
+		released += 1
+	var left: int = _ug_pre_plan.size()
+	while not _ug_pre_plan.is_empty():
+		var st: Dictionary = _ug_pre_plan.pop_front()
+		if str(st["t"]) == "obs":
+			_spawn_obstacle_at(int(st["lane"]), -1, _ug_typed_scene(int(st["i"])), float(st["z"]))
+		else:
+			_spawn_ug_visit_wave(float(st["z"]))
+	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		Log.p("[UGPreload] release at drop: held_nodes=%d pending_jobs=%d unbuilt_steps=%d built_over=%d frames, %.2fs before the drop" % [
+			released, _pending_spawns.size(), left, _ug_pre_frames, _ug_pre_t])
+	_ug_pre_active = false
+	_ug_pre_portal = null
+
+
+## Debug builds only: time from UG entry until the first obstacle / disc reaches the player.
+func _ug_track_first_hits(delta: float) -> void:
+	if not OS.is_debug_build() or OS.get_cmdline_user_args().has("--perf") or _ug_entry_clock < 0.0:
+		return
+	_ug_entry_clock += delta
+	if _ug_first_obs_t < 0.0 and _obstacles_root != null:
+		for child in _obstacles_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D) or child.is_in_group("sky_platforms"):
+				continue
+			if child.get("lane") == null or child.get("floor_level") == null or int(child.get("floor_level")) != -1:
+				continue
+			if child.get("_active") == false:
+				continue
+			if (child as Node3D).global_position.z + _obstacle_instance_half_z(child) >= 0.0:
+				_ug_first_obs_t = _ug_entry_clock
+				Log.p("[UGPreload] first obstacle reached the player t=%.2fs speed=%.1f target=%.1fs preloaded=%s" % [
+					_ug_first_obs_t, world_speed, UG_FIRST_HIT_S, str(_ug_entry_preloaded)])
+				break
+	if _ug_first_coin_t < 0.0 and _coins_root != null:
+		for child in _coins_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D) or child.get("floor_level") == null:
+				continue
+			if int(child.get("floor_level")) != -1 or child.get("_active") == false:
+				continue
+			var cz: float = (child as Node3D).global_position.z
+			if cz >= -0.85 and cz <= 3.0:
+				_ug_first_coin_t = _ug_entry_clock
+				Log.p("[UGPreload] first coin reached the player t=%.2fs speed=%.1f target=%.1fs preloaded=%s" % [
+					_ug_first_coin_t, world_speed, UG_FIRST_HIT_S, str(_ug_entry_preloaded)])
+				break
+
+
 func _ug_visit_have() -> int:
 	return maxi(_ug_coins_spawned - _ug_visit_coin_base, 0)
 
@@ -2702,7 +2951,9 @@ func _ug_visit_have() -> int:
 ## Metres of track still runnable before auto-surface. Coins past this are not catchable.
 func _ug_travel_left() -> float:
 	var spd := maxf(world_speed, 8.0)
-	return spd * maxf(_underground_timer - 0.45, 0.55)
+	# Preload runs on the street: the visit has not started, so the whole stretch is ahead.
+	var left_t: float = _underground_timer if _underground_active else underground_stretch_seconds
+	return spd * maxf(left_t - 0.45, 0.55)
 
 
 ## UG gold is decided at the obstacle spawn distance, so it scrolls in from the
