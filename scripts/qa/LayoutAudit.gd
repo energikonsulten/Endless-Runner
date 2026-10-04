@@ -46,6 +46,7 @@ func _physics_process(delta: float) -> void:
 		_scan()
 	if _tick_n % 15 == 0:
 		_scan_rewards_and_beat()
+		_scan_robot()
 	if _sum_t >= 10.0:
 		_sum_t = 0.0
 		_summary("t10")
@@ -53,6 +54,81 @@ func _physics_process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	_summary("final")
+	Log.p("[RobotVis] final ", _robot_line())
+
+
+## Robot visibility probe: projected chest position, on-screen test and a camera->chest segment
+## test against every obstacle box (an obstacle between camera and robot would hide it).
+var _rv_n: int = 0
+var _rv_off: int = 0
+var _rv_hidden: int = 0
+var _rv_occl: int = 0
+var _rv_min: Vector2 = Vector2(1e9, 1e9)
+var _rv_max: Vector2 = Vector2(-1e9, -1e9)
+var _rv_logged: int = 0
+
+
+func _robot_line() -> String:
+	return "samples=%d offscreen=%d invisible=%d occluded=%d sx=[%.0f..%.0f] sy=[%.0f..%.0f] viewport=%s" % [
+		_rv_n, _rv_off, _rv_hidden, _rv_occl, _rv_min.x, _rv_max.x, _rv_min.y, _rv_max.y, str(get_viewport().get_visible_rect().size)]
+
+
+func _seg_hits_box(a: Vector3, b: Vector3, bx: Dictionary) -> bool:
+	var lo := Vector3(float(bx["x0"]) + 0.05, float(bx["y0"]) + 0.05, float(bx["z0"]) + 0.05)
+	var hi := Vector3(float(bx["x1"]) - 0.05, float(bx["y1"]) - 0.05, float(bx["z1"]) - 0.05)
+	var t0: float = 0.0
+	var t1: float = 1.0
+	var d: Vector3 = b - a
+	for ax in 3:
+		if absf(d[ax]) < 1e-6:
+			if a[ax] < lo[ax] or a[ax] > hi[ax]:
+				return false
+		else:
+			var u0: float = (lo[ax] - a[ax]) / d[ax]
+			var u1: float = (hi[ax] - a[ax]) / d[ax]
+			t0 = maxf(t0, minf(u0, u1))
+			t1 = minf(t1, maxf(u0, u1))
+			if t0 > t1:
+				return false
+	return true
+
+
+func _scan_robot() -> void:
+	var pl: Variant = _game.get("_player")
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if pl == null or not is_instance_valid(pl) or cam == null:
+		return
+	var pn: Node3D = pl as Node3D
+	_rv_n += 1
+	var chest: Vector3 = pn.global_position + Vector3(0.0, 0.9, 0.0)
+	var vr: Vector2 = get_viewport().get_visible_rect().size
+	var sp: Vector2 = cam.unproject_position(chest)
+	if cam.is_position_behind(chest) or sp.x < 0.0 or sp.y < 0.0 or sp.x > vr.x or sp.y > vr.y:
+		_rv_off += 1
+	_rv_min = Vector2(minf(_rv_min.x, sp.x), minf(_rv_min.y, sp.y))
+	_rv_max = Vector2(maxf(_rv_max.x, sp.x), maxf(_rv_max.y, sp.y))
+	if not pn.is_visible_in_tree():
+		_rv_hidden += 1
+	var cp: Vector3 = cam.global_position
+	var occl: bool = false
+	for it in _collect():
+		if str(it["cat"]) != "obs":
+			continue
+		# God-mode QA drives through hulls; a box the robot or camera stands inside is not an occluder
+		if chest.z >= float(it["z0"]) and chest.z <= float(it["z1"]) and chest.x >= float(it["x0"]) and chest.x <= float(it["x1"]):
+			continue
+		if cp.z >= float(it["z0"]) and cp.z <= float(it["z1"]) and cp.x >= float(it["x0"]) and cp.x <= float(it["x1"]):
+			continue
+		if _seg_hits_box(cp, chest, it):
+			occl = true
+			if _rv_logged < 12:
+				_rv_logged += 1
+				Log.p("[RobotVis] occluded by ", it["sub"], " lane=", it["lane"], " z=", "%.1f" % float(it["z"]), " player=", pn.global_position, " cam=", cp)
+			break
+	if occl:
+		_rv_occl += 1
+	if _rv_n % 4 == 1:
+		Log.p("[RobotVis] t=", "%.1f" % (float(_rv_n) * 0.25), " lv=", _level(), " floor=", _game.call("_player_floor") if _game.has_method("_player_floor") else -9, " screen=(%.0f,%.0f) occl=%s" % [sp.x, sp.y, str(occl)])
 
 
 func summary_line() -> String:

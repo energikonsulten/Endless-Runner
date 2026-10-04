@@ -1418,6 +1418,18 @@ func _boost_slot_ok(
 		else:
 			if p_lead > boost_trail - gap_before:
 				return false
+	# Not on top of another pad / ramp or a UG drop hole in this lane (the hole needs a clear run-up)
+	if _portals_root != null:
+		for p in _portals_root.get_children():
+			if not is_instance_valid(p) or not (p is Node3D) or p.get("lane") == null or int(p.lane) != lane:
+				continue
+			if p.get("_active") == false or p.get("portal_kind") == null:
+				continue
+			var ph2: float = float(p.boost_hit_half_z()) if p.has_method("boost_hit_half_z") else 1.8
+			var mg: float = 3.0 if int(p.get("portal_kind")) == 3 else 0.8
+			var pz2: float = (p as Node3D).global_position.z
+			if pz2 + ph2 + mg > boost_trail and pz2 - ph2 - mg < boost_lead:
+				return false
 	# The pad itself must not land on run-height pickups
 	if _ground_pickups_in(lane, boost_z - pad_half - 0.5, boost_z + pad_half + 0.5):
 		return false
@@ -2324,7 +2336,13 @@ func _nudge_clear_of_boosts(lane: int, spawn_z: float, half_z: float) -> float:
 			if p.get("lane") == null or int(p.lane) != lane:
 				continue
 			var kind: int = int(p.get("portal_kind")) if p.get("portal_kind") != null else 0
-			# Only care about jump boosts (RAMP_UP=0, SKY_RAMP=5)
+			# Jump boosts (RAMP_UP=0, SKY_RAMP=5) and the UG drop hole (3): gates keep off the hole
+			if kind == 3:
+				var hz3: float = (p as Node3D).global_position.z
+				if absf(hz3 - z) < half_z + 2.0 + 2.5:
+					ok = false
+					break
+				continue
 			if kind != 0 and kind != 5:
 				continue
 			var bz: float = (p as Node3D).global_position.z
@@ -2709,6 +2727,13 @@ func _spawn_underground_entrance(level: int, force_lane: int = -1, force_z: floa
 	_underground_spawned_level = level
 	var lane: int = force_lane if force_lane >= 0 and force_lane <= 2 else randi() % 3
 	var spawn_z: float = obstacle_spawn_z - 4.0 if is_zero_approx(force_z) else force_z
+	if force_lane < 0 or force_lane > 2:
+		# Prefer a lane whose street stretch at the hole is free of gates and pads
+		for off in 3:
+			var cand: int = (lane + off) % 3
+			if _hole_lane_clear(cand, spawn_z):
+				lane = cand
+				break
 	var lanes := _lanes()
 	# Reuse hole scene with UNDERGROUND_DROP kind (enum 3)
 	var portal: Node = _scene_hole.instantiate()
@@ -2722,6 +2747,31 @@ func _spawn_underground_entrance(level: int, force_lane: int = -1, force_z: floa
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		Log.p("[Game3D] underground entrance L", level, " lane=", lane)
 	return portal
+
+
+## True when no street obstacle (live or queued) or jump pad overlaps the hole's footprint + run-up.
+func _hole_lane_clear(lane: int, z: float) -> bool:
+	if _obstacles_root != null:
+		for child in _obstacles_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D) or child.is_in_group("sky_platforms"):
+				continue
+			if child.get("lane") == null or int(child.lane) != lane:
+				continue
+			if (int(child.get("floor_level")) if child.get("floor_level") != null else 0) != 0:
+				continue
+			if absf((child as Node3D).global_position.z - z) < _obstacle_instance_half_z(child) + 4.5:
+				return false
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if (jk == "full" or jk == "ramp") and int(job.get("lane", -1)) == lane and int(job.get("floor", 0)) == 0 \
+				and absf(float(job.get("z", 0.0)) - z) < float(job.get("half", 1.8)) + 4.5:
+			return false
+	if _portals_root != null:
+		for p in _portals_root.get_children():
+			if is_instance_valid(p) and p is Node3D and p.get("lane") != null and int(p.lane) == lane \
+					and absf((p as Node3D).global_position.z - z) < 6.0:
+				return false
+	return true
 
 
 func _on_ug_portal_approaching(kind: int) -> void:
