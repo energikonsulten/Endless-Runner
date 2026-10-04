@@ -1320,7 +1320,7 @@ func _spawn_intro_pack() -> void:
 		_ramps_spawned += 1
 		_spawn_obstacle_at_exact(2, 0, _scene_full, -66.0, 3.5)
 		_hyperloops_spawned += 1
-		_spawn_coin_ramp_to_truck(2, -58.0, -66.0)
+		_spawn_coin_ramp_to_truck(2, -57.0, -66.0)
 	if _qa_god:
 		_qa_probe_revive_pads()
 		# Long FULL in a side lane (not player start) so 90 s AFK shots show a shutdown tube.
@@ -1418,6 +1418,9 @@ func _boost_slot_ok(
 		else:
 			if p_lead > boost_trail - gap_before:
 				return false
+	# The pad itself must not land on run-height pickups
+	if _ground_pickups_in(lane, boost_z - pad_half - 0.5, boost_z + pad_half + 0.5):
+		return false
 	return true
 
 
@@ -1444,6 +1447,18 @@ func _spawn_ramp() -> void:
 	):
 		ramp_z = _find_boost_clear_z(lane, ramp_z - 10.0, pad_half, pack_ahead)
 		train_z = ramp_z - ramp_to_train
+	# Placed exactly (no gap search), so make sure it does not swallow queued / live pickups
+	var shifts: int = 0
+	while shifts < 3 and _pickups_hit_obstacle(lane, 0, train_z, train_half, 2):
+		ramp_z = _find_boost_clear_z(lane, ramp_z - 10.0, pad_half, pack_ahead)
+		train_z = ramp_z - ramp_to_train
+		shifts += 1
+	if _pickups_hit_obstacle(lane, 0, train_z, train_half, 2) or not _boost_slot_ok(
+		lane, ramp_z, pad_half, pack_ahead,
+		maxf(world_speed, 6.0) * boost_clear_after_seconds,
+		maxf(world_speed, 6.0) * boost_clear_before_seconds
+	):
+		return
 
 	_place_ramp(lane, ramp_z, 0)
 	_ramps_spawned += 1
@@ -1451,10 +1466,10 @@ func _spawn_ramp() -> void:
 	_spawn_obstacle_at_exact(lane, 0, _scene_full, train_z, train_mul)
 	_hyperloops_spawned += 1
 	_spawn_coin_ramp_to_truck(lane, ramp_z + 1.0, train_z)
-	var n: int = 2
-	_spawn_coin_line_elevated(lane, train_z, n, 1.25, 2.5, 2.5)
-	# Gold shop-coins on the deck — batteries stay on the jump path
-	_spawn_coin_line_elevated(lane, train_z + 0.7, 4, 1.4, 2.5, 2.5, 1, false, "coin")
+	# Gold shop-coins on the deck, behind the three roof batteries of the ramp trail
+	var gold_n: int = clampi(int((train_half - 4.2) / 1.4) + 1, 0, 3)
+	if gold_n > 0:
+		_spawn_coin_line_elevated(lane, train_z - 4.2, gold_n, 1.4, 2.5, 2.5, 1, false, "coin")
 	_spawn_obs_cd = maxf(_spawn_obs_cd, train_mul * 0.32 + boost_clear_after_seconds)
 
 
@@ -1495,6 +1510,7 @@ func _spawn_sky_ramp() -> void:
 			var oz: float = first_plat_z - float(idx) * (piece_len + gap)
 			var sc: PackedScene = _scene_low if randf() < 0.6 else _scene_high
 			_spawn_obstacle_at_exact(lane, 2, sc, oz)
+			_spawn_obstacle_reward(lane, 2, sc, oz)
 	if _sky_ramps_spawned <= 2:
 		_banner_msg("SKY PATH")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
@@ -1727,16 +1743,40 @@ func _lane_pickup_zs(lane: int) -> Array[float]:
 	return zs
 
 
-func _spawn_obstacle_at(lane: int, floor_lv: int, scene: PackedScene, spawn_z: float, length_mul: float = 1.0) -> void:
+## Returns the Z the gate was really placed at, or INF when it was dropped (pushed too far).
+func _spawn_obstacle_at(lane: int, floor_lv: int, scene: PackedScene, spawn_z: float, length_mul: float = 1.0) -> float:
 	if _obstacles_root == null or scene == null:
-		return
+		return INF
 	var half_z: float = _estimate_obstacle_half_z(scene, length_mul)
+	_gap_ot = 2 if scene == _scene_full else (1 if scene == _scene_high else 0)
 	var safe_z: float = _find_safe_lane_spawn_z(lane, floor_lv, spawn_z, half_z)
+	_gap_ot = -1
 	# Also stay clear of jump-boost pads on this lane. Street pads are not on the UG floor:
 	# before Fas 56 a pad in the same lane pushed UG gates to z -150..-280 (empty start).
 	if floor_lv != -1:
 		safe_z = _nudge_clear_of_boosts(lane, safe_z, half_z)
+		if safe_z < spawn_z - OBSTACLE_MAX_PUSH:
+			return INF
 	_spawn_obstacle_at_exact(lane, floor_lv, scene, safe_z, length_mul)
+	_spawn_obstacle_reward(lane, floor_lv, scene, safe_z)
+	return safe_z
+
+
+## Reward group on the path that clears a gate: jump arc over a LOW barrier, run-height pickups
+## under a HIGH one. About 70 % of gates. FULL hulls get their roof lines from their own spawners,
+## UG gold has its own scheduler. Everything goes through the normal no-overlap checks.
+func _spawn_obstacle_reward(lane: int, floor_lv: int, scene: PackedScene, z: float) -> void:
+	if floor_lv == -1 or _ug_pre_building or _in_level_break or scene == _scene_full:
+		return
+	if randf() >= OBSTACLE_REWARD_CHANCE:
+		return
+	var kind: String = "coin" if randf() < 0.5 else "battery"
+	if scene == _scene_low:
+		var span: float = maxf(world_speed, 8.0) * _jump_air_time(1.0)
+		_spawn_coin_line_jump_arc(lane, z + span * 0.5, 3, floor_lv, 1.0, 1, kind)
+	else:
+		for i in 3:
+			_spawn_one_coin(lane, z + 1.3 - 1.3 * float(i), floor_lv, 1, false, kind)
 
 
 func _physics_process(delta: float) -> void:
@@ -2336,7 +2376,9 @@ func _pending_ramp_blocks(lane: int, z: float, half_z: float, gap_after: float, 
 ## Half-depth along Z for spacing (matches Obstacle3D hit box roughly).
 func _estimate_obstacle_half_z(scene: PackedScene, length_mul: float = 1.0) -> float:
 	if scene == _scene_full:
-		return 1.55 * maxf(length_mul, 1.0) # base FULL hit ~3.1 deep
+		# Same value the queued job and the collision box use (was 1.55 * mul: pads / pods /
+		# pickups were placed up to 0.3 * mul m inside the hull).
+		return _queued_full_half(length_mul)
 	if scene == _scene_high:
 		return 0.55
 	if scene == _scene_low:
@@ -2354,6 +2396,14 @@ func _obstacle_instance_half_z(obs: Node) -> float:
 	if ot == 2: # FULL
 		return 1.55 * maxf(mul, 1.0)
 	return 0.55
+
+
+## Obstacle type being placed by _spawn_obstacle_at (0 LOW, 1 HIGH, 2 FULL), -1 otherwise.
+var _gap_ot: int = -1
+## A gate pushed further than this behind its wanted Z is dropped instead of floating alone.
+const OBSTACLE_MAX_PUSH: float = 45.0
+## Share of LOW / HIGH gates that get a reward group on the path that clears them.
+const OBSTACLE_REWARD_CHANCE: float = 0.7
 
 
 ## True if [center±half] on this lane/floor has ≥ gap_seconds clear of other obstacles.
@@ -2408,6 +2458,8 @@ func _lane_gap_ok(lane: int, floor_lv: int, center_z: float, half_z: float, min_
 		elif p_max < new_min:
 			if new_min - p_max < min_gap:
 				return false
+	if _gap_ot >= 0 and _pickups_hit_obstacle(lane, floor_lv, center_z, half_z, _gap_ot):
+		return false
 	return true
 
 
@@ -2461,7 +2513,11 @@ func _spawn_long_full_shutdown(force_mul: float = -1.0, force_lane: int = -1, fo
 		free_lane = (shut_lane + 1) % 3
 	var mul: float = force_mul if force_mul >= 2.5 else _pick_hyperloop_mul()
 	var z0: float = obstacle_spawn_z if is_zero_approx(force_z) else force_z
-	_spawn_obstacle_at(shut_lane, 0, _scene_full, z0, mul)
+	var tz: float = _spawn_obstacle_at(shut_lane, 0, _scene_full, z0, mul)
+	if is_inf(tz):
+		_spawn_obs_cd = maxf(_spawn_obs_cd, 0.8)
+		return
+	z0 = tz # roof lines and the open-lane line follow the hull, not the wanted Z
 	_hyperloops_spawned += 1
 	# Roof coins along the loop
 	var half_body: float = 1.75 * mul
@@ -2536,13 +2592,10 @@ func _spawn_obstacle() -> void:
 			# Hyperloop + roof coins (always long enough to read as a loop)
 			var train_lane: int = randi() % 3
 			var mul: float = _pick_hyperloop_mul()
-			_spawn_obstacle_at(train_lane, 0, _scene_full, obstacle_spawn_z, mul)
-			_hyperloops_spawned += 1
-			var roof_n: int = 3
-			_spawn_coin_line_elevated(
-				train_lane, obstacle_spawn_z, roof_n, 1.3,
-				2.5, 2.5
-			)
+			var tz3: float = _spawn_obstacle_at(train_lane, 0, _scene_full, obstacle_spawn_z, mul)
+			if not is_inf(tz3):
+				_hyperloops_spawned += 1
+				_spawn_coin_line_elevated(train_lane, tz3, 3, 1.3, 2.5, 2.5)
 			# Approach coins on an open lane — street-height on the FULL hull is unreachable
 			var approach: int = _pick_reachable_pickup_lane(
 				obstacle_spawn_z - 6.0, _pickup_y_for_floor(0), 0, train_lane
@@ -2562,9 +2615,10 @@ func _spawn_obstacle() -> void:
 			var lane: int = randi() % 3
 			if scene == _scene_full:
 				var m: float = _pick_hyperloop_mul()
-				_spawn_obstacle_at(lane, 0, scene, obstacle_spawn_z, m)
-				_hyperloops_spawned += 1
-				_spawn_coin_line_elevated(lane, obstacle_spawn_z, 2, 1.3, 2.5, 2.5)
+				var tzm: float = _spawn_obstacle_at(lane, 0, scene, obstacle_spawn_z, m)
+				if not is_inf(tzm):
+					_hyperloops_spawned += 1
+					_spawn_coin_line_elevated(lane, tzm, 2, 1.3, 2.5, 2.5)
 			else:
 				_spawn_obstacle_at(lane, 0, scene, obstacle_spawn_z)
 			if randf() < 0.3 * _density_scale:
@@ -2610,26 +2664,40 @@ func _spawn_obstacle_sequence() -> void:
 		# Other lanes blocked — player must take path_lane (trains)
 		for i in range(count):
 			var z: float = z0 - float(i) * spacing
-			_spawn_obstacle_at(path_lane, 0, _scene_full, z)
+			# Blockers follow the pod's real Z (the gap rules push pods apart; a fixed Z left
+			# blockers hundreds of metres away from their pod).
+			var pz: float = _spawn_obstacle_at(path_lane, 0, _scene_full, z)
+			if is_inf(pz):
+				continue
 			for L in range(3):
 				if L == path_lane:
 					continue
 				var block: PackedScene = _scene_full if randf() < 0.55 else _scene_low
-				_spawn_obstacle_at(L, 0, block, z - 0.4)
+				_spawn_obstacle_at(L, 0, block, pz - 0.4)
 		# Breathing room after required path (casual more open)
 		var breath: float = 2.4 if _is_hardcore else 3.6
 		_spawn_obs_cd = maxf(_spawn_obs_cd, float(count) * 0.55 + breath)
 		_spawn_coin_line(path_lane, z0 - float(count) * spacing - 2.0, 2, 1.4, 0)
 	else:
 		# Optional elevated only — never stack with required on same stretch
+		var near_pod_z: float = -1.0e9
 		for i in range(count):
 			var z: float = z0 - float(i) * spacing
-			_spawn_obstacle_at(path_lane, 0, _scene_full, z)
+			var pz2: float = _spawn_obstacle_at(path_lane, 0, _scene_full, z)
+			if is_inf(pz2):
+				continue
+			near_pod_z = maxf(near_pod_z, pz2)
 			if randf() < (0.35 if not _is_hardcore else 0.5):
 				var L2: int = (path_lane + 1 + randi() % 2) % 3
-				_spawn_obstacle_at(L2, 0, _scene_low if randf() < 0.65 else _scene_high, z - 1.2)
-		if _scene_ramp and _portals_root and randf() < 0.7:
-			_place_ramp(path_lane, z0 + 2.0, 0)
+				_spawn_obstacle_at(L2, 0, _scene_low if randf() < 0.65 else _scene_high, pz2 - 1.2)
+		if near_pod_z > -1.0e8 and _scene_ramp and _portals_root and randf() < 0.7:
+			# Pad in front of the nearest pod: pod front + the clear gap + the pad itself
+			var spd_b: float = maxf(world_speed, 6.0)
+			var rz: float = near_pod_z + _estimate_obstacle_half_z(_scene_full) + spd_b * boost_clear_before_seconds \
+				+ _boost_pad_half_z() + 0.3
+			if _boost_slot_ok(path_lane, rz, _boost_pad_half_z(), _boost_pad_half_z(),
+					spd_b * boost_clear_after_seconds, spd_b * boost_clear_before_seconds):
+				_place_ramp(path_lane, rz, 0)
 		_spawn_obs_cd = maxf(_spawn_obs_cd, float(count) * 0.55 + (1.2 if _is_hardcore else 2.0))
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		Log.p("[Game3D] sequence count=", count, " required=", required, " lane=", path_lane)
@@ -3574,22 +3642,29 @@ func _spawn_coin_ramp_to_truck(lane: int, ramp_z: float, train_z: float) -> void
 	var peak: float = _jump_peak_height(1.35)
 	var hover: float = 0.55
 	var deck_y: float = 2.5
-	var start_z: float = ramp_z + 1.2
+	var start_z: float = ramp_z + 1.6 # outside the pad footprint
 	var end_z: float = train_z + 0.6
 	var count: int = 4
 	var step: float = (end_z - start_z) / float(maxi(count - 1, 1))
 	if absf(step) < 0.95:
 		step = -0.95 if step <= 0.0 else 0.95
+	# Hull geometry (the caller passes ramp_z + 1 and the hull CENTER): the arc may only dip
+	# below the deck while it is still in front of the hull, and it clears the pad box.
+	var pad_z: float = ramp_z - 1.0
+	var hull_half: float = maxf(ramp_z - 1.0 - train_z - _boost_pad_half_z() - 1.0, 2.0)
+	var hull_front: float = train_z + hull_half
 	for i in range(count):
 		var u: float = 0.0 if count <= 1 else float(i) / float(count - 1)
-		var y: float = hover + 4.0 * peak * u * (1.0 - u)
-		if u > 0.08:
+		var cz: float = start_z + float(i) * step
+		var y: float = minf(hover + 4.0 * peak * u * (1.0 - u), hover + peak)
+		if cz < hull_front + 0.45:
 			y = maxf(y, deck_y)
-		y = minf(y, hover + peak)
-		_spawn_one_coin_at_y(lane, start_z + float(i) * step, y, 1, 0, true)
+		elif absf(cz - pad_z) <= _boost_pad_half_z() + 0.6:
+			y = maxf(y, 1.5)
+		_spawn_one_coin_at_y(lane, cz, y, 1, 0, true)
 	# Roof coins sit above the hyperloop deck
 	_spawn_coin_line_elevated(
-		lane, train_z + 0.5, 3, 1.1,
+		lane, train_z - 0.7, 3, 1.1,
 		2.5, 2.5
 	)
 
@@ -3599,7 +3674,7 @@ func _spawn_coins_sky_ramp(lane: int, ramp_z: float, first_plat_z: float) -> voi
 	var climb_n: int = 6
 	var climb_span: float = maxf(world_speed, 8.0) * _jump_air_time(1.52)
 	_spawn_coin_line_elevated(
-		lane, ramp_z - 0.4, climb_n, climb_span / float(maxi(climb_n - 1, 1)),
+		lane, ramp_z - 3.2, climb_n, climb_span / float(maxi(climb_n - 1, 1)),
 		0.55, 4.7, 1, true
 	)
 	var bridge_n: int = 6 + randi() % 2
@@ -3621,6 +3696,8 @@ func _spawn_one_coin(lane: int, spawn_z: float, floor_lv: int, value: int = 1, h
 	if _pickup_blocked_by_obstacle(lane, spawn_z, _pickup_y_for_floor(floor_lv), floor_lv):
 		return
 	if _pickup_rival_occupies_slot(lane, spawn_z, kind):
+		return
+	if _pickup_crowded(lane, spawn_z, _pickup_y_for_floor(floor_lv)):
 		return
 	if kind != "coin":
 		var job := {
@@ -3668,6 +3745,8 @@ func _spawn_one_coin_at_y(lane: int, spawn_z: float, world_y: float, value: int 
 	if chain_step <= 0 and not allow_mid and _pickup_blocked_by_obstacle(lane, spawn_z, world_y, _pickup_floor_from_y(world_y)):
 		return
 	if _pickup_rival_occupies_slot(lane, spawn_z, kind):
+		return
+	if _pickup_crowded(lane, spawn_z, world_y):
 		return
 	if kind != "coin":
 		var job_y := {
@@ -3776,11 +3855,13 @@ func _pickup_floor_from_y(world_y: float) -> int:
 ## 3) Sky-height pickup with no glass/pad on that lane at Z — floating off the path.
 ## LOW never blocks (jump-over still collects). Roof coins on FULL stay.
 func _pickup_blocked_by_obstacle(lane: int, spawn_z: float, world_y: float, floor_lv: int) -> bool:
+	var floor_y: float = _ug_floor_y() if floor_lv == -1 or world_y < -2.0 else 0.0
 	if world_y >= 3.35:
-		return not _sky_pad_covers(lane, spawn_z, world_y)
+		if not _sky_pad_covers(lane, spawn_z, world_y):
+			return true
+		floor_y = 4.2 # glass: gates standing on it block like street ones
 	if _obstacles_root == null:
 		return false
-	var floor_y: float = _ug_floor_y() if floor_lv == -1 or world_y < -2.0 else 0.0
 	var rel: float = world_y - floor_y
 	for child in _obstacles_root.get_children():
 		if not is_instance_valid(child) or not (child is Node3D):
@@ -3803,6 +3884,9 @@ func _pickup_blocked_by_obstacle(lane: int, spawn_z: float, world_y: float, floo
 		# HIGH = 1: jump-height coins on a roll-under gate are unreachable
 		if ot == 1 and rel > 0.88:
 			return true
+		# LOW = 0: no pickup inside the barrier itself (jump arcs sit before / above / after it)
+		if ot == 0 and rel < 1.1:
+			return true
 	for job in _pending_spawns:
 		if str(job.get("kind", "")) != "full":
 			continue
@@ -3816,6 +3900,112 @@ func _pickup_blocked_by_obstacle(lane: int, spawn_z: float, world_y: float, floo
 			continue
 		# Pending heavies are FULL only (ot == 2).
 		if rel < 2.15:
+			return true
+	# Jump pads / ramps / holes: no run-height pickup inside their footprint
+	if floor_lv == 0 and world_y < 1.4 and world_y > -1.0 and _portals_root != null:
+		for p in _portals_root.get_children():
+			if not is_instance_valid(p) or not (p is Node3D) or p.get("lane") == null or int(p.lane) != lane:
+				continue
+			if p.get("_active") == false:
+				continue
+			var phalf: float = float(p.boost_hit_half_z()) if p.has_method("boost_hit_half_z") else 1.7
+			if absf((p as Node3D).global_position.z - spawn_z) <= phalf + 0.45:
+				return true
+		for pj in _pending_spawns:
+			if str(pj.get("kind", "")) == "ramp" and int(pj.get("lane", -1)) == lane \
+					and absf(float(pj.get("z", 0.0)) - spawn_z) <= _boost_pad_half_z() + 0.45:
+				return true
+	return false
+
+
+## Same-kind duplicate guard: a pickup / power-up already sits at this lane, Z and height
+## (live or still queued). Stops three spawners stacking pickups on the same truck roof.
+func _pickup_crowded(lane: int, z: float, y: float, dz: float = 0.9, dy: float = 0.7) -> bool:
+	for root in [_coins_root, _powerups_root]:
+		if root == null:
+			continue
+		for child in root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D) or child.get("lane") == null:
+				continue
+			if int(child.lane) != lane or child.get("_active") == false:
+				continue
+			if child.has_method("is_active") and not bool(child.is_active()):
+				continue
+			var p: Vector3 = (child as Node3D).global_position
+			if absf(p.z - z) < dz and absf(p.y - y) < dy:
+				return true
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if jk != "battery" and jk != "battery_y" and jk != "coin" and jk != "coin_y":
+			continue
+		if int(job.get("lane", -1)) != lane:
+			continue
+		var jy: float = float(job["y"]) if job.has("y") else _pickup_y_for_floor(int(job.get("floor", 0)))
+		if absf(float(job.get("z", 0.0)) - z) < dz and absf(jy - y) < dy:
+			return true
+	return false
+
+
+## Pickups / power-ups (live or queued) that a new obstacle at center_z would swallow.
+## ot: 0 LOW, 1 HIGH, 2 FULL. Roof pickups above a FULL are fine.
+func _pickups_hit_obstacle(lane: int, floor_lv: int, center_z: float, half_z: float, ot: int) -> bool:
+	var fy: float = _pickup_y_for_floor(floor_lv) - 0.55
+	var lo: float = fy
+	var hi: float = fy + 0.72
+	if ot == 1:
+		lo = fy + 0.88
+		hi = fy + 2.0
+	elif ot == 2:
+		hi = fy + 1.8
+	for root in [_coins_root, _powerups_root]:
+		if root == null:
+			continue
+		for child in root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D) or child.get("lane") == null:
+				continue
+			if int(child.lane) != lane or child.get("_active") == false:
+				continue
+			if child.has_method("is_active") and not bool(child.is_active()):
+				continue
+			var p: Vector3 = (child as Node3D).global_position
+			if absf(p.z - center_z) <= half_z + 0.45 and p.y + 0.4 > lo and p.y - 0.4 < hi:
+				return true
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if jk != "battery" and jk != "battery_y" and jk != "coin" and jk != "coin_y":
+			continue
+		if int(job.get("lane", -1)) != lane:
+			continue
+		var jy: float = float(job["y"]) if job.has("y") else _pickup_y_for_floor(int(job.get("floor", 0)))
+		if absf(float(job.get("z", 0.0)) - center_z) <= half_z + 0.45 and jy + 0.4 > lo and jy - 0.4 < hi:
+			return true
+	return false
+
+
+## Run-height pickups (live or queued) inside [z_lo, z_hi] on this lane: a jump pad may not land on them.
+func _ground_pickups_in(lane: int, z_lo: float, z_hi: float) -> bool:
+	for root in [_coins_root, _powerups_root]:
+		if root == null:
+			continue
+		for child in root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D) or child.get("lane") == null:
+				continue
+			if int(child.lane) != lane or child.get("_active") == false:
+				continue
+			if child.has_method("is_active") and not bool(child.is_active()):
+				continue
+			var p: Vector3 = (child as Node3D).global_position
+			if p.z >= z_lo and p.z <= z_hi and p.y < 1.4 and p.y > -1.0:
+				return true
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if jk != "battery" and jk != "battery_y" and jk != "coin" and jk != "coin_y":
+			continue
+		if int(job.get("lane", -1)) != lane:
+			continue
+		var jy: float = float(job["y"]) if job.has("y") else _pickup_y_for_floor(int(job.get("floor", 0)))
+		var jz: float = float(job.get("z", 0.0))
+		if jz >= z_lo and jz <= z_hi and jy < 1.4 and jy > -1.0:
 			return true
 	return false
 
@@ -3930,7 +4120,7 @@ func _spawn_powerup() -> void:
 	var fl: int = _pick_spawn_floor()
 	var y_pu: float = _pickup_y_for_floor(fl)
 	var lane: int = _pick_reachable_pickup_lane(powerup_spawn_z, y_pu, fl)
-	if lane < 0:
+	if lane < 0 or _pickup_crowded(lane, powerup_spawn_z, y_pu, 1.6, 1.0):
 		return
 	var pu: Node = scene.instantiate()
 	_powerups_root.add_child(pu)
@@ -3959,7 +4149,7 @@ func _try_spawn_speedboost() -> bool:
 	if _player and "lane" in _player:
 		preferred = clampi(int(_player.lane), 0, 2)
 	var lane: int = _pick_reachable_pickup_lane(powerup_spawn_z, y_pu, fl, preferred)
-	if lane < 0:
+	if lane < 0 or _pickup_crowded(lane, powerup_spawn_z, y_pu, 1.6, 1.0):
 		return false
 	var job := {
 		"kind": "boost",

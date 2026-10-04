@@ -136,6 +136,10 @@ func _collect() -> Array:
 			var z2: float = (c as Node3D).global_position.z
 			if z2 < -110.0 or z2 > 20.0:
 				continue
+			# Pickups the magnet is pulling move through hulls and pads on purpose: not a layout fault.
+			var mt = c.get("magnet_target")
+			if mt != null and is_instance_valid(mt) and (mt as Node3D).global_position.distance_to((c as Node3D).global_position) < 16.0:
+				continue
 			var gold: bool = c.has_method("is_gold_coin") and bool(c.is_gold_coin())
 			var gy2: float = (c as Node3D).global_position.y
 			items.append(_box("pick", "gold" if gold else "battery", c, 0.35, gy2 - 0.35, gy2 + 0.35, 0.35))
