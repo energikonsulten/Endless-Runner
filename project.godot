@@ -19,7 +19,7 @@ config/description="Hybrid-casual endless runner for Google Play"
 config/version="0.1.0"
 run/main_scene="res://scenes/menus/LoadingScreen.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 
