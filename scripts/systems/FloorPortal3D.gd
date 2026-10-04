@@ -44,6 +44,8 @@ var _rim_mat: StandardMaterial3D
 static var _mat_cache: Dictionary = {}
 ## Skip a second material walk when a pooled pad is reused as the same kind.
 var _painted_kind: int = -1
+## True while painting a lime boost pad (RAMP_UP / SKY_RAMP): its parts use the near-lens fade.
+var _fade_near: bool = false
 
 @onready var _mesh: MeshInstance3D = get_node_or_null("MeshInstance3D") as MeshInstance3D
 @onready var _arrow: MeshInstance3D = get_node_or_null("Arrow") as MeshInstance3D
@@ -198,6 +200,7 @@ func _apply_visuals() -> void:
 			if _arrow:
 				_arrow.rotation_degrees = Vector3(0, 0, 0)
 				_arrow.position = Vector3(0, 1.15, 0)
+	_fade_near = is_boost_up
 	var ug: bool = _is_ug_portal()
 	# Paint pad + rails/slope so leftover cyan scene mats cannot leak
 	for child in get_children():
@@ -249,6 +252,10 @@ func _set_mat(mi: MeshInstance3D, col: Color, emission: float, transparent: bool
 	var paint := col
 	if not use_alpha:
 		paint.a = 1.0
+	if _fade_near and not use_alpha:
+		# Lime boost pad: shared near-lens fade material (visual only, alpha 1 when far).
+		mi.material_override = SkyPlatform3D.neon_fade_material(paint, Color(paint.r, paint.g, paint.b), emission, 0.35, 0.25)
+		return
 	var key := "%s|%.3f|%d" % [paint, emission, 1 if use_alpha else 0]
 	var existing: Variant = _mat_cache.get(key)
 	var mat: StandardMaterial3D

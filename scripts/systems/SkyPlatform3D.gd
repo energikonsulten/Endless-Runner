@@ -7,11 +7,12 @@ signal despawned
 
 const LAYER_SKY := 16 # physics layer 5 (bit 4 → value 16)
 
-## Lime slabs only. Fragments at the chase lens go clear so a side-lane step
-## cannot fill the portrait frame. A pad the runner is standing on sits ~3.4 m
-## under the lens and stays opaque. 1.5 m was not enough: the low step is ~2.2 m
-## from that lens, and those fragments were the green wash.
-const LIME_NEAR_FADE := """shader_type spatial;
+## Neon bridge parts (lime pads here, ramp pads in FloorPortal3D) fade as they come
+## close to the lens: alpha 1.0 at 4 m and beyond, down to 0.15 at 1 m and closer. Visual
+## only, never a camera move. One shader and one cached material per colour (see
+## neon_fade_material), so nothing is created per frame or per pad. The pad the runner
+## stands on is ~3.4 m under the lens and stays almost fully visible.
+const NEON_NEAR_FADE := """shader_type spatial;
 render_mode blend_mix, cull_back, depth_prepass_alpha;
 
 uniform vec4 albedo_color : source_color = vec4(0.42, 1.0, 0.12, 0.55);
@@ -19,24 +20,22 @@ uniform vec4 emission_color : source_color = vec4(0.5, 1.0, 0.14, 1.0);
 uniform float emission_energy = 2.2;
 uniform float metallic : hint_range(0.0, 1.0) = 0.55;
 uniform float roughness : hint_range(0.0, 1.0) = 0.28;
-uniform float fade_near = 3.05;
-uniform float fade_far = 3.55;
+uniform float fade_near = 1.0;
+uniform float fade_far = 4.0;
+uniform float min_fade = 0.15;
 
 void fragment() {
 	float dist = length(VERTEX);
-	float fade = smoothstep(fade_near, fade_far, dist);
-	if (fade < 0.02) {
-		discard;
-	}
+	float fade = mix(min_fade, 1.0, smoothstep(fade_near, fade_far, dist));
 	ALBEDO = albedo_color.rgb;
 	ALPHA = albedo_color.a * fade;
-	EMISSION = emission_color.rgb * emission_energy * fade;
+	// Glow dims faster than alpha so a close pad cannot read as a green wash.
+	EMISSION = emission_color.rgb * emission_energy * fade * fade;
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
 }
 """
-
-static var _lime_fade_shader: Shader
+static var _neon_fade_shader: Shader
 static var _unit_box: BoxMesh
 static var _mat_cache: Dictionary = {}
 static var _glass_mat: StandardMaterial3D
@@ -175,7 +174,7 @@ func _build_visual() -> void:
 	mesh.position = Vector3(0.0, -0.04, 0.0)
 	var lime: bool = chain_step > 0
 	if lime:
-		mesh.material_override = _lime_fade_material(Color(0.42, 1.0, 0.12, 0.55), Color(0.5, 1.0, 0.14), 2.2)
+		mesh.material_override = neon_fade_material(Color(0.42, 1.0, 0.12, 0.55), Color(0.5, 1.0, 0.14), 2.2)
 	else:
 		mesh.material_override = _shared_glass()
 	add_child(mesh)
@@ -183,7 +182,7 @@ func _build_visual() -> void:
 
 	# Thin edge — lime on jump-chain, cyan on sky glass
 	var edge_mat: Material = (
-		_lime_fade_material(Color(0.7, 1.0, 0.2, 1.0), Color(0.55, 1.0, 0.12), 2.8)
+		neon_fade_material(Color(0.7, 1.0, 0.2, 1.0), Color(0.55, 1.0, 0.12), 2.8)
 		if lime else _shared_glass_edge()
 	)
 	for side in [-1.0, 1.0]:
@@ -198,7 +197,7 @@ func _build_visual() -> void:
 		else:
 			_edge_r = edge
 	if lime:
-		var chev_mat: Material = _lime_fade_material(Color(0.75, 1.0, 0.2, 1.0), Color(0.6, 1.0, 0.15), 3.2)
+		var chev_mat: Material = neon_fade_material(Color(0.75, 1.0, 0.2, 1.0), Color(0.6, 1.0, 0.15), 3.2)
 		for i in 2:
 			var ch := MeshInstance3D.new()
 			ch.mesh = _shared_unit_box()
@@ -210,22 +209,24 @@ func _build_visual() -> void:
 	_visual_built = true
 
 
-func _lime_fade_material(albedo: Color, emission: Color, energy: float) -> ShaderMaterial:
-	if _lime_fade_shader == null:
-		_lime_fade_shader = Shader.new()
-		_lime_fade_shader.code = LIME_NEAR_FADE
-	var key := "%s|%s|%.2f" % [albedo, emission, energy]
+## Shared fade material, cached by colour. Safe to call from other scripts.
+static func neon_fade_material(albedo: Color, emission: Color, energy: float, metallic: float = 0.55, roughness: float = 0.28) -> ShaderMaterial:
+	if _neon_fade_shader == null:
+		_neon_fade_shader = Shader.new()
+		_neon_fade_shader.code = NEON_NEAR_FADE
+	var key := "%s|%s|%.2f|%.2f|%.2f" % [albedo, emission, energy, metallic, roughness]
 	var existing: Variant = _mat_cache.get(key)
 	if existing is ShaderMaterial:
 		return existing as ShaderMaterial
 	var mat := ShaderMaterial.new()
-	mat.shader = _lime_fade_shader
+	mat.shader = _neon_fade_shader
 	mat.set_shader_parameter("albedo_color", albedo)
 	mat.set_shader_parameter("emission_color", emission)
 	mat.set_shader_parameter("emission_energy", energy)
+	mat.set_shader_parameter("metallic", metallic)
+	mat.set_shader_parameter("roughness", roughness)
 	_mat_cache[key] = mat
 	return mat
-
 
 func _try_despawn() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D

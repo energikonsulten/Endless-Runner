@@ -185,9 +185,26 @@ func capture(tag: String = "shot") -> String:
 		Log.w("[ScreenshotCapture] save failed %s err=%s" % [path, str(err)])
 		return ""
 	Log.p("[ScreenshotCapture] saved ", path)
+	_log_camera_offset(fname)
 	capture_saved.emit(path)
 	return path
 
+
+## QA aid: the chase camera must sit at the player's lane bias and nothing else
+## (no bridge/pad nudge). resid = camera x - player x - lane bias (only shake moves it).
+func _log_camera_offset(shot: String) -> void:
+	var tree := get_tree()
+	var player := tree.get_first_node_in_group("player") as Node3D
+	var cam := get_viewport().get_camera_3d()
+	if player == null or cam == null:
+		return
+	var dx: float = cam.global_position.x - player.global_position.x
+	var bias: float = float(player.get("_cam_x"))
+	var shake: float = float(player.get("camera_shake"))
+	var chest := player.global_position + Vector3(0.0, 1.0, 0.0)
+	var scr: Vector2 = cam.unproject_position(chest)
+	var in_frame: bool = not cam.is_position_behind(chest) and get_viewport().get_visible_rect().has_point(scr)
+	Log.p("[CamCheck] ", shot, " dx=%.3f bias=%.3f resid=%.3f shake=%.2f robot_in_frame=%s rx=%.0f ry=%.0f" % [dx, bias, dx - bias, shake, str(in_frame), scr.x, scr.y])
 
 # ===========================================================================
 # Internals
