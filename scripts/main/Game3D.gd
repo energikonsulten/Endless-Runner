@@ -1956,6 +1956,7 @@ func _place_ramp(lane: int, spawn_z: float, portal_kind: int, groups: Array = []
 		"z": spawn_z,
 		"portal_kind": portal_kind,
 		"groups": groups.duplicate(),
+		"src": _spawn_src,
 		"speed": world_speed,
 		"paused": _world_paused,
 	}
@@ -1973,6 +1974,7 @@ func _realize_ramp(job: Dictionary) -> void:
 		portal.lane_positions = lanes
 	if portal.has_method("setup"):
 		portal.setup(int(job.get("lane", 1)), float(job.get("z", 0.0)), float(job.get("speed", world_speed)), int(job.get("portal_kind", 0)))
+	portal.set_meta("src", str(job.get("src", "")))
 	var groups: Variant = job.get("groups", [])
 	if groups is Array:
 		for g in groups:
