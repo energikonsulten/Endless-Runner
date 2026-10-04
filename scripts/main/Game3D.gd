@@ -3,7 +3,7 @@ extends Node3D
 
 const MENU_SCENE := "res://scenes/menus/MainMenu.tscn"
 const _SafeArea := preload("res://scripts/ui/SafeAreaHelper.gd")
-const DOUBLE_BUFF_ICON: Texture2D = preload("res://assets/ui/icon_double.png")
+const _HudKit := preload("res://scripts/ui/HudKit.gd")
 
 # --- Balance (3D meters/sec; LevelManager drives discrete steps) ---
 @export var base_world_speed: float = 12.0
@@ -101,8 +101,10 @@ const DOUBLE_BUFF_ICON: Texture2D = preload("res://assets/ui/icon_double.png")
 @onready var _bank_label: Label = $UI/BankLabel
 @onready var _level_label: Label = $UI/LevelLabel
 @onready var _powerup_label: Label = $UI/PowerUpLabel
-var _double_buff_icon: TextureRect = null
-var _double_buff_label: Label = null
+## Fas 58: compact top HUD + power-up slots + pooled pickup feedback (scripts/ui/HudKit.gd)
+var _hud_kit: Control = null
+var _qa_hud_demo: bool = false
+var _qa_hud_audit: bool = false
 
 var world_speed: float = 12.0
 var _spawn_obs_cd: float = 0.0
@@ -137,7 +139,6 @@ var _run_elapsed: float = 0.0
 var _battery_spawn_logged_30: bool = false
 var _battery_empty_triggered: bool = false
 var _battery_low_armed: bool = true
-var _battery_fill_sb: StyleBoxFlat = null
 var _run_used_any_extra_life: bool = false
 var _run_used_meta_extra_life: bool = false
 var _ad_continue_used: bool = false
@@ -257,10 +258,8 @@ const NEON_STEP_BATTERY_COUNT := 6
 var _hud_score_txt: String = ""
 var _hud_coins_txt: String = ""
 var _hud_level_txt: String = ""
-var _hud_power_txt: String = ""
 var _hud_status_txt: String = ""
 var _hud_battery_txt: String = ""
-var _hud_battery_band: int = -1
 var _hud_score_scale: float = -1.0
 var _run_loading_ui: CanvasLayer = null
 
@@ -311,7 +310,8 @@ func _ready() -> void:
 	_wire_shops()
 	_style_premium_hud()
 	_ensure_battery_hud()
-	_ensure_double_buff_hud()
+	_qa_hud_demo = OS.is_debug_build() and _cli_flag("--qa-hud-demo")
+	_qa_hud_audit = OS.is_debug_build() and _cli_flag("--qa-hud-audit")
 	_apply_safe_area_hud()
 	# Build world frozen under a loading overlay so first frames can render
 	_show_run_loading("LOADING RUN…")
@@ -365,6 +365,8 @@ func _process(delta: float) -> void:
 	_qa_update_floor_script(delta)
 	_qa_update_ug_jump(delta)
 	_qa_magnet_test_tick(delta)
+	_qa_hud_demo_tick(delta)
+	_qa_hud_audit_tick(delta)
 
 	if _is_ramping:
 		_update_ramp(delta)
@@ -536,6 +538,8 @@ func _start_run(from_boot: bool = false) -> void:
 	_coin_combo = 0
 	_combo_timer = 0.0
 	_hide_sync_hud()
+	if _hud_kit != null:
+		_hud_kit.reset()
 	_run_used_any_extra_life = false
 	_run_used_meta_extra_life = false
 	_ad_continue_used = false
@@ -4271,6 +4275,8 @@ func _collect_gold_coin(amount: int, fl: int) -> void:
 	_run_coins += gained
 	_save_add_coins(gained)
 	_ach_report_coins(gained)
+	if _hud_kit != null:
+		_hud_kit.coin(gained)
 	_score = _score_now()
 	_analytics_event("coin_collected", {"amount": gained, "run_total": _run_coins, "kind": "coin"})
 
@@ -4293,6 +4299,8 @@ func _collect_battery_pickup(amount: int, fl: int) -> void:
 	if _powerups and _powerups.has_method("get_battery_recharge_multiplier"):
 		recharge *= float(_powerups.get_battery_recharge_multiplier())
 	_recharge_battery_bank(recharge)
+	if _hud_kit != null:
+		_hud_kit.battery(recharge)
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		var shown: float = (battery_recharge + _battery_charge_bonus) * double_mul
 		Log.p("[Game3D] battery pickup recharge=+%.1f%% double=%s applied=+%.1f" % [
@@ -4333,6 +4341,8 @@ func _on_powerup_collected(type: int, duration: float, _body: Node3D) -> void:
 	if _powerups and _powerups.has_method("activate"):
 		_powerups.activate(type, duration)
 	_ach_report_powerup(type)
+	if _hud_kit != null:
+		_hud_kit.power(type)
 	# type_name is static on PowerUp — never call has_method on the class (parse error kills whole Game3D)
 	var tname: String = PowerUp.type_name(type as PowerUp.Type)
 	_analytics_event("powerup_used", {"type": type, "type_name": tname})
@@ -4864,7 +4874,6 @@ func _ensure_battery_hud() -> void:
 		bar.show_percentage = false
 		ui.add_child(bar)
 		_battery_bar = bar
-	_style_battery_bar()
 	if _sync_label and _sync_label.offset_top < 68.0:
 		var drop: float = 68.0 - _sync_label.offset_top
 		_sync_label.offset_top += drop
@@ -4875,55 +4884,15 @@ func _ensure_battery_hud() -> void:
 		" recharge=+", battery_recharge, " charge_boost step=+", battery_charge_boost_per_level)
 
 
-func _style_battery_bar() -> void:
-	if _battery_bar == null:
-		return
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.05, 0.09, 0.14, 0.88)
-	bg.set_border_width_all(1)
-	bg.border_color = Color(0.2, 0.45, 0.5, 0.7)
-	bg.set_corner_radius_all(3)
-	bg.content_margin_left = 1.0
-	bg.content_margin_right = 1.0
-	bg.content_margin_top = 1.0
-	bg.content_margin_bottom = 1.0
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.28, 0.95, 0.72, 0.95)
-	fill.set_corner_radius_all(2)
-	_battery_fill_sb = fill
-	_battery_bar.add_theme_stylebox_override("background", bg)
-	_battery_bar.add_theme_stylebox_override("fill", fill)
-	_battery_bar.add_theme_color_override("font_color", Color(0, 0, 0, 0))
-
-
 func _update_battery_hud() -> void:
 	var pct: int = int(round(_battery))
 	if _battery_label:
-		var battery_txt := "BATTERY  %d%%" % pct
+		var battery_txt := "%d%%" % pct
 		if battery_txt != _hud_battery_txt:
 			_hud_battery_txt = battery_txt
 			_battery_label.text = battery_txt
-		var band := 0
-		var col := Color(0.35, 1.0, 0.78)
-		if _battery <= 20.0:
-			band = 2
-			col = Color(1.0, 0.38, 0.32)
-		elif _battery <= 40.0:
-			band = 1
-			col = Color(1.0, 0.78, 0.28)
-		if band != _hud_battery_band:
-			_hud_battery_band = band
-			_battery_label.add_theme_color_override("font_color", col)
-	if _battery_bar:
-		_battery_bar.max_value = battery_max
-		_battery_bar.value = _battery
-		if _battery_fill_sb:
-			if _battery <= 20.0:
-				_battery_fill_sb.bg_color = Color(0.95, 0.28, 0.22, 0.95)
-			elif _battery <= 40.0:
-				_battery_fill_sb.bg_color = Color(0.98, 0.78, 0.22, 0.95)
-			else:
-				_battery_fill_sb.bg_color = Color(0.28, 0.95, 0.72, 0.95)
+	if _hud_kit != null:
+		_hud_kit.set_battery(_battery, battery_max)
 	_maybe_battery_low_warn()
 
 
@@ -5277,12 +5246,29 @@ func _equipped_skin_id() -> String:
 # ===========================================================================
 
 func _apply_safe_area_hud() -> void:
-	# Keep SCORE / battery / status (and the rest of the existing HUD offsets) inside display insets.
-	_SafeArea.pad_controls([
-		_score_label, _battery_label, _battery_bar, _sync_label, _level_label,
-		_coins_label, _bank_label, _powerup_label, _hint, _status,
-		_double_buff_icon, _double_buff_label,
-	], _SafeArea.insets(self))
+	# Bottom hint/status stay inside the display insets; the top HUD is laid out by HudKit from the top inset.
+	var ins: Vector4 = _SafeArea.insets(self)
+	if OS.is_debug_build():
+		for arg in OS.get_cmdline_user_args():
+			if str(arg).begins_with("--qa-inset="):
+				ins.y = maxf(ins.y, float(str(arg).substr(11)))
+	_SafeArea.pad_controls([_hint, _status], ins)
+	_build_hud_kit(ins.y)
+
+
+func _build_hud_kit(top: float) -> void:
+	var ui := get_node_or_null("UI") as CanvasLayer
+	if ui == null or (_hud_kit != null and is_instance_valid(_hud_kit)):
+		return
+	var kit: Control = _HudKit.new()
+	ui.add_child(kit)
+	kit.setup(ui, {
+		"score": _score_label, "battery": _battery_label, "coins": _coins_label,
+		"level": _level_label, "sync": _sync_label, "bank": _bank_label, "powerup": _powerup_label,
+	}, top, get_viewport().get_visible_rect().size.x)
+	if _battery_bar:
+		_battery_bar.visible = false
+	_hud_kit = kit
 
 
 func _style_premium_hud() -> void:
@@ -5321,71 +5307,6 @@ func _style_premium_hud() -> void:
 		_hint.add_theme_constant_override("outline_size", 3)
 
 
-func _ensure_double_buff_hud() -> void:
-	if _double_buff_icon != null and is_instance_valid(_double_buff_icon):
-		return
-	var ui := get_node_or_null("UI") as CanvasLayer
-	if ui == null:
-		return
-	var icon := TextureRect.new()
-	icon.name = "DoubleBuffIcon"
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.texture = DOUBLE_BUFF_ICON
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	# Bottom-left, above the QA status line (that line sits at offset_top -48).
-	icon.anchor_left = 0.0
-	icon.anchor_right = 0.0
-	icon.anchor_top = 1.0
-	icon.anchor_bottom = 1.0
-	icon.offset_left = 16.0
-	icon.offset_right = 76.0
-	icon.offset_top = -156.0
-	icon.offset_bottom = -96.0
-	icon.visible = false
-	ui.add_child(icon)
-	_double_buff_icon = icon
-	var lbl := Label.new()
-	lbl.name = "DoubleBuffTime"
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.anchor_left = 0.0
-	lbl.anchor_right = 0.0
-	lbl.anchor_top = 1.0
-	lbl.anchor_bottom = 1.0
-	lbl.offset_left = 84.0
-	lbl.offset_right = 320.0
-	lbl.offset_top = -150.0
-	lbl.offset_bottom = -102.0
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	lbl.add_theme_font_size_override("font_size", 22)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
-	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.02, 0.95))
-	lbl.add_theme_constant_override("outline_size", 5)
-	lbl.visible = false
-	ui.add_child(lbl)
-	_double_buff_label = lbl
-
-
-func _update_double_buff_hud() -> void:
-	if _double_buff_icon == null or _double_buff_label == null:
-		return
-	var on := false
-	var rem := 0.0
-	if _powerups and _powerups.has_method("is_active") and _powerups.is_active(PowerUp.Type.DOUBLE_COINS):
-		on = true
-		if _powerups.has_method("get_remaining"):
-			rem = float(_powerups.get_remaining(PowerUp.Type.DOUBLE_COINS))
-	_double_buff_icon.visible = on
-	_double_buff_label.visible = on
-	if not on:
-		return
-	var txt := "2× BOOST  %.0fs!" % rem if rem <= 2.0 else "2× BOOST  %.0fs" % rem
-	if _double_buff_label.text != txt:
-		_double_buff_label.text = txt
-
-
 func _notify_game_shot(tag: String) -> void:
 	var sc := get_node_or_null("/root/ScreenshotCapture")
 	if sc and sc.has_method("is_enabled") and bool(sc.is_enabled()) and sc.has_method("notify_event"):
@@ -5396,8 +5317,8 @@ func _update_hud() -> void:
 	if _score_label:
 		var combo_sfx := ""
 		if _coin_combo >= 3:
-			combo_sfx = "  ×%d" % _coin_combo
-		var score_txt := "SCORE  %d%s" % [int(_displayed_score), combo_sfx]
+			combo_sfx = " x%d" % _coin_combo
+		var score_txt := "%d%s" % [int(_displayed_score), combo_sfx]
 		if score_txt != _hud_score_txt:
 			_hud_score_txt = score_txt
 			_score_label.text = score_txt
@@ -5409,7 +5330,7 @@ func _update_hud() -> void:
 	_update_battery_hud()
 	if _coins_label:
 		_coins_label.visible = true
-		var coins_txt := "COINS  %d" % _bank_total()
+		var coins_txt := "%d" % _bank_total()
 		if coins_txt != _hud_coins_txt:
 			_hud_coins_txt = coins_txt
 			_coins_label.text = coins_txt
@@ -5423,41 +5344,20 @@ func _update_hud() -> void:
 		if _level_manager.has_method("get_level_progress"):
 			progress = float(_level_manager.get_level_progress())
 	if _level_label:
-		var filled: int = int(clampf(progress, 0.0, 1.0) * 10.0)
-		var bar := ""
-		for i in 10:
-			bar += "█" if i < filled else "░"
 		var mode_tag := "HC" if _is_hardcore else "CAS"
-		var dens := ""
-		if level_now > 15:
-			dens = " · Δ%d%%" % int((_density_scale - 1.0) * 100.0)
 		var level_txt := ""
 		if _is_ramping:
-			level_txt = "LVL%d %s · RAMP\n%s" % [level_now, mode_tag, bar]
+			level_txt = "L%d RAMP" % level_now
 		elif _in_level_break:
-			level_txt = "LVL%d %s · PAUSE" % [level_now, mode_tag]
+			level_txt = "L%d PAUSE" % level_now
 		else:
-			level_txt = "LVL%d %s%s\n%s" % [level_now, mode_tag, dens, bar]
+			level_txt = "L%d %s" % [level_now, mode_tag]
 		if level_txt != _hud_level_txt:
 			_hud_level_txt = level_txt
 			_level_label.text = level_txt
-	if _powerup_label:
-		var pu := ""
-		if _powerups and _powerups.has_method("get_hud_status"):
-			pu = str(_powerups.get_hud_status())
-		var power_txt := "⚡  " + pu if pu != "" else ""
-		_powerup_label.visible = pu != ""
-		if power_txt != _hud_power_txt:
-			_hud_power_txt = power_txt
-			_powerup_label.text = power_txt
-			if pu != "":
-				_powerup_label.add_theme_font_size_override("font_size", 20)
-				var speed_on: bool = _powerups.has_method("is_active") and bool(_powerups.is_active(PowerUp.Type.SPEEDBOOST))
-				if speed_on:
-					_powerup_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.18))
-				else:
-					_powerup_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.75))
-	_update_double_buff_hud()
+	if _hud_kit != null:
+		_hud_kit.powerups = _powerups
+		_hud_kit.set_level_progress(progress)
 	if _status and _player:
 		var lane_names := ["Left", "Center", "Right"]
 		var lane: int = int(_player.get("lane")) if "lane" in _player else 1
@@ -5600,6 +5500,143 @@ func _cli_flag(flag: String) -> bool:
 	return false
 
 
+## --qa --qa-hud-demo: every 2.2 s a scripted pickup (coins, batteries, then each power-up) so the
+## HUD toasts / slots appear in the screenshots. QA god only; changes nothing else.
+var _qa_hd_t: float = 0.0
+var _qa_hd_step: int = 0
+
+
+func _qa_hud_demo_tick(delta: float) -> void:
+	if not _qa_hud_demo or _hud_kit == null or _boot_hold or _powerups == null:
+		return
+	_qa_hd_t += delta
+	if _qa_hd_t < 2.2:
+		return
+	_qa_hd_t = 0.0
+	match _qa_hd_step % 8:
+		0:
+			_hud_kit.coin(1)
+			_hud_kit.coin(2)
+		1:
+			_hud_kit.battery(1.25)
+			_hud_kit.battery(1.25)
+		2:
+			_powerups.activate(PowerUp.Type.MAGNET, 12.0)
+			_hud_kit.power(int(PowerUp.Type.MAGNET))
+		3:
+			_powerups.activate(PowerUp.Type.SHIELD, 12.0)
+			_hud_kit.power(int(PowerUp.Type.SHIELD))
+		4:
+			_powerups.activate(PowerUp.Type.DOUBLE_COINS, 14.0)
+			_hud_kit.power(int(PowerUp.Type.DOUBLE_COINS))
+		5:
+			_powerups.activate(PowerUp.Type.SPEEDBOOST, 16.0)
+			_hud_kit.power(int(PowerUp.Type.SPEEDBOOST))
+		6:
+			_powerups.activate(PowerUp.Type.EXTRA_LIFE, 0.0)
+			_hud_kit.power(int(PowerUp.Type.EXTRA_LIFE))
+		7:
+			_hud_kit.coin(5)
+			_hud_kit.battery(2.5)
+	_qa_hd_step += 1
+
+
+## --qa --qa-hud-audit: projects every obstacle's mesh bounds to the screen and counts overlaps with the
+## HUD zones (panel / sync line / toast column / power-up slots) every 0.25 s. Logs "[HudAudit]" lines.
+var _qa_ha_t: float = 0.0
+var _qa_ha_n: int = 0
+var _qa_ha_zone_ticks: int = 0
+var _qa_ha_log_t: float = 0.0
+var _qa_ha_hits: Dictionary = {"panel": 0, "sync": 0, "toasts": 0, "slots": 0, "visible": 0}
+var _qa_ha_maxrect: Dictionary = {}
+var _qa_ha_seen: Dictionary = {}
+var _qa_ha_mintop: float = 99999.0
+
+
+func _qa_hud_audit_tick(delta: float) -> void:
+	if not _qa_hud_audit or _hud_kit == null or _boot_hold or _obstacles_root == null:
+		return
+	_qa_ha_t += delta
+	if _qa_ha_t < 0.25:
+		return
+	_qa_ha_t = 0.0
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var zones: Dictionary = _hud_kit.zones()
+	var vis: Array[Rect2] = _hud_kit.visible_rects()
+	var obs_n: int = 0
+	var min_top: float = 99999.0
+	for child in _obstacles_root.get_children():
+		var n3 := child as Node3D
+		if n3 == null or not n3.visible or n3.global_position.z < -100.0 or n3.global_position.z > -3.0:
+			continue
+		# only obstacles on the floor the player is on (+-2.5 m); other floors are not 'in the way'
+		if _player != null and absf(n3.global_position.y - _player.global_position.y) > 2.5:
+			continue
+		var r: Rect2 = _qa_screen_rect(n3, cam)
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		# only things on screen
+		if r.end.y < 0.0 or r.position.y > 1280.0 or r.end.x < 0.0 or r.position.x > 720.0:
+			continue
+		obs_n += 1
+		min_top = minf(min_top, r.position.y)
+		_qa_ha_mintop = minf(_qa_ha_mintop, r.position.y)
+		for k in ["panel", "sync", "toasts", "slots"]:
+			if r.intersects(zones[k]):
+				_qa_ha_hits[k] = int(_qa_ha_hits[k]) + 1
+				var inter: Rect2 = r.intersection(zones[k])
+				var key: String = "%s|%s" % [k, n3.name.rstrip("0123456789@")]
+				if not _qa_ha_seen.has(key) and _qa_ha_seen.size() < 24:
+					_qa_ha_seen[key] = true
+					Log.p("[HudAudit] HIT ", k, " by ", n3.name, " scene=", n3.scene_file_path.get_file(), " rect=", r, " z=", snappedf(n3.global_position.z, 0.1), " y=", snappedf(n3.global_position.y, 0.1))
+				_qa_ha_maxrect[k] = maxf(float(_qa_ha_maxrect.get(k, 0.0)), inter.get_area())
+		for vr in vis:
+			if r.intersects(vr):
+				_qa_ha_hits["visible"] = int(_qa_ha_hits["visible"]) + 1
+	_qa_ha_n += 1
+	_qa_ha_log_t += 0.25
+	if _qa_ha_log_t >= 2.0:
+		_qa_ha_log_t = 0.0
+		Log.p("[HudAudit] ticks=", _qa_ha_n, " obstacles_on_screen=", obs_n, " highest_obstacle_top_y=", int(min_top), " run_min_top_y=", int(_qa_ha_mintop),
+			" hits(panel/sync/toasts/slots/visible)=", _qa_ha_hits["panel"], "/", _qa_ha_hits["sync"], "/",
+			_qa_ha_hits["toasts"], "/", _qa_ha_hits["slots"], "/", _qa_ha_hits["visible"],
+			" max_overlap_px2=", _qa_ha_maxrect, " zones=", zones, " vp=", get_viewport().get_visible_rect().size)
+
+
+## Screen rect of the obstacle's FRONT face (the end nearest the camera = what the player has to read).
+## Long blocks would otherwise report a rect that spans the whole road.
+func _qa_screen_rect(n: Node3D, cam: Camera3D) -> Rect2:
+	var pts: Array[Vector3] = []
+	var zmax: float = -1.0e9
+	var stack: Array[Node] = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		var mi := c as MeshInstance3D
+		if mi != null and mi.is_visible_in_tree():
+			var bb: AABB = mi.get_aabb()
+			for k in 8:
+				var wp: Vector3 = mi.global_transform * bb.get_endpoint(k)
+				pts.append(wp)
+				zmax = maxf(zmax, wp.z)
+		for ch in c.get_children():
+			stack.append(ch)
+	var lo := Vector2(1.0e9, 1.0e9)
+	var hi := Vector2(-1.0e9, -1.0e9)
+	var any: bool = false
+	for wp in pts:
+		if wp.z < zmax - 0.6 or cam.is_position_behind(wp):
+			continue
+		var sp: Vector2 = cam.unproject_position(wp)
+		lo = Vector2(minf(lo.x, sp.x), minf(lo.y, sp.y))
+		hi = Vector2(maxf(hi.x, sp.x), maxf(hi.y, sp.y))
+		any = true
+	if not any:
+		return Rect2()
+	return Rect2(lo, hi - lo)
+
+
 func _tick_selftest_hit(delta: float) -> void:
 	if _boot_hold or _player == null or _obstacles_root == null:
 		return
@@ -5647,8 +5684,10 @@ func _tick_selftest_hud(delta: float) -> void:
 			if not (c is Label) or not (c as CanvasItem).visible:
 				continue
 			var txt := str((c as Label).text)
-			if txt.find("2×") >= 0 or txt.find("2x") >= 0 or txt.find("BOOST") >= 0:
+			if txt.find("2x") >= 0 or txt.find("BOOST") >= 0:
 				hits.append("%s=%s" % [c.name, txt])
+	if _hud_kit != null and _hud_kit.active_slot_types().has(int(PowerUp.Type.DOUBLE_COINS)):
+		hits.append("slot=double")
 	Log.p("[Game3D] HUD double labels=", hits.size(), " ", "; ".join(hits))
 	if hits.size() == 1:
 		Log.p("HUD_DOUBLE_OK")
