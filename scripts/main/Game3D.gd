@@ -5176,6 +5176,59 @@ func _tick_selftest_hud(delta: float) -> void:
 		get_tree().quit(1)
 
 
+## --qa --qa-anim-test only: slide-down (roll), jump + fast-fall and a plain jump, three times each,
+## captured every 0.07 s (slow-motion) so the leg motion can be compared before/after.
+var _qa_at_cycle: int = 0
+var _qa_at_phase: int = 0 # 0 wait, 1 capturing, 2 cooldown
+var _qa_at_t: float = 0.0
+var _qa_at_next: float = 0.0
+var _qa_at_n: int = 0
+var _qa_at_ff_done: bool = false
+
+
+func _qa_anim_test_tick(delta: float) -> bool:
+	if not _cli_flag("--qa-anim-test") or _qa_at_cycle >= 9:
+		return false
+	var sc := _shots()
+	if sc == null or not sc.has_method("capture"):
+		return false
+	var kind: int = _qa_at_cycle % 3 # 0 roll, 1 jump + fast fall, 2 plain jump
+	var is_roll: bool = kind == 0
+	match _qa_at_phase:
+		0:
+			if _qa_run_t < 4.0 or _player_floor() != 0 or not _player.is_on_floor() or _player.get("is_jumping") or _player.get("is_rolling"):
+				return true
+			Engine.time_scale = 0.35
+			_qa_at_phase = 1
+			_qa_at_t = 0.0
+			_qa_at_next = 0.0
+			_qa_at_n = 0
+			_qa_at_ff_done = false
+			if is_roll:
+				_player.roll()
+			else:
+				_player.jump()
+		1:
+			_qa_at_t += delta
+			if kind == 1 and not _qa_at_ff_done and _qa_at_t >= 0.22:
+				_qa_at_ff_done = true
+				_player.try_fast_fall()
+			if _qa_at_t >= _qa_at_next:
+				_qa_at_next += 0.07
+				sc.capture("anim_%s%d_%02d" % [["roll", "ff", "jump"][kind], _qa_at_cycle / 3, _qa_at_n])
+				_qa_at_n += 1
+			if _qa_at_t >= 1.0:
+				_qa_at_phase = 2
+				_qa_at_t = 0.0
+				Engine.time_scale = 1.0
+		2:
+			_qa_at_t += delta
+			if _qa_at_t >= 1.5:
+				_qa_at_phase = 0
+				_qa_at_cycle += 1
+	return true
+
+
 ## --qa --qa-bridge-repro only: once the player stands on the sky glass, put a street
 ## jump pad under it in the same lane (the random spawner can do the same by chance).
 var _qa_bridge_repro_done: bool = false
@@ -5200,6 +5253,8 @@ func _qa_update_wander(delta: float) -> void:
 	if _player.get("is_dead") == true or _player.get("controls_locked") == true:
 		return
 	_qa_bridge_repro_tick()
+	if _qa_anim_test_tick(delta):
+		return
 	# Intro pads: steer + take even when jump / floor-change would skip ping-pong.
 	if _qa_steer_and_take_intro_portals():
 		return

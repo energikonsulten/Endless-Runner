@@ -164,6 +164,26 @@ func _estimate_natural_height_m() -> float:
 	return 1.7
 
 
+## QA only: leg bones in model space (x = sideways, y = up, z = depth) for pose checks.
+## sep_* = left minus right; a sign flip against the run cycle means the legs cross.
+func debug_legs() -> String:
+	var sk := _find_skeleton(_root)
+	if sk == null:
+		return ""
+	var p: Dictionary = {}
+	for bn in ["Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]:
+		var bi: int = sk.find_bone(bn)
+		if bi < 0:
+			return "missing_bone_" + bn
+		p[bn] = to_local((sk.global_transform * sk.get_bone_global_pose(bi)).origin)
+	var cur: String = String(_current)
+	var pos: float = _ap.current_animation_position if _ap else 0.0
+	return "anim=%s t=%.2f spd=%.2f hips_y=%.2f sep_thigh=%.2f sep_knee=%.2f sep_foot=%.2f foot_y=%.2f/%.2f foot_z=%.2f/%.2f" % [
+		cur, pos, _ap.speed_scale if _ap else 0.0, p["Hips"].y,
+		p["LeftUpLeg"].x - p["RightUpLeg"].x, p["LeftLeg"].x - p["RightLeg"].x, p["LeftFoot"].x - p["RightFoot"].x,
+		p["LeftFoot"].y, p["RightFoot"].y, p["LeftFoot"].z, p["RightFoot"].z]
+
+
 func _find_skeleton(n: Node) -> Skeleton3D:
 	if n is Skeleton3D:
 		return n as Skeleton3D
@@ -253,28 +273,23 @@ func play_jump_action(air_time: float = 0.75) -> void:
 	_ap.seek(0.0, true)
 
 
-## Freeze the *current* jump frame for fast-fall (no roll / no mid-vault seek).
-## Seeking to vault mid-point made the character lie sideways on dive.
+## Fast-fall pose: the crouch/tuck frame of the roll clip (feet together, knees bent,
+## no cross-over), frozen while diving. The jump clip's early frames (0.1-0.3 s) swap
+## the feet across the body, so freezing that frame made the legs look crossed.
+const FAST_FALL_TUCK_FRAC := 0.56 ## 1.95 s of the 3.47 s Run_Jump_and_Roll clip
+
 func hold_jump_pose() -> void:
 	if not is_ready_model() or _ap == null:
 		return
-	var key := "cyber/jump"
+	var key := "cyber/roll"
 	if not _ap.has_animation(key):
 		return
 	_current = &"jump"
 	_locked = false
-	# Keep whatever jump pose is already on screen — do not seek mid-vault
-	if _ap.current_animation == key:
-		# Capture current time then freeze (pause in place)
-		var pos: float = _ap.current_animation_position
-		_ap.play(key, 0.0)
-		_ap.seek(pos, true)
-	else:
-		# Jump clip not active (edge case): mild early air pose, not horizontal vault
-		var anim: Animation = _ap.get_animation(key)
-		var len: float = maxf(anim.length, 0.05)
-		_ap.play(key, 0.0)
-		_ap.seek(len * 0.12, true)
+	var anim: Animation = _ap.get_animation(key)
+	var len: float = maxf(anim.length, 0.05)
+	_ap.play(key, 0.0)
+	_ap.seek(len * FAST_FALL_TUCK_FRAC, true)
 	_ap.speed_scale = 0.0 # freeze pose while diving
 
 

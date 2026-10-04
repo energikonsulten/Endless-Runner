@@ -206,6 +206,9 @@ func _log_camera_offset(shot: String) -> void:
 	var in_frame: bool = not cam.is_position_behind(chest) and get_viewport().get_visible_rect().has_point(scr)
 	Log.p("[CamCheck] ", shot, " dx=%.3f bias=%.3f resid=%.3f shake=%.2f robot_in_frame=%s rx=%.0f ry=%.0f" % [dx, bias, dx - bias, shake, str(in_frame), scr.x, scr.y])
 	_log_ug_coin_distances(shot, player, cam)
+	var cy: Variant = player.get("_cyber")
+	if cy != null and (cy as Object).has_method("debug_legs"):
+		Log.p("[Pose] ", shot, " ", str((cy as Object).call("debug_legs")), " player_y=%.2f jumping=%s rolling=%s" % [player.global_position.y, str(player.get("is_jumping")), str(player.get("is_rolling"))])
 
 
 ## UG gold vs obstacles: distance ahead of the player and whether each is on screen.
