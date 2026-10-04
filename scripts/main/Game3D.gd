@@ -295,6 +295,11 @@ func _ready() -> void:
 	if _qa_scan:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 			Log.p("[Game3D] QA scan ON (lane-block walk not skipped)")
+	if OS.is_debug_build() and _cli_flag("--qa-layout-audit"):
+		var au: Node = preload("res://scripts/qa/LayoutAudit.gd").new()
+		au.name = "LayoutAudit"
+		add_child(au)
+		au.setup(self, _obstacles_root, _coins_root, _powerups_root, _portals_root)
 	_base_obs_interval = obstacle_spawn_interval
 	_base_weight_life = weight_life
 	_base_ramp_interval = ramp_spawn_interval
@@ -1293,6 +1298,7 @@ func _banner_level(level: int) -> void:
 
 
 func _spawn_intro_pack() -> void:
+	_spawn_src = "spawn_intro_pack"
 	## Fair open: short welcome batteries + gold shop-coins (distinct lanes)
 	_prewarm_battery_pool()
 	_prewarm_heavy_pools()
@@ -1416,6 +1422,7 @@ func _boost_slot_ok(
 
 
 func _spawn_ramp() -> void:
+	_spawn_src = "spawn_ramp"
 	if _portals_root == null or _scene_ramp == null or _in_level_break:
 		return
 	var lane: int = randi() % 3
@@ -1452,6 +1459,7 @@ func _spawn_ramp() -> void:
 
 
 func _spawn_sky_ramp() -> void:
+	_spawn_src = "spawn_sky_ramp"
 	## Jump-box only when a real sky path follows it (pad + continuous glass on same lane).
 	if _portals_root == null or _scene_ramp == null or _in_level_break:
 		return
@@ -1536,6 +1544,7 @@ func _realize_sky(job: Dictionary) -> void:
 
 ## Four synced jump pads. Dwell ≥0.7 s each; gap shorter than a full jump so you land on the next pad.
 func _spawn_jump_chain() -> void:
+	_spawn_src = "spawn_jump_chain"
 	if _underground_active or _in_level_break:
 		return
 	if _post_revive_pressure_t > 0.0:
@@ -1773,8 +1782,14 @@ func _drain_heavy_spawns() -> void:
 		_realize_spawn(job)
 
 
+## QA diagnostics: which spawner created a node (meta "src"), read by LayoutAudit.
+var _spawn_src: String = ""
+var _cur_src: String = ""
+
+
 func _realize_spawn(job: Dictionary) -> void:
 	_ug_cur_hold = bool(job.get("ug_hold", false))
+	_cur_src = str(job.get("src", ""))
 	match str(job.get("kind", "")):
 		"full":
 			_realize_full(job)
@@ -1799,6 +1814,7 @@ func _realize_spawn(job: Dictionary) -> void:
 ## Ramp and FULL always wait for the drain, so a ramp package cannot build both
 ## (or their coin burst) on the decision frame. Each still costs the whole cap.
 func _enqueue_or_build(job: Dictionary) -> void:
+	job["src"] = _spawn_src
 	if _ug_pre_building:
 		job["ug_hold"] = true
 	var kind := str(job.get("kind", ""))
@@ -1811,6 +1827,7 @@ func _enqueue_or_build(job: Dictionary) -> void:
 ## UG discs wait on the cap but stay in front of battery GLBs, so a bridge
 ## backlog cannot hold them until they have scrolled into view.
 func _queue_coin_ahead(job: Dictionary) -> void:
+	job["src"] = _spawn_src
 	if _ug_pre_building:
 		job["ug_hold"] = true
 	var at := 0
@@ -1853,6 +1870,7 @@ func _emit_obstacle_now(scene: PackedScene, lane: int, floor_lv: int, spawn_z: f
 		obs.lane_positions = lanes
 	if obs.has_method("setup"):
 		obs.setup(lane, spawn_z, speed, floor_lv, length_mul)
+	obs.set_meta("src", _spawn_src)
 	_hold_if_world_paused(obs)
 
 
@@ -1873,6 +1891,7 @@ func _realize_full(job: Dictionary) -> void:
 			int(job.get("floor", 0)),
 			float(job.get("mul", 1.0))
 		)
+	obs.set_meta("src", _cur_src)
 	_hold_if_world_paused(obs)
 
 
@@ -2054,6 +2073,8 @@ func _claim_battery_node() -> Node:
 
 
 func _wire_coin_collected(coin: Node) -> void:
+	if coin != null:
+		coin.set_meta("src", _cur_src)
 	if coin == null or coin.has_meta("collect_wired"):
 		return
 	coin.set_meta("collect_wired", true)
@@ -2431,6 +2452,7 @@ var _next_hyperloop_dist: float = 28.0
 ## Lane-block hyperloop: shuts one street lane; roof is the escape.
 ## force_lane < 0 = random. force_z ≈ 0 = use obstacle_spawn_z.
 func _spawn_long_full_shutdown(force_mul: float = -1.0, force_lane: int = -1, force_z: float = 0.0) -> void:
+	_spawn_src = "spawn_long_full_shutdown"
 	if _scene_full == null:
 		return
 	var shut_lane: int = force_lane if force_lane >= 0 and force_lane <= 2 else randi() % 3
@@ -2462,6 +2484,7 @@ func _spawn_long_full_shutdown(force_mul: float = -1.0, force_lane: int = -1, fo
 
 
 func _spawn_obstacle() -> void:
+	_spawn_src = "spawn_obstacle"
 	if _is_game_over or _is_dying:
 		return
 	if _obstacles_root == null or _in_level_break:
@@ -2550,6 +2573,7 @@ func _spawn_obstacle() -> void:
 
 
 func _spawn_obstacle_twin(lane: int, floor_lv: int) -> void:
+	_spawn_src = "spawn_obstacle_twin"
 	if _obstacles_root == null:
 		return
 	var scene: PackedScene = _pick_weighted([
@@ -2568,6 +2592,7 @@ func _in_retention_intro() -> bool:
 
 ## 3–5 obstacle sequence: optional elevated path OR required path
 func _spawn_obstacle_sequence() -> void:
+	_spawn_src = "spawn_obstacle_sequence"
 	if _obstacles_root == null or _in_level_break:
 		return
 	if _in_retention_intro() and not _is_hardcore:
@@ -2711,6 +2736,7 @@ func _on_underground_exited() -> void:
 
 
 func _spawn_underground_reward_pack() -> void:
+	_spawn_src = "spawn_underground_reward_pack"
 	if _coins_root == null or _scene_coin == null:
 		return
 	# Obstacles only (unchanged). Visit gold is _tick_ug_visit_coins, value 2.
@@ -3025,6 +3051,7 @@ func _tick_ug_visit_coins(delta: float) -> void:
 ## Lines, lane arcs, and one jump arc. Spread across the 15 s, not one burst.
 ## Each disc joins HEAVY_SPAWN_CAP (max 2/frame) and keeps its decided Z while queued.
 func _spawn_ug_visit_wave(z0_in: float = 0.0) -> void:
+	_spawn_src = "spawn_ug_visit_wave"
 	if _coins_root == null or _scene_coin == null:
 		return
 	if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
@@ -3263,6 +3290,7 @@ func _ug_lanes_blocked_near(center_z: float, band: float = 5.5) -> Array[bool]:
 
 
 func _spawn_underground_obstacle_cluster() -> void:
+	_spawn_src = "spawn_underground_obstacle_cluster"
 	## Underground: LOW/HIGH/FULL mix, one free lane (lane change / jump / roll). Jump is on.
 	var z0: float = obstacle_spawn_z
 	if _scene_high == null and _scene_low == null and _scene_full == null:
@@ -3395,6 +3423,7 @@ func _update_underground_env(delta: float) -> void:
 
 
 func _spawn_coin() -> void:
+	_spawn_src = "spawn_coin"
 	if _coins_root == null or _scene_coin == null or _in_level_break:
 		return
 	var fl: int = _pick_spawn_floor()
@@ -3441,6 +3470,7 @@ func _spawn_coin() -> void:
 
 
 func _spawn_gold_coin() -> void:
+	_spawn_src = "spawn_gold_coin"
 	if _coins_root == null or _scene_coin == null or _in_level_break:
 		return
 	var fl: int = _pick_spawn_floor()
@@ -3888,6 +3918,7 @@ func _pick_reachable_pickup_lane(spawn_z: float, world_y: float, floor_lv: int, 
 
 
 func _spawn_powerup() -> void:
+	_spawn_src = "spawn_powerup"
 	if _powerups_root == null or _in_level_break:
 		return
 	var scene: PackedScene = _pick_weighted([
@@ -3917,6 +3948,7 @@ func _speedboost_interval() -> float:
 
 
 func _try_spawn_speedboost() -> bool:
+	_spawn_src = "try_spawn_speedboost"
 	if _powerups_root == null or _scene_speedboost == null or _in_level_break:
 		return false
 	if _powerups and _powerups.has_method("is_active") and _powerups.is_active(PowerUp.Type.SPEEDBOOST):
@@ -4496,6 +4528,7 @@ func _force_surface_to_street() -> void:
 
 ## Fair reseed after video revive: readable stretch, normal spacing (not a dense wall).
 func _spawn_continue_pack() -> void:
+	_spawn_src = "spawn_continue_pack"
 	# Short safe gap so invuln matters, then same density as intro / normal track
 	_spawn_coin_line(1, -8.0, 5, 1.4, 0)
 	_spawn_coin_line(0, -10.5, 4, 1.4, 0, 1, "coin")
@@ -4782,6 +4815,7 @@ func _end_timestop() -> void:
 
 
 func _spawn_timestop_pickup() -> void:
+	_spawn_src = "spawn_timestop_pickup"
 	if _powerups_root == null or _scene_timestop == null or _in_level_break:
 		return
 	if _player_floor() == -1:
