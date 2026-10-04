@@ -567,6 +567,12 @@ func _try_use(body: Node) -> void:
 		return
 	if not (body.is_in_group("player") or body.has_method("take_ramp_up")):
 		return
+	# Jump pads lie on the street. A player on the sky glass, a roof or underground
+	# is on another floor: the pad below/above must not launch them (XZ overlap only).
+	if is_jump_boost():
+		var pfl: Variant = body.get("floor_level")
+		if pfl != null and int(pfl) != 0:
+			return
 	# Lane check — must be roughly on same lane
 	var p_lane: Variant = body.get("lane")
 	if p_lane != null and abs(int(p_lane) - lane) > 0:
@@ -598,6 +604,11 @@ func _try_use(body: Node) -> void:
 				ok = bool(body.call("exit_underground"))
 	if not ok:
 		return
+	if (portal_kind == Kind.RAMP_UP or portal_kind == Kind.SKY_RAMP) and body is Node3D and OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		var st := get_stack()
+		var via := str(st[1].get("function", "?")) if st.size() > 1 else "?"
+		var pl := body as Node3D
+		Log.p("[JumpAudit] PAD_TRIGGER kind=%d via=%s pad_y=%.2f player_y=%.2f dy=%.2f dx=%.2f dz=%.2f" % [portal_kind as int, via, global_position.y, pl.global_position.y, pl.global_position.y - global_position.y, pl.global_position.x - global_position.x, pl.global_position.z - global_position.z])
 	_consumed = true
 	used.emit(portal_kind as int)
 	set_deferred("monitoring", false)

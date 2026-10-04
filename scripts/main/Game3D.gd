@@ -5176,6 +5176,21 @@ func _tick_selftest_hud(delta: float) -> void:
 		get_tree().quit(1)
 
 
+## --qa --qa-bridge-repro only: once the player stands on the sky glass, put a street
+## jump pad under it in the same lane (the random spawner can do the same by chance).
+var _qa_bridge_repro_done: bool = false
+
+
+func _qa_bridge_repro_tick() -> void:
+	if _qa_bridge_repro_done or not _cli_flag("--qa-bridge-repro"):
+		return
+	if _player_floor() != 2 or not _player.is_on_floor():
+		return
+	_qa_bridge_repro_done = true
+	_place_ramp(int(_player.get("lane")), -24.0, 0)
+	Log.p("[JumpAudit] REPRO street RAMP_UP placed under the glass, player_y=%.2f" % _player.global_position.y)
+
+
 ## AFK ping-pong across lanes so screenshots are not stuck in Center. --qa only.
 func _qa_update_wander(delta: float) -> void:
 	if not _qa_god or _player == null:
@@ -5184,6 +5199,7 @@ func _qa_update_wander(delta: float) -> void:
 		return
 	if _player.get("is_dead") == true or _player.get("controls_locked") == true:
 		return
+	_qa_bridge_repro_tick()
 	# Intro pads: steer + take even when jump / floor-change would skip ping-pong.
 	if _qa_steer_and_take_intro_portals():
 		return

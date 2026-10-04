@@ -347,7 +347,12 @@ func _physics_process(delta: float) -> void:
 
 	velocity.x = 0.0
 	velocity.z = 0.0
+	_audit_vy_prev = velocity.y
+	_launch_flag = false
 	move_and_slide()
+	if velocity.y > 1.0 and _audit_vy_prev <= 0.5 and not _launch_flag:
+		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+			Log.p("[JumpAudit] UNEXPLAINED_UP t=%.2f y=%.2f vy_before=%.2f vy_after=%.2f floor=%d" % [Time.get_ticks_msec() / 1000.0, global_position.y, _audit_vy_prev, velocity.y, floor_level])
 	# Keep lane X / depth; Y is free physics (street + train tops + underground)
 	global_position.x = _lane_x
 	global_position.z = 0.0
@@ -376,6 +381,22 @@ func _physics_process(delta: float) -> void:
 	_apply_camera_pose(delta)
 
 
+## QA/debug only (not --perf): one line per upward launch with its cause.
+var _launch_flag: bool = false
+var _audit_vy_prev: float = 0.0
+
+
+func _jump_audit(kind: String, note: String = "") -> void:
+	_launch_flag = true
+	if not OS.is_debug_build() or OS.get_cmdline_user_args().has("--perf"):
+		return
+	var st := get_stack()
+	var chain := ""
+	for i in range(2, mini(st.size(), 5)):
+		chain += "%s:%d<" % [str(st[i].get("function", "?")), int(st[i].get("line", 0))]
+	Log.p("[JumpAudit] %s t=%.2f y=%.2f floor=%d on_floor=%s vy=%.2f jumping=%s %s via=%s" % [kind, Time.get_ticks_msec() / 1000.0, global_position.y, floor_level, str(is_on_floor()), velocity.y, str(is_jumping), note, chain])
+
+
 func _can_jump() -> bool:
 	if is_dead or controls_locked:
 		return false
@@ -385,7 +406,11 @@ func _can_jump() -> bool:
 	return is_on_floor() or _coyote > 0.0
 
 
+var _jump_buf_was: float = 0.0
+
+
 func _do_jump() -> void:
+	_jump_buf_was = _jump_buf
 	# Override roll immediately — stand collision + jump anim
 	if is_rolling:
 		_cancel_roll(false)
@@ -396,6 +421,7 @@ func _do_jump() -> void:
 	_jump_t = 0.0
 	_turn_t = 0.0
 	velocity.y = jump_force
+	_jump_audit("JUMP", "buf=%s" % str(_jump_buf_was))
 	jumped.emit()
 	_audio_play("jump")
 	_set_visual_jump()
@@ -738,6 +764,7 @@ func take_ramp_up() -> bool:
 	_jump_t = 0.0
 	_coyote = 0.0
 	velocity.y = jump_force * 1.35
+	_jump_audit("RAMP_UP")
 	ramp_fov_kick = 3.5
 	add_camera_shake(0.1)
 	start_invulnerability(0.45)
@@ -764,6 +791,7 @@ func take_sky_ramp() -> bool:
 	_coyote = 0.0
 	# Arc onto the glass (~4.2 m), not a 10 m launch
 	velocity.y = jump_force * 1.52
+	_jump_audit("SKY_RAMP")
 	ramp_fov_kick = 3.2
 	add_camera_shake(0.12)
 	start_invulnerability(0.7)
@@ -823,6 +851,9 @@ func _try_claim_jump_boost(include_lead: bool = true) -> bool:
 
 
 func _find_claimable_jump_boost(include_lead: bool) -> Node:
+	# Pads belong to the street floor (see FloorPortal3D._try_use).
+	if floor_level != 0:
+		return null
 	var tree := get_tree()
 	if tree == null:
 		return null
@@ -1013,6 +1044,7 @@ func apply_jump_chain_boost(amount: float = 2.8) -> void:
 	is_jumping = true
 	_fast_falling = false
 	velocity.y = maxf(velocity.y, 0.0) + maxf(amount, 1.2)
+	_jump_audit("CHAIN_BOOST", "amount=%.1f" % amount)
 	ramp_fov_kick = maxf(ramp_fov_kick, 2.0)
 	add_camera_shake(0.08)
 
