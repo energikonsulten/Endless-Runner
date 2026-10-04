@@ -5,8 +5,8 @@ class_name PowerUp3D
 signal collected(type: int, duration: float, body: Node3D)
 signal despawned
 
-## Mirror PowerUp.Type: 0 MAGNET, 1 SHIELD, 2 DOUBLE, 3 EXTRA_LIFE, 4 TIMESTOP, 5 SPEEDBOOST
-@export_enum("Magnet", "Shield", "DoubleCoins", "ExtraLife", "TimeStop", "SpeedBoost") var powerup_type: int = 0
+## Mirror PowerUp.Type: 0 MAGNET, 1 SHIELD, 2 DOUBLE, 3 EXTRA_LIFE, 4 unused, 5 SPEEDBOOST
+@export_enum("Magnet", "Shield", "DoubleCoins", "ExtraLife", "Unused", "SpeedBoost") var powerup_type: int = 0
 @export var duration: float = 8.0
 @export var lane: int = 1
 @export var lane_positions: Array[float] = [-2.0, 0.0, 2.0]
@@ -180,8 +180,6 @@ func _apply_type_colors() -> void:
 			col = Color(1.0, 0.85, 0.2)
 		3: # EXTRA LIFE
 			col = Color(1.0, 0.25, 0.4)
-		4: # TIMESTOP
-			col = Color(0.85, 0.55, 1.0)
 		5: # SPEEDBOOST — amber, not magnet-cobalt / battery-cyan
 			col = Color(1.0, 0.52, 0.1)
 	# Build readable icons for magnet / shield / double / heart / boost

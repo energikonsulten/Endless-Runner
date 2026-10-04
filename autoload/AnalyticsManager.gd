@@ -314,6 +314,5 @@ func _powerup_name(type: int) -> String:
 		1: return "shield"
 		2: return "double_coins"
 		3: return "extra_life"
-		4: return "timestop"
 		5: return "speedboost"
 		_: return "unknown_%d" % type

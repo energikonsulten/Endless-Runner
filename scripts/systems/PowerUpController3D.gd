@@ -1,7 +1,7 @@
 extends Node
 class_name PowerUpController3D
 ## 3D-side power-up state. Same effects as 2D PowerUpController.
-## Uses PowerUp.Type ints: MAGNET=0 SHIELD=1 DOUBLE=2 EXTRA_LIFE=3 TIMESTOP=4 SPEEDBOOST=5.
+## Uses PowerUp.Type ints: MAGNET=0 SHIELD=1 DOUBLE=2 EXTRA_LIFE=3 (4 unused) SPEEDBOOST=5.
 
 signal powerup_started(type: int, duration: float)
 signal powerup_ended(type: int)
@@ -57,9 +57,6 @@ func set_paused(value: bool) -> void:
 func activate(type: int, duration: float = -1.0) -> void:
 	if type == PowerUp.Type.EXTRA_LIFE:
 		_grant_extra_life()
-		return
-	# TimeStop is inventory on Game3D — not a timed buff here
-	if type == PowerUp.Type.TIMESTOP or type == 4:
 		return
 
 	var dur: float = duration

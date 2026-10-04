@@ -11,7 +11,7 @@ enum Type {
 	SHIELD,
 	DOUBLE_COINS,
 	EXTRA_LIFE,
-	TIMESTOP, ## Inventory charge: pause world once per pickup (3D)
+	REMOVED_4, ## Unused slot: keeps SPEEDBOOST = 5 (ids in analytics/scenes stay stable)
 	SPEEDBOOST, ## Timed: modest run-speed + extra battery recharge (3D)
 }
 
@@ -226,8 +226,6 @@ static func type_name(t: Type) -> String:
 			return "2× BOOST"
 		Type.EXTRA_LIFE:
 			return "Extra Life"
-		Type.TIMESTOP:
-			return "TimeStop"
 		Type.SPEEDBOOST:
 			return "SpeedBoost"
 		_:

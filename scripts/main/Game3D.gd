@@ -144,11 +144,6 @@ var _ad_continue_used: bool = false
 var _pending_death_is_record: bool = false
 ## Video continues this run (ad length scales up)
 var _video_continues_this_run: int = 0
-## TimeStop charges collected this run
-var _timestop_charges: int = 0
-var _timestop_active: bool = false
-var _timestop_btn: Button = null
-var _timestop_label: Label = null
 var _post_revive_pressure_t: float = 0.0
 
 var _is_ramping: bool = false
@@ -230,7 +225,7 @@ var _selftest_t: float = -1.0
 var _selftest_hud: bool = false
 var _selftest_hud_t: float = -1.0
 var _scroll_nodes: Array[Node] = []
-## World pause (boot, death, level break, timestop). Queued spawns must not scroll.
+## World pause (boot, death, level break). Queued spawns must not scroll.
 var _world_paused: bool = false
 ## Heavy instantiations waiting for a later frame. Z/speed track a live node.
 var _pending_spawns: Array[Dictionary] = []
@@ -279,7 +274,6 @@ var _scene_double: PackedScene = preload("res://scenes/powerups/DoubleCoins3D.ts
 var _scene_life: PackedScene = preload("res://scenes/powerups/ExtraLife3D.tscn")
 var _scene_ramp: PackedScene = preload("res://scenes/obstacles/FloorRamp3D.tscn")
 var _scene_hole: PackedScene = preload("res://scenes/obstacles/FloorHole3D.tscn")
-var _scene_timestop: PackedScene = preload("res://scenes/powerups/TimeStop3D.tscn")
 var _scene_speedboost: PackedScene = preload("res://scenes/powerups/SpeedBoost3D.tscn")
 const SkyPlatform3DScript = preload("res://scripts/systems/SkyPlatform3D.gd")
 
@@ -317,7 +311,6 @@ func _ready() -> void:
 	_wire_shops()
 	_style_premium_hud()
 	_ensure_battery_hud()
-	_ensure_timestop_ui()
 	_ensure_double_buff_hud()
 	_apply_safe_area_hud()
 	# Build world frozen under a loading overlay so first frames can render
@@ -376,7 +369,7 @@ func _process(delta: float) -> void:
 	if _is_ramping:
 		_update_ramp(delta)
 
-	if not _in_level_break and not _timestop_active:
+	if not _in_level_break:
 		if _recovery_t > 0.0:
 			_recovery_t = maxf(_recovery_t - delta, 0.0)
 		if _post_revive_pressure_t > 0.0:
@@ -547,10 +540,7 @@ func _start_run(from_boot: bool = false) -> void:
 	_run_used_meta_extra_life = false
 	_ad_continue_used = false
 	_video_continues_this_run = 0
-	_timestop_charges = 0
-	_timestop_active = false
 	_post_revive_pressure_t = 0.0
-	_update_timestop_ui()
 	_spawn_obs_cd = first_obstacle_delay
 	_spawn_coin_cd = 0.8
 	_spawn_gold_cd = 1.15
@@ -974,9 +964,6 @@ func _on_level_changed(new_level: int, speed: float) -> void:
 	# Underground entrance ~every 4th level (optional, one random lane)
 	if new_level > 1 and new_level % underground_level_interval == 0 and new_level != _underground_spawned_level:
 		_spawn_underground_entrance(new_level)
-	# TimeStop module opportunity every 10 levels
-	if new_level > 1 and new_level % 10 == 0:
-		_spawn_timestop_pickup()
 	if new_level > 1:
 		_audio_level_up()
 		# Quiet: only level banner, no NEW ZONE spam
@@ -4334,15 +4321,6 @@ func _apply_jump_chain_hit(step: int) -> void:
 
 
 func _on_powerup_collected(type: int, duration: float, _body: Node3D) -> void:
-	if type == PowerUp.Type.TIMESTOP or type == 4:
-		_timestop_charges += 1
-		_update_timestop_ui()
-		_audio_powerup()
-		_banner_msg("TIMESTOP +1")
-		_analytics_event("timestop_collected", {"charges": _timestop_charges})
-		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-			Log.p("[Game3D] TimeStop charge → ", _timestop_charges)
-		return
 	if type == PowerUp.Type.EXTRA_LIFE:
 		_run_used_any_extra_life = true
 	if type == PowerUp.Type.SPEEDBOOST or type == 5:
@@ -4649,7 +4627,6 @@ func _continue_after_rewarded() -> void:
 	_is_dying = false
 	_in_level_break = false
 	_boot_hold = false
-	_timestop_active = false
 	_recovery_t = 0.0
 	_post_revive_pressure_t = 0.0
 	_battery = battery_start
@@ -4681,7 +4658,6 @@ func _continue_after_rewarded() -> void:
 			world_speed = float(_level_manager.get_current_speed())
 	_pause_world(false)
 	_apply_world_speed()
-	_update_timestop_ui()
 	_spawn_continue_pack()
 	# Keep run music at the same track + time (no restart from intro)
 	var am_music := get_node_or_null("/root/AudioManager")
@@ -4818,8 +4794,6 @@ func _battery_drain_rate_for_level(level: int) -> float:
 
 func _update_battery_bank(delta: float) -> void:
 	if _boot_hold or _is_game_over or _is_dying or _in_level_break:
-		return
-	if _timestop_active:
 		return
 	# Floor UNDER: drain stays 0 (bank frozen). Empty-bank death stays off this floor.
 	if _player_floor() == -1:
@@ -4965,120 +4939,6 @@ func _maybe_battery_low_warn() -> void:
 			am.play_battery_low_warn()
 	elif _battery > 30.0:
 		_battery_low_armed = true
-
-
-# ===========================================================================
-# TimeStop module + UI
-# ===========================================================================
-
-func _ensure_timestop_ui() -> void:
-	if _timestop_btn and is_instance_valid(_timestop_btn):
-		return
-	var ui := get_node_or_null("UI") as CanvasLayer
-	if ui == null:
-		return
-	var btn := Button.new()
-	btn.name = "TimeStopButton"
-	btn.text = "⏱ 0"
-	btn.visible = false
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(88, 48)
-	btn.anchor_left = 1.0
-	btn.anchor_right = 1.0
-	btn.anchor_top = 0.0
-	btn.anchor_bottom = 0.0
-	btn.offset_left = -108.0
-	btn.offset_right = -12.0
-	btn.offset_top = 10.0
-	btn.offset_bottom = 58.0
-	btn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.18, 0.1, 0.32, 0.92)
-	sb.set_border_width_all(2)
-	sb.border_color = Color(0.75, 0.45, 1.0, 0.95)
-	sb.set_corner_radius_all(10)
-	btn.add_theme_stylebox_override("normal", sb)
-	var sb_h := sb.duplicate() as StyleBoxFlat
-	sb_h.bg_color = Color(0.28, 0.14, 0.42, 0.95)
-	btn.add_theme_stylebox_override("hover", sb_h)
-	btn.add_theme_stylebox_override("pressed", sb_h)
-	btn.add_theme_font_size_override("font_size", 18)
-	btn.add_theme_color_override("font_color", Color(0.95, 0.9, 1.0))
-	btn.pressed.connect(_on_timestop_pressed)
-	ui.add_child(btn)
-	_timestop_btn = btn
-	_update_timestop_ui()
-
-
-func _update_timestop_ui() -> void:
-	if _timestop_btn == null or not is_instance_valid(_timestop_btn):
-		return
-	_timestop_btn.visible = _timestop_charges > 0 and not _is_game_over
-	_timestop_btn.disabled = _timestop_charges <= 0 or _timestop_active or _is_dying
-	_timestop_btn.text = "⏱ %d" % _timestop_charges
-
-
-func _on_timestop_pressed() -> void:
-	if _timestop_active or _timestop_charges <= 0:
-		return
-	if _is_game_over or _is_dying or _in_level_break or _boot_hold:
-		return
-	_timestop_charges -= 1
-	_timestop_active = true
-	_update_timestop_ui()
-	_pause_world(true)
-	if _level_manager and _level_manager.has_method("set_progression_paused"):
-		_level_manager.set_progression_paused(true)
-	if _player and _player.has_method("set_controls_locked"):
-		_player.set_controls_locked(true)
-	_banner_msg("TIME STOP")
-	_audio_powerup()
-	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		Log.p("[Game3D] TimeStop activated — charges left ", _timestop_charges)
-	# Resume after freeze window (process always so timer fires while world paused)
-	get_tree().create_timer(4.5, true, false, true).timeout.connect(_end_timestop, CONNECT_ONE_SHOT)
-
-
-func _end_timestop() -> void:
-	if not _timestop_active:
-		return
-	_timestop_active = false
-	if _is_game_over or _is_dying:
-		_update_timestop_ui()
-		return
-	_pause_world(false)
-	if _level_manager and _level_manager.has_method("set_progression_paused"):
-		_level_manager.set_progression_paused(false)
-	if _player and _player.has_method("set_controls_locked"):
-		_player.set_controls_locked(false)
-	_update_timestop_ui()
-	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		Log.p("[Game3D] TimeStop ended")
-
-
-func _spawn_timestop_pickup() -> void:
-	_spawn_src = "spawn_timestop_pickup"
-	if _powerups_root == null or _scene_timestop == null or _in_level_break:
-		return
-	if _player_floor() == -1:
-		return
-	var lane: int = _pick_reachable_pickup_lane(powerup_spawn_z, _pickup_y_for_floor(0), 0)
-	if lane < 0:
-		return
-	var pu: Node = _scene_timestop.instantiate()
-	_powerups_root.add_child(pu)
-	var lanes := _lanes()
-	if "lane_positions" in pu:
-		pu.lane_positions = lanes
-	if "powerup_type" in pu:
-		pu.powerup_type = 4
-	if pu.has_method("setup"):
-		pu.setup(lane, powerup_spawn_z, world_speed, 0)
-	if pu.has_signal("collected"):
-		pu.collected.connect(_on_powerup_collected)
-	_banner_msg("TIMESTOP NEAR")
-	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
-		Log.p("[Game3D] TimeStop pickup spawned lane=", lane)
 
 
 # ===========================================================================
@@ -5420,7 +5280,7 @@ func _apply_safe_area_hud() -> void:
 	# Keep SCORE / battery / status (and the rest of the existing HUD offsets) inside display insets.
 	_SafeArea.pad_controls([
 		_score_label, _battery_label, _battery_bar, _sync_label, _level_label,
-		_coins_label, _bank_label, _powerup_label, _hint, _status, _timestop_btn,
+		_coins_label, _bank_label, _powerup_label, _hint, _status,
 		_double_buff_icon, _double_buff_label,
 	], _SafeArea.insets(self))
 
@@ -5870,7 +5730,7 @@ func _qa_bridge_repro_tick() -> void:
 func _qa_update_wander(delta: float) -> void:
 	if not _qa_god or _player == null:
 		return
-	if _in_level_break or _timestop_active:
+	if _in_level_break:
 		return
 	if _player.get("is_dead") == true or _player.get("controls_locked") == true:
 		return
@@ -5902,7 +5762,7 @@ func _qa_update_wander(delta: float) -> void:
 func _qa_update_ug_jump(delta: float) -> void:
 	if not _qa_god or _player == null:
 		return
-	if _in_level_break or _timestop_active or _boot_hold:
+	if _in_level_break or _boot_hold:
 		return
 	if _player.get("is_dead") == true or _player.get("controls_locked") == true:
 		return
@@ -5957,7 +5817,7 @@ func _qa_script_intro_floors() -> void:
 func _qa_update_floor_script(delta: float) -> void:
 	if not _qa_god or _player == null:
 		return
-	if _in_level_break or _timestop_active or _boot_hold:
+	if _in_level_break or _boot_hold:
 		return
 	if _player.get("is_dead") == true:
 		return
