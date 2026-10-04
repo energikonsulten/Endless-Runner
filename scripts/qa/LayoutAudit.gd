@@ -19,6 +19,14 @@ var _sum_t: float = 0.0
 var _max_items: int = 0
 var _by_level: Dictionary = {}
 var _by_src: Dictionary = {}
+var _obs_seen: Dictionary = {}
+var _obs_total: Dictionary = {}
+var _obs_rewarded: Dictionary = {}
+var _beat_scans: int = 0
+var _beat_fail: Dictionary = {}
+var _beat_fail_n: int = 0
+var _pick_seen: Dictionary = {}
+var _pick_counts: Dictionary = {}
 const DETAIL_CAP: int = 80
 
 
@@ -36,6 +44,8 @@ func _physics_process(delta: float) -> void:
 	_sum_t += delta
 	if _tick_n % 3 == 0:
 		_scan()
+	if _tick_n % 15 == 0:
+		_scan_rewards_and_beat()
 	if _sum_t >= 10.0:
 		_sum_t = 0.0
 		_summary("t10")
@@ -58,6 +68,12 @@ func summary_line() -> String:
 
 func _summary(tag: String) -> void:
 	Log.p("[LayoutAudit] ", tag, " ", summary_line())
+	var rp: PackedStringArray = []
+	for k in _obs_total.keys():
+		var tot: int = int(_obs_total[k])
+		rp.append("%s %d/%d=%.0f%%" % [k, int(_obs_rewarded.get(k, 0)), tot, 100.0 * float(_obs_rewarded.get(k, 0)) / maxf(float(tot), 1.0)])
+	Log.p("[LayoutAudit] ", tag, " reward_groups ", ", ".join(rp), " | beat_scans=", _beat_scans, " beat_fail=", _beat_fail_n,
+		" | pickups_seen ", _pick_counts)
 	if tag == "final":
 		Log.p("[LayoutAudit] by_level ", _by_level)
 		Log.p("[LayoutAudit] by_src ", _by_src)
@@ -197,3 +213,193 @@ func _scan() -> void:
 					lv, cat, ca, a["sub"], a["lane"], a["z"], (float(a["y0"]) + float(a["y1"])) * 0.5, a["src"],
 					cb, b["sub"], b["lane"], b["z"], (float(b["y0"]) + float(b["y1"])) * 0.5, b["src"]])
 	_live_pairs = now
+
+
+## Reward share (does a pickup group sit in the lane of the obstacle?) and beatability (can the
+## street obstacles in view be cleared by lane change / jump / roll?). Street obstacles only.
+func _speed() -> float:
+	return maxf(float(_game.get("world_speed")) if _game != null and _game.get("world_speed") != null else 12.0, 8.0)
+
+
+func _scan_rewards_and_beat() -> void:
+	if _obstacles == null or _coins == null:
+		return
+	var pl: Node = _game.get("_player") if _game != null else null
+	var street: bool = true
+	if pl != null and pl.get("floor_level") != null and int(pl.get("floor_level")) != 0:
+		street = false
+	var obs: Array = []
+	for c in _obstacles.get_children():
+		if not is_instance_valid(c) or not (c is Node3D) or c.is_in_group("sky_platforms"):
+			continue
+		if c.get("_active") == false or c.get("obstacle_type") == null or c.get("lane") == null:
+			continue
+		var gy: float = (c as Node3D).global_position.y
+		var fl: int = int(c.get("floor_level")) if c.get("floor_level") != null else 0
+		obs.append({"n": c, "z": (c as Node3D).global_position.z, "lane": int(c.lane), "t": int(c.obstacle_type),
+			"h": _game._obstacle_instance_half_z(c), "fl": fl, "y": gy, "id": c.get_instance_id()})
+	# pickups (gold / battery) with lane, z, y
+	var picks: Array = []
+	for c in _coins.get_children():
+		if not is_instance_valid(c) or not (c is Node3D) or (c.has_method("is_active") and not bool(c.is_active())):
+			continue
+		var cz: float = (c as Node3D).global_position.z
+		if cz < -110.0 or cz > 20.0:
+			continue
+		var gold: bool = c.has_method("is_gold_coin") and bool(c.is_gold_coin())
+		picks.append({"lane": int(c.get("lane")) if c.get("lane") != null else -1, "z": cz, "y": (c as Node3D).global_position.y})
+		var pid: int = c.get_instance_id()
+		var pk: String = "gold" if gold else "battery"
+		if not _pick_seen.has(pid) or _pick_seen[pid] != int(c.get_meta("born", 0)):
+			pass
+	# --- reward share: evaluated once per obstacle when it is 40..75 m ahead
+	for o in obs:
+		if _obs_seen.has(o["id"]) or o["z"] > -40.0 or o["z"] < -75.0:
+			continue
+		_obs_seen[o["id"]] = true
+		var key: String = "%s%s" % [["LOW", "HIGH", "FULL"][clampi(int(o["t"]), 0, 2)], "" if int(o["fl"]) == 0 else ("_UG" if int(o["fl"]) == -1 else "_F%d" % int(o["fl"]))]
+		_obs_total[key] = int(_obs_total.get(key, 0)) + 1
+		var span: float = _speed() * 0.62
+		var got: bool = false
+		for p in picks:
+			if int(p["lane"]) == int(o["lane"]) and absf(float(p["z"]) - float(o["z"])) <= span + float(o["h"]):
+				got = true
+				break
+		if got:
+			_obs_rewarded[key] = int(_obs_rewarded.get(key, 0)) + 1
+	if not street:
+		return
+	# --- beatability on the street
+	var street_obs: Array = []
+	for o in obs:
+		if int(o["fl"]) == 0 and float(o["z"]) > -100.0 and float(o["z"]) < 12.0:
+			street_obs.append(o)
+	if street_obs.size() < 2:
+		return
+	_beat_scans += 1
+	var spd: float = _speed()
+	var step: float = 0.5
+	var z_start: float = -3.0 - spd * 0.5
+	var n: int = int((100.0 - 3.0) / step)
+	# cell kinds per lane: 0 free, 1 LOW, 2 HIGH, 3 FULL
+	var cells: Array = [[], [], []]
+	var owner_id: Array = [[], [], []]
+	for l in 3:
+		cells[l].resize(n)
+		owner_id[l].resize(n)
+		for i in n:
+			cells[l][i] = 0
+			owner_id[l][i] = 0
+	# a boost pad shortly before a FULL (same lane) means its roof is a valid path
+	var pads: Array = []
+	if _portals != null:
+		for c in _portals.get_children():
+			if is_instance_valid(c) and c is Node3D and c.get("portal_kind") != null and int(c.get("portal_kind")) == 0 and c.get("lane") != null:
+				pads.append({"lane": int(c.lane), "z": (c as Node3D).global_position.z})
+	for o in street_obs:
+		var kind: int = int(o["t"]) + 1
+		if kind == 3:
+			for p in pads:
+				if int(p["lane"]) == int(o["lane"]) and float(p["z"]) > float(o["z"]) and float(p["z"]) - float(o["z"]) < float(o["h"]) + 6.0:
+					kind = 0 # roof route
+					break
+		if kind == 0:
+			continue
+		var lane: int = clampi(int(o["lane"]), 0, 2)
+		var a: int = int(floor((-3.0 - (float(o["z"]) + float(o["h"]) + 0.3)) / step))
+		var b: int = int(ceil((-3.0 - (float(o["z"]) - float(o["h"]) - 0.3)) / step))
+		for i in range(maxi(a, 0), mini(b, n - 1) + 1):
+			if kind > int(cells[lane][i]):
+				cells[lane][i] = kind
+				owner_id[lane][i] = int(o["id"])
+	var turn_steps: int = maxi(int(ceil(spd * 0.22 / step)), 1)
+	var rec: int = maxi(int(ceil(spd * 0.45 / step)), 1)
+	# state: lane * (rec+1) + cd
+	var ns: int = 3 * (rec + 1)
+	var p0: int = maxi(int(ceil((spd * 0.5) / step)), 0)
+	var cur: Array = []
+	cur.resize(ns)
+	for s in ns:
+		cur[s] = false
+	for l in 3:
+		cur[l * (rec + 1)] = true
+	# lane changes land later; keep a pending list per cell
+	var arrive: Dictionary = {}
+	var dead_at: int = -1
+	for i in range(p0, n - 1):
+		var nxt: Array = []
+		nxt.resize(ns)
+		for s in ns:
+			nxt[s] = false
+		if arrive.has(i):
+			for s in arrive[i]:
+				cur[s] = true
+		for s in ns:
+			if not cur[s]:
+				continue
+			var l: int = s / (rec + 1)
+			var cd: int = s % (rec + 1)
+			var k_now: int = int(cells[l][i])
+			var k_next: int = int(cells[l][i + 1])
+			if k_next == 3:
+				pass
+			elif k_next == 0:
+				var ncd: int = cd
+				if k_now in [1, 2]:
+					ncd = rec
+				else:
+					ncd = maxi(cd - 1, 0)
+				nxt[l * (rec + 1) + ncd] = true
+			else:
+				if k_now == k_next or k_now in [1, 2] or cd == 0:
+					nxt[l * (rec + 1) + 0] = true
+			# lane change (not while inside an action)
+			if k_now == 0:
+				for d in [-1, 1]:
+					var l2: int = l + d
+					if l2 < 0 or l2 > 2:
+						continue
+					var j: int = i + turn_steps
+					if j >= n - 1:
+						continue
+					var ok: bool = true
+					for q in range(i + 1, j + 1):
+						if int(cells[l2][q]) == 3 or (q <= i + turn_steps / 2 and int(cells[l][q]) == 3):
+							ok = false
+							break
+					if ok:
+						if not arrive.has(j):
+							arrive[j] = []
+						arrive[j].append(l2 * (rec + 1) + cd)
+		cur = nxt
+		var any: bool = false
+		for s in ns:
+			if cur[s]:
+				any = true
+				break
+		if not any and not arrive.has(i + 1):
+			var pending_later: bool = false
+			for kk in arrive.keys():
+				if int(kk) > i:
+					pending_later = true
+					break
+			if not pending_later:
+				dead_at = i + 1
+				break
+	if dead_at >= 0:
+		var ids: Array = []
+		for l in 3:
+			var v: int = int(owner_id[l][mini(dead_at, n - 1)])
+			if v != 0:
+				ids.append(v)
+		ids.sort()
+		var key2: String = str(ids)
+		if not _beat_fail.has(key2):
+			_beat_fail[key2] = true
+			_beat_fail_n += 1
+			var zz: float = -3.0 - float(dead_at) * step
+			var desc: PackedStringArray = []
+			for o in street_obs:
+				if absf(float(o["z"]) - zz) < 14.0:
+					desc.append("%s L%d z=%.1f h=%.1f" % [["LOW", "HIGH", "FULL"][clampi(int(o["t"]), 0, 2)], int(o["lane"]), float(o["z"]), float(o["h"])])
+			Log.p("[BeatFail] L%d dead at z=%.1f speed=%.1f :: %s" % [_level(), zz, spd, " | ".join(desc)])
