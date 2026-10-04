@@ -2114,6 +2114,8 @@ func _realize_coin(job: Dictionary) -> void:
 	var floor_lv := int(job.get("floor", 0))
 	var value := int(job.get("value", 1))
 	var speed := float(job.get("speed", world_speed))
+	if floor_lv == -1 and OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		Log.p("[UGCoin] realized z=%.1f lane=%d obstacle_spawn_z=%.1f" % [spawn_z, lane, obstacle_spawn_z])
 	var coin: Node = _scene_coin.instantiate()
 	if "pickup_kind" in coin:
 		coin.pickup_kind = kind
@@ -2200,6 +2202,8 @@ func _realize_speedboost(job: Dictionary) -> void:
 func _spawn_obstacle_at_exact(lane: int, floor_lv: int, scene: PackedScene, spawn_z: float, length_mul: float = 1.0) -> void:
 	if _obstacles_root == null or scene == null:
 		return
+	if floor_lv == -1 and OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		Log.p("[UGObs] decided z=%.1f lane=%d obstacle_spawn_z=%.1f" % [spawn_z, lane, obstacle_spawn_z])
 	# FULL rebuilds a hyperloop tube. Spread those; LOW/HIGH stay immediate.
 	if scene == _scene_full:
 		var job := {
@@ -2621,12 +2625,16 @@ func _on_underground_entered() -> void:
 	_ug_pattern_i = 0
 	_ug_coin_cd = 0.0
 	_ug_visit_full_logged = false
+	_ug_audit_hits = 0
+	_ug_audit_checks = 0
 	# Hide street mesh so jump camera never looks through the road slab
 	if _road and _road.has_method("set_street_layer_visible"):
 		_road.set_street_layer_visible(false)
 	_spawn_underground_reward_pack()
-	# First line is in the world before the enter shot (deferred one frame).
-	_spawn_ug_visit_wave()
+	# Two lines inside the zone the entry gates occupy (first seconds), then timed
+	# waves from obstacle_spawn_z. Coins never appear closer than this.
+	_spawn_ug_visit_wave(-40.0)
+	_spawn_ug_visit_wave(-62.0)
 	_ug_coin_cd = _ug_next_coin_gap()
 	_audio_drop_underground()
 	_banner_msg("DROPZONE")
@@ -2659,6 +2667,7 @@ func _on_underground_exited() -> void:
 		Log.p("[Game3D] UG drain=0")
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		Log.p("[Game3D] UG visit coins spawned=%d target=%d" % [_ug_visit_have(), UG_VISIT_COIN_TARGET])
+		Log.p("[UGAudit] coin-in-obstacle hits=%d checks=%d" % [_ug_audit_hits, _ug_audit_checks])
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		Log.p("[Game3D] UG batteries spawned=%d UG coins spawned=%d" % [_ug_batteries_spawned, _ug_coins_spawned])
 
@@ -2690,13 +2699,10 @@ func _ug_travel_left() -> float:
 	return spd * maxf(_underground_timer - 0.45, 0.55)
 
 
+## UG gold is decided at the obstacle spawn distance, so it scrolls in from the
+## same far zone as the gates and is visible long before the player reaches it.
 func _ug_coin_lead() -> float:
-	var spd := maxf(world_speed, 8.0)
-	var lead := clampf(spd * 0.8, 8.0, 15.0)
-	var travel := _ug_travel_left()
-	if lead > travel * 0.72:
-		lead = maxf(travel * 0.55, 4.0)
-	return lead
+	return absf(obstacle_spawn_z)
 
 
 func _ug_lane_switch_gap() -> float:
@@ -2708,14 +2714,46 @@ func _ug_next_coin_gap() -> float:
 	var remain_n := UG_VISIT_COIN_TARGET - _ug_visit_have()
 	if remain_n <= 0:
 		return 10.0
-	var remain_t := maxf(_underground_timer - 0.8, 0.35)
-	var waves := maxi(int(ceil(float(remain_n) / 4.0)), 1)
+	# Coins start at obstacle_spawn_z, so only waves decided while the player can still
+	# reach them (travel time to that Z) count. Seeds at entry cover the first seconds.
+	var reach_t := _ug_coin_lead() / maxf(world_speed, 8.0)
+	var remain_t := maxf(_underground_timer - 0.45 - reach_t, 0.35)
+	var waves := maxi(int(ceil(float(remain_n) / 3.0)), 1)
 	return clampf(remain_t / float(waves), 0.32, 1.45)
+
+
+## Debug builds only (not --perf): counts live UG gold that sits inside an obstacle.
+var _ug_audit_t: float = 0.0
+var _ug_audit_hits: int = 0
+var _ug_audit_checks: int = 0
+
+
+func _ug_overlap_audit(delta: float) -> void:
+	if not OS.is_debug_build() or OS.get_cmdline_user_args().has("--perf") or _coins_root == null:
+		return
+	_ug_audit_t -= delta
+	if _ug_audit_t > 0.0:
+		return
+	_ug_audit_t = 0.2
+	for child in _coins_root.get_children():
+		if not is_instance_valid(child) or not (child is Node3D) or child.get("lane") == null:
+			continue
+		var gold := false
+		if child.has_method("is_gold_coin"):
+			gold = bool(child.is_gold_coin())
+		elif "pickup_kind" in child:
+			gold = str(child.pickup_kind) == "coin"
+		if not gold:
+			continue
+		_ug_audit_checks += 1
+		if _ug_obstacle_overlaps(int(child.lane), (child as Node3D).global_position.z, 0.0):
+			_ug_audit_hits += 1
 
 
 func _tick_ug_visit_coins(delta: float) -> void:
 	if not _underground_active:
 		return
+	_ug_overlap_audit(delta)
 	if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
 		return
 	if _underground_timer <= 0.45:
@@ -2729,7 +2767,7 @@ func _tick_ug_visit_coins(delta: float) -> void:
 
 ## Lines, lane arcs, and one jump arc. Spread across the 15 s, not one burst.
 ## Each disc joins HEAVY_SPAWN_CAP (max 2/frame) and keeps its decided Z while queued.
-func _spawn_ug_visit_wave() -> void:
+func _spawn_ug_visit_wave(z0_in: float = 0.0) -> void:
 	if _coins_root == null or _scene_coin == null:
 		return
 	if _ug_visit_have() >= UG_VISIT_COIN_TARGET:
@@ -2737,7 +2775,7 @@ func _spawn_ug_visit_wave() -> void:
 	var prefer := 1
 	if _player != null and "lane" in _player:
 		prefer = clampi(int(_player.lane), 0, 2)
-	var z0 := -_ug_coin_lead()
+	var z0 := z0_in if z0_in < 0.0 else -_ug_coin_lead()
 	var remain := UG_VISIT_COIN_TARGET - _ug_visit_have()
 	var kind := _ug_pattern_i % 4
 	_ug_pattern_i += 1
@@ -2824,6 +2862,8 @@ func _try_ug_coin(lane: int, z: float, peak: bool) -> bool:
 		y = _ug_floor_y() + 0.55 + _jump_peak_height(1.0)
 	if _ug_gold_near(lane, z) or _pickup_blocked_by_obstacle(lane, z, y, -1):
 		return false
+	if _ug_obstacle_overlaps(lane, z, 0.7):
+		return false
 	var before := _ug_coins_spawned
 	if peak:
 		_spawn_one_coin_at_y(lane, z, y, UG_COIN_VALUE, 0, false, "coin")
@@ -2831,11 +2871,59 @@ func _try_ug_coin(lane: int, z: float, peak: bool) -> bool:
 		_spawn_one_coin(lane, z, -1, UG_COIN_VALUE, false, "coin")
 	if _ug_coins_spawned <= before:
 		return false
+	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+		Log.p("[UGCoin] decided z=%.1f lane=%d obstacle_spawn_z=%.1f timer=%.1f n=%d" % [z, lane, obstacle_spawn_z, _underground_timer, _ug_visit_have()])
 	if not _ug_visit_full_logged and _ug_visit_have() >= UG_VISIT_COIN_TARGET:
 		_ug_visit_full_logged = true
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 			Log.p("[Game3D] UG visit coins full timer_left=%.2f spawned=%d" % [_underground_timer, _ug_visit_have()])
 	return true
+
+
+## True if a UG obstacle (or a queued FULL hull) covers this lane/Z, with margin.
+func _ug_obstacle_overlaps(lane: int, z: float, margin: float = 0.7) -> bool:
+	if _obstacles_root != null:
+		for child in _obstacles_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D):
+				continue
+			if child.is_in_group("sky_platforms") or child.get("lane") == null:
+				continue
+			var cfl: int = int(child.get("floor_level")) if child.get("floor_level") != null else 0
+			if cfl != -1 or int(child.lane) != lane:
+				continue
+			if absf((child as Node3D).global_position.z - z) <= _obstacle_instance_half_z(child) + margin:
+				return true
+	for job in _pending_spawns:
+		if str(job.get("kind", "")) != "full" or int(job.get("floor", 0)) != -1:
+			continue
+		if int(job.get("lane", -1)) != lane:
+			continue
+		if absf(float(job.get("z", 0.0)) - z) <= float(job.get("half", 0.55)) + margin:
+			return true
+	return false
+
+
+## True per lane if UG gold (live or queued) sits within band of center_z.
+## Obstacle clusters use it to leave a coin lane free instead of covering the coins.
+func _ug_coin_lanes_near(center_z: float, band: float) -> Array[bool]:
+	var near: Array[bool] = [false, false, false]
+	if _coins_root != null:
+		for child in _coins_root.get_children():
+			if not is_instance_valid(child) or not (child is Node3D) or child.get("lane") == null:
+				continue
+			var gold := false
+			if child.has_method("is_gold_coin"):
+				gold = bool(child.is_gold_coin())
+			elif "pickup_kind" in child:
+				gold = str(child.pickup_kind) == "coin"
+			if gold and absf((child as Node3D).global_position.z - center_z) <= band:
+				near[clampi(int(child.lane), 0, 2)] = true
+	for job in _pending_spawns:
+		var jk := str(job.get("kind", ""))
+		if (jk == "coin" or jk == "coin_y") and int(job.get("floor", 0)) == -1:
+			if absf(float(job.get("z", 0.0)) - center_z) <= band:
+				near[clampi(int(job.get("lane", 0)), 0, 2)] = true
+	return near
 
 
 func _ug_gold_near(lane: int, z: float) -> bool:
@@ -2932,12 +3020,20 @@ func _spawn_underground_obstacle_cluster() -> void:
 		_spawn_obs_cd = maxf(_spawn_obs_cd, 0.55 if _is_hardcore else 0.75)
 		return
 	var free_lane: int = open[randi() % open.size()]
+	# Gold just decided in this band keeps its lane: no gate is placed over it.
+	var coin_near: Array[bool] = _ug_coin_lanes_near(z0, 12.0)
+	var coin_open: Array[int] = []
+	for L0 in open:
+		if coin_near[L0]:
+			coin_open.append(L0)
+	if not coin_open.is_empty():
+		free_lane = coin_open[randi() % coin_open.size()]
 	# At most two lanes blocked, same Z-band with clear free path
 	var slot: int = 0
 	var used_full: bool = false
 	var placed: int = 0
 	for L in range(3):
-		if L == free_lane or already[L]:
+		if L == free_lane or already[L] or coin_near[L]:
 			continue
 		var sc: PackedScene = _ug_typed_scene(slot) if _qa_god else _pick_ug_play_scene()
 		slot += 1
@@ -2969,7 +3065,8 @@ func _spawn_underground_obstacle_cluster() -> void:
 			var sc2: PackedScene = _ug_typed_scene(2) if _qa_god else _pick_ug_play_scene()
 			if sc2 == _scene_full and used_full:
 				sc2 = _scene_high if _scene_high else _scene_low
-			_spawn_obstacle_at(mid, -1, sc2, z2)
+			if not _ug_coin_lanes_near(z2, 12.0)[mid]:
+				_spawn_obstacle_at(mid, -1, sc2, z2)
 	# Cluster cd is a floor; main loop applies UG density after this returns
 	_spawn_obs_cd = maxf(_spawn_obs_cd, 0.55 if _is_hardcore else 0.75)
 

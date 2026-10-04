@@ -205,6 +205,35 @@ func _log_camera_offset(shot: String) -> void:
 	var scr: Vector2 = cam.unproject_position(chest)
 	var in_frame: bool = not cam.is_position_behind(chest) and get_viewport().get_visible_rect().has_point(scr)
 	Log.p("[CamCheck] ", shot, " dx=%.3f bias=%.3f resid=%.3f shake=%.2f robot_in_frame=%s rx=%.0f ry=%.0f" % [dx, bias, dx - bias, shake, str(in_frame), scr.x, scr.y])
+	_log_ug_coin_distances(shot, player, cam)
+
+
+## UG gold vs obstacles: distance ahead of the player and whether each is on screen.
+func _log_ug_coin_distances(shot: String, player: Node3D, cam: Camera3D) -> void:
+	var tree := get_tree()
+	var vp := get_viewport().get_visible_rect()
+	var n := 0
+	var on_screen := 0
+	var far_d := 0.0
+	var near_d := 1.0e9
+	for c in tree.get_nodes_in_group("gold_coins"):
+		if not (c is Node3D) or c.get("floor_level") == null or int(c.get("floor_level")) != -1:
+			continue
+		var d: float = player.global_position.z - (c as Node3D).global_position.z
+		if d < 0.0:
+			continue
+		n += 1
+		far_d = maxf(far_d, d)
+		near_d = minf(near_d, d)
+		if not cam.is_position_behind((c as Node3D).global_position) and vp.has_point(cam.unproject_position((c as Node3D).global_position)):
+			on_screen += 1
+	if n == 0:
+		return
+	var obs_far := 0.0
+	for o in tree.get_nodes_in_group("obstacles"):
+		if o is Node3D and o.get("floor_level") != null and int(o.get("floor_level")) == -1:
+			obs_far = maxf(obs_far, player.global_position.z - (o as Node3D).global_position.z)
+	Log.p("[UGShot] ", shot, " ug_coins_ahead=%d on_screen=%d coin_ahead_m=%.1f..%.1f farthest_ug_obstacle_m=%.1f" % [n, on_screen, near_d, far_d, obs_far])
 
 # ===========================================================================
 # Internals
