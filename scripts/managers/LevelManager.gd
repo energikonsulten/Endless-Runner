@@ -66,8 +66,19 @@ func _process(delta: float) -> void:
 # Publik API
 # ===========================================================================
 
+## QA only (debug build): --qa-level=N starts the run on level N (magnet / spawn checks at L5, L10).
+static func _qa_start_level() -> int:
+	if not OS.is_debug_build():
+		return 1
+	for a in OS.get_cmdline_user_args():
+		var s: String = str(a).strip_edges().to_lower()
+		if s.begins_with("--qa-level="):
+			return clampi(int(s.get_slice("=", 1)), 1, 40)
+	return 1
+
+
 func start_run() -> void:
-	current_level = 1
+	current_level = _qa_start_level()
 	_level_elapsed = 0.0
 	_run_active = true
 	_progression_paused = false
@@ -76,7 +87,7 @@ func start_run() -> void:
 	var speed := get_speed_for_level(current_level)
 	speed_changed.emit(speed)
 	level_changed.emit(current_level, speed)
-	_analytics_log("level_manager", {"action": "run_start", "level": 1, "speed": speed})
+	_analytics_log("level_manager", {"action": "run_start", "level": current_level, "speed": speed})
 	Log.p("[LevelManager] run start — level 1, speed=", speed)
 
 

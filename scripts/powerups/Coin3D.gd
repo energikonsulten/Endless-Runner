@@ -35,6 +35,11 @@ var _scroll_speed: float = -1.0
 var magnet_target: Node3D = null
 @export var magnet_speed: float = 18.0
 @export var magnet_radius: float = 8.0
+## Fas 56: level scaling (range and pull x this) and scroll compensation for pickups behind the player.
+var magnet_level_mul: float = 1.0
+var magnet_compensate: bool = true
+## Beyond the base radius only pulls on about the same floor (street / bridge / UG are 2.5-12 m apart).
+const MAGNET_EXT_MAX_DY: float = 3.5
 
 var _pooled: bool = false
 var _active: bool = true
@@ -91,8 +96,17 @@ func _physics_process(delta: float) -> void:
 
 	if magnet_target != null and is_instance_valid(magnet_target):
 		var to_target: Vector3 = magnet_target.global_position - global_position
-		if to_target.length() <= magnet_radius:
-			global_position += to_target.normalized() * magnet_speed * delta
+		var dist_t: float = to_target.length()
+		var in_zone: bool = dist_t <= magnet_radius
+		if not in_zone and magnet_level_mul > 1.0 and dist_t <= magnet_radius * magnet_level_mul \
+				and absf(to_target.y) <= MAGNET_EXT_MAX_DY:
+			in_zone = true
+		if in_zone:
+			# Pickups behind the player (to_target.z < 0) would otherwise be scrolled away faster
+			# than the pull at high levels. Cancel the world scroll for them while the magnet holds them.
+			if magnet_compensate and speed > 0.0 and to_target.z < 0.0:
+				global_position.z -= speed * delta
+			global_position += to_target.normalized() * magnet_speed * magnet_level_mul * delta
 			var chest_y: float = magnet_target.global_position.y + 0.7
 			global_position.y = lerpf(global_position.y, chest_y, delta * 6.0)
 
@@ -151,8 +165,10 @@ func is_active() -> bool:
 	return _active and not _collected
 
 
-func set_magnet_target(target: Node3D) -> void:
+func set_magnet_target(target: Node3D, level_mul: float = 1.0, compensate: bool = true) -> void:
 	magnet_target = target
+	magnet_level_mul = maxf(level_mul, 1.0)
+	magnet_compensate = compensate
 
 
 func clear_magnet_target() -> void:

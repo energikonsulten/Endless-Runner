@@ -366,6 +366,7 @@ func _process(delta: float) -> void:
 	_qa_update_wander(delta)
 	_qa_update_floor_script(delta)
 	_qa_update_ug_jump(delta)
+	_qa_magnet_test_tick(delta)
 
 	if _is_ramping:
 		_update_ramp(delta)
@@ -645,7 +646,11 @@ func _start_run(from_boot: bool = false) -> void:
 		world_speed = base_world_speed
 
 	_apply_world_speed()
-	_apply_environment_for_level(1)
+	var start_lv: int = 1
+	if _level_manager and "current_level" in _level_manager:
+		start_lv = maxi(int(_level_manager.current_level), 1)
+	_push_magnet_level(start_lv)
+	_apply_environment_for_level(start_lv)
 
 	if _death_screen and _death_screen.has_method("hide_screen"):
 		_death_screen.hide_screen()
@@ -948,6 +953,7 @@ func _wire_level_manager() -> void:
 
 
 func _on_level_changed(new_level: int, speed: float) -> void:
+	_push_magnet_level(new_level)
 	if _is_game_over or _in_level_break:
 		return
 	_ach_report_level(new_level)
@@ -5105,6 +5111,95 @@ func _update_hud() -> void:
 		# Keep screenshot meta fresh for auto captures
 		if Engine.get_process_frames() % 30 == 0:
 			_shots_meta_now()
+
+
+## Fas 56: the magnet's range and pull follow the level (PowerUpController3D.magnet_scale()).
+func _push_magnet_level(level: int) -> void:
+	if _powerups == null or not _powerups.has_method("set_magnet_level"):
+		return
+	if OS.is_debug_build() and "magnet_legacy" in _powerups:
+		_powerups.magnet_legacy = _cli_flag("--qa-magnet-legacy")
+	_powerups.set_magnet_level(level)
+
+
+## --qa --qa-magnet-test: every ~9 s on the street, 12 gold coins / batteries are put 2-7.5 m BEHIND the
+## player, the magnet is switched on and the pickups that reach the player within 3 s are counted.
+var _qa_mt_state: int = 0 # 0 idle, 1 wait build, 2 measuring
+var _qa_mt_t: float = 6.0
+var _qa_mt_set: Array = []
+var _qa_mt_got: Array = [0, 0]
+var _qa_mt_pre: Dictionary = {}
+var _qa_mt_cycles: int = 0
+
+
+func _qa_magnet_test_tick(delta: float) -> void:
+	if not _qa_god or _powerups == null or _player == null or not _cli_flag("--qa-magnet-test"):
+		return
+	if _in_level_break or _boot_hold or _player_floor() != 0:
+		return
+	_qa_mt_t -= delta
+	match _qa_mt_state:
+		0:
+			if _qa_mt_t > 0.0:
+				return
+			_qa_mt_pre.clear()
+			for c in _coins_root.get_children():
+				if c.has_method("is_active") and c.is_active():
+					_qa_mt_pre[c.get_instance_id()] = true
+			for i in 12:
+				_spawn_one_coin(i % 3, -40.0 - 4.0 * float(i), 0, 1, false, "coin" if i % 2 == 0 else "battery")
+			_qa_mt_state = 1
+			_qa_mt_t = 0.5
+		1:
+			if _qa_mt_t > 0.0:
+				return
+			_qa_mt_set.clear()
+			_qa_mt_got = [0, 0]
+			var offs: Array = [2.0, 4.0, 6.0, 7.5]
+			var idx: int = 0
+			for c in _coins_root.get_children():
+				if _qa_mt_pre.has(c.get_instance_id()) or not c.has_method("is_gold_coin") or not c.is_active():
+					continue
+				if c.global_position.y > 2.0:
+					continue
+				c.global_position.z = _player.global_position.z + float(offs[idx % 4])
+				idx += 1
+				var gold: bool = c.is_gold_coin()
+				_qa_mt_set.append(c)
+				c.collected.connect(func(_a: int) -> void: _qa_mt_got[0 if gold else 1] += 1, CONNECT_ONE_SHOT)
+			var gold_n: int = 0
+			for c in _qa_mt_set:
+				if c.is_gold_coin():
+					gold_n += 1
+			_qa_mt_pre["gold"] = gold_n
+			_qa_mt_pre["bat"] = _qa_mt_set.size() - gold_n
+			if _powerups.has_method("activate"):
+				_powerups.activate(PowerUp.Type.MAGNET, 8.0)
+			_qa_mt_state = 2
+			_qa_mt_t = 3.0
+		2:
+			if _qa_mt_t > 0.0:
+				return
+			var lv: int = int(_level_manager.current_level) if _level_manager and "current_level" in _level_manager else 1
+			var sc: float = _powerups.magnet_scale() if _powerups.has_method("magnet_scale") else 1.0
+			Log.p("[MagnetTest] level=", lv, " speed=", "%.1f" % world_speed, " scale=", "%.2f" % sc,
+				" radius=", "%.1f" % (8.0 * sc), " pull=", "%.1f" % (18.0 * sc),
+				" legacy=", _powerups.get("magnet_legacy"),
+				" placed_behind=", _qa_mt_set.size(), " gold=", _qa_mt_got[0], "/", _qa_mt_pre.get("gold", 0),
+				" battery=", _qa_mt_got[1], "/", _qa_mt_pre.get("bat", 0),
+				" reached=", _qa_mt_got[0] + _qa_mt_got[1], "/", _qa_mt_set.size())
+			# A pickup that is still alive near the player is a real miss. Pooled batteries that were
+			# collected and re-issued far ahead are not.
+			var missed: int = 0
+			for c in _qa_mt_set:
+				if is_instance_valid(c) and c.is_active() and absf(c.global_position.z - _player.global_position.z) < 20.0:
+					missed += 1
+					Log.p("[MagnetTest] MISSED ", "gold" if c.is_gold_coin() else "battery", " pos=", c.global_position,
+						" player=", _player.global_position, " target=", c.magnet_target != null)
+			Log.p("[MagnetTest] level=", lv, " legacy=", _powerups.get("magnet_legacy"), " still_behind_player=", missed)
+			_qa_mt_cycles += 1
+			_qa_mt_state = 0
+			_qa_mt_t = 6.0
 
 
 func _cli_wants_qa() -> bool:

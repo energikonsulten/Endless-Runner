@@ -156,11 +156,37 @@ func clear_all() -> void:
 	extra_lives_changed.emit(0)
 
 
+## Fas 56: range and pull grow with the level: 1 + 0.08 * (level - 1), capped at MAGNET_SCALE_CAP.
+## Duration is not touched. Game3D pushes the level through set_magnet_level().
+const MAGNET_SCALE_PER_LEVEL: float = 0.08
+const MAGNET_SCALE_CAP: float = 2.0
+var magnet_level: int = 1
+## QA only (--qa-magnet-legacy): the 0.2.11 behaviour (no scaling, no scroll compensation).
+var magnet_legacy: bool = false
+
+
+func magnet_scale() -> float:
+	if magnet_legacy:
+		return 1.0
+	return minf(1.0 + MAGNET_SCALE_PER_LEVEL * float(maxi(magnet_level, 1) - 1), MAGNET_SCALE_CAP)
+
+
+func set_magnet_level(level: int) -> void:
+	var changed: bool = level != magnet_level
+	magnet_level = maxi(level, 1)
+	if changed and is_active(PowerUp.Type.MAGNET):
+		apply_magnet_to_active()
+
+
+func _bind_magnet(coin: Node) -> void:
+	coin.set_magnet_target(_player, magnet_scale(), not magnet_legacy)
+
+
 func on_coin_spawned(coin: Node) -> void:
 	if not is_active(PowerUp.Type.MAGNET):
 		return
 	if coin != null and coin.has_method("set_magnet_target") and _player != null:
-		coin.set_magnet_target(_player)
+		_bind_magnet(coin)
 
 
 func apply_magnet_to_active() -> void:
@@ -168,7 +194,7 @@ func apply_magnet_to_active() -> void:
 		return
 	for c in _coins_root.get_children():
 		if c.has_method("set_magnet_target") and c.has_method("is_active") and c.is_active():
-			c.set_magnet_target(_player)
+			_bind_magnet(c)
 
 
 func clear_magnet_on_active() -> void:
