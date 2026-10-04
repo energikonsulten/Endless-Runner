@@ -530,6 +530,9 @@ func _update_warn_pulse(delta: float) -> void:
 			shaft_idle.scale = Vector3.ONE
 
 
+var _floor_skip_logged: bool = false
+
+
 func is_jump_boost() -> bool:
 	return portal_kind == Kind.RAMP_UP or portal_kind == Kind.SKY_RAMP
 
@@ -572,6 +575,9 @@ func _try_use(body: Node) -> void:
 	if is_jump_boost():
 		var pfl: Variant = body.get("floor_level")
 		if pfl != null and int(pfl) != 0:
+			if not _floor_skip_logged and OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
+				_floor_skip_logged = true
+				Log.p("[JumpAudit] PAD_IGNORED player floor=%d pad kind=%d (pad is on the street floor)" % [int(pfl), portal_kind as int])
 			return
 	# Lane check — must be roughly on same lane
 	var p_lane: Variant = body.get("lane")
