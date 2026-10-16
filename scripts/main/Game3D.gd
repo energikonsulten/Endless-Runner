@@ -313,6 +313,9 @@ func _ready() -> void:
 	_qa_hud_demo = OS.is_debug_build() and _cli_flag("--qa-hud-demo")
 	_qa_hud_audit = OS.is_debug_build() and _cli_flag("--qa-hud-audit")
 	_apply_safe_area_hud()
+	# Store screenshots (debug only): hide the debug status line, nothing else.
+	if OS.is_debug_build() and _cli_flag("--store-shots") and _status:
+		_status.visible = false
 	# Build world frozen under a loading overlay so first frames can render
 	_show_run_loading("LOADING RUN…")
 	_start_run(true)

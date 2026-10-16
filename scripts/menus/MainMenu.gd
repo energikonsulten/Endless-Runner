@@ -111,6 +111,8 @@ func _ready() -> void:
 	# Warm Game3D + character assets in background so Casual/Hardcore starts faster
 	call_deferred("_begin_game_warmup")
 	# QA safety net: buttons exist; skip mode-select (Casual unless --hardcore)
+	if OS.is_debug_build() and not _cli_wants_qa() and "--store-shots" in OS.get_cmdline_user_args():
+		_store_shot_menu()
 	if _cli_wants_qa():
 		var hardcore := _cli_wants_hardcore()
 		Log.p("[MainMenu] QA safety → ", "Hardcore" if hardcore else "Casual", " (skip mode-select)")
@@ -387,6 +389,16 @@ func _highscore_best() -> int:
 
 func _save() -> Node:
 	return get_node_or_null("/root/SaveManager")
+
+
+## Debug-only store screenshot of the menu, then quit.
+func _store_shot_menu() -> void:
+	await get_tree().create_timer(5.0).timeout
+	var sc := get_node_or_null("/root/ScreenshotCapture")
+	if sc and sc.has_method("capture"):
+		await sc.capture("store_menu")
+	await get_tree().create_timer(1.0).timeout
+	get_tree().quit()
 
 
 func _cli_wants_qa() -> bool:
