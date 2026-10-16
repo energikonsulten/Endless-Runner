@@ -50,6 +50,7 @@ func _ready() -> void:
 		_skins_btn.pressed.connect(_on_skins)
 	if _shop_btn:
 		_shop_btn.pressed.connect(_on_iap_shop)
+		_shop_btn.visible = not (not OS.is_debug_build() or "--force-release-ui" in OS.get_cmdline_user_args())
 	if _scoreboards_btn:
 		_scoreboards_btn.pressed.connect(_on_scoreboards)
 		_scoreboards_btn.disabled = false

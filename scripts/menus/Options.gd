@@ -50,6 +50,12 @@ func _ready() -> void:
 		_shop_btn.pressed.connect(_on_shop)
 	if _restore_btn:
 		_restore_btn.pressed.connect(_on_restore)
+	# Release: no IAP shop / restore (mock billing only).
+	if (not OS.is_debug_build() or "--force-release-ui" in OS.get_cmdline_user_args()):
+		if _shop_btn:
+			_shop_btn.visible = false
+		if _restore_btn:
+			_restore_btn.visible = false
 	if _back_btn:
 		_back_btn.pressed.connect(_on_back)
 		_back_btn.grab_focus()

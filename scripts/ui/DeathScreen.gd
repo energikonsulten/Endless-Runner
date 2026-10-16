@@ -290,6 +290,11 @@ func _refresh_reward_buttons() -> void:
 			_reward_coins_btn.text = "▶ Watch: Double Coins (0)"
 		else:
 			_reward_coins_btn.text = "▶ Watch: Double Coins (+%d)" % _last_run_coins
+	# Release: mock rewards are instant, so drop the "Watch:" wording.
+	if (not OS.is_debug_build() or "--force-release-ui" in OS.get_cmdline_user_args()):
+		for b in [_reward_life_btn, _reward_coins_btn]:
+			if b and "Watch: " in b.text:
+				b.text = b.text.substr(b.text.find("Watch: ") + 7)
 
 
 func _are_ads_removed() -> bool:

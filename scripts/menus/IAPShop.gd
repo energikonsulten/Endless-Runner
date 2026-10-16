@@ -16,6 +16,9 @@ const MENU_SCENE := "res://scenes/menus/MainMenu.tscn"
 
 
 func _ready() -> void:
+	if (not OS.is_debug_build() or "--force-release-ui" in OS.get_cmdline_user_args()):
+		get_tree().change_scene_to_file.call_deferred(MENU_SCENE)
+		return
 	if _remove_ads_btn:
 		_remove_ads_btn.pressed.connect(_on_buy_remove_ads)
 	if _coins_btn:
@@ -64,7 +67,7 @@ func _refresh_ui() -> void:
 	if iap and "use_mock" in iap:
 		mock = bool(iap.use_mock)
 	if _mock_hint:
-		_mock_hint.visible = mock
+		_mock_hint.visible = mock and not (not OS.is_debug_build() or "--force-release-ui" in OS.get_cmdline_user_args())
 		_mock_hint.text = "MOCK mode: purchases are free and simulated (see docs/IAP.md)"
 
 	# Remove Ads

@@ -86,6 +86,8 @@ var _native: Object = null
 
 func _ready() -> void:
 	initialize()
+	if OS.is_debug_build() and "--selftest-release-ui" in OS.get_cmdline_user_args():
+		_selftest_release_ui.call_deferred()
 
 
 # ===========================================================================
@@ -142,6 +144,11 @@ func set_ads_removed(removed: bool) -> void:
 	ads_availability_changed.emit(removed)
 
 
+## Release (or debug --force-release-ui): mock ads never show an ad-like delay/screen.
+func is_release_ui() -> bool:
+	return (not OS.is_debug_build() or "--force-release-ui" in OS.get_cmdline_user_args())
+
+
 func is_mock() -> bool:
 	return use_mock
 
@@ -164,6 +171,8 @@ func is_rewarded_ready() -> bool:
 
 ## Anropa vid död. Räknar dödsfall och avgör om interstitial ska visas.
 func should_show_interstitial_on_death() -> bool:
+	if use_mock and is_release_ui():
+		return false
 	if are_ads_removed():
 		return false
 	if _showing:
@@ -188,6 +197,9 @@ func load_interstitial() -> void:
 ## Visa interstitial. on_closed anropas alltid när annonsen stängs
 ## (eller omedelbart om ads removed / ej redo / fail).
 func show_interstitial(on_closed: Callable = Callable()) -> void:
+	if use_mock and is_release_ui():
+		_call_cb(on_closed)
+		return
 	if are_ads_removed():
 		_log("interstitial skippad (ads removed)")
 		_call_cb(on_closed)
@@ -298,7 +310,10 @@ func _mock_show_rewarded(reward_type: String) -> void:
 			mock_rewarded_extra_life_cap
 		)
 	_log("MOCK rewarded '%s' (%ss, prior_uses=%d)…" % [reward_type, str(wait_s), _pending_extra_life_uses])
-	await get_tree().create_timer(wait_s).timeout
+	if is_release_ui():
+		await get_tree().process_frame
+	else:
+		await get_tree().create_timer(wait_s).timeout
 	# Mock: alltid ge belöning (som att användaren tittade klart)
 	_grant_reward(reward_type, 1)
 	_on_rewarded_closed()
@@ -467,3 +482,50 @@ func get_status() -> Dictionary:
 		"interstitial_id": get_interstitial_unit_id(),
 		"rewarded_id": get_rewarded_unit_id(),
 	}
+
+
+## Debug-only check (--selftest-release-ui): ad timings + menu/options visibility + no MOCK text.
+func _selftest_release_ui() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var shown := [false]
+	var on_shown := func() -> void: shown[0] = true
+	interstitial_shown.connect(on_shown)
+	var r := {"release_ui": is_release_ui()}
+	for kind in ["life", "coins", "inter"]:
+		var done := [false, false]
+		var t0 := Time.get_ticks_msec()
+		var earned := func(_t: String, _a: int) -> void: done[1] = true
+		var closed := func() -> void: done[0] = true
+		match kind:
+			"life": show_rewarded_extra_life(earned, closed, 0)
+			"coins": show_rewarded_double_coins(earned, closed)
+			"inter": show_interstitial(closed)
+		while not done[0]:
+			await get_tree().process_frame
+		r[kind + "_ms"] = Time.get_ticks_msec() - t0
+		r[kind + "_earned"] = done[1]
+	r["inter_shown"] = shown[0]
+	r["interstitial_on_death"] = should_show_interstitial_on_death()
+	interstitial_shown.disconnect(on_shown)
+	var opt: Node = load("res://scenes/menus/Options.tscn").instantiate()
+	get_tree().root.add_child(opt)
+	await get_tree().process_frame
+	var sb := opt.get_node_or_null("Center/Panel/Scroll/VBox/ShopButton") as CanvasItem
+	var rb := opt.get_node_or_null("Center/Panel/Scroll/VBox/RestoreButton") as CanvasItem
+	r["options_shop_visible"] = sb != null and sb.visible
+	r["options_restore_visible"] = rb != null and rb.visible
+	opt.queue_free()
+	var cs := get_tree().current_scene
+	var shop := cs.get_node_or_null("%ShopButton") if cs else null
+	if shop == null and cs:
+		shop = cs.find_child("ShopButton", true, false)
+	r["menu_shop_visible"] = shop != null and (shop as CanvasItem).is_visible_in_tree()
+	var mock_hits := []
+	var stack: Array = [get_tree().root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if (n is Label or n is Button) and (n as CanvasItem).is_visible_in_tree() and "MOCK" in str(n.text).to_upper():
+			mock_hits.append(str(n.get_path()))
+	r["visible_mock_text"] = mock_hits
+	print("SELFTEST_RELEASE_UI ", JSON.stringify(r))
