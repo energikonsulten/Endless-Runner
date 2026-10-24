@@ -185,6 +185,7 @@ func _ready() -> void:
 		_trail.emitting = false
 		_trail.visible = false
 	_ensure_contact_shadow()
+	_ensure_ug_shadow_blob()
 
 	_setup_cyber_runner()
 	if not _use_model:
@@ -1887,6 +1888,66 @@ func _ensure_contact_shadow() -> void:
 	mat.no_depth_test = false
 	sh.material_override = mat
 	add_child(sh)
+
+## Fas 60 (UG contrast step 1): soft dark radial blob under the feet, Underground only.
+## Visual only: top_level so jump/roll/visual tilt never move it off the floor; no
+## collision, no shadow casting. Hidden by default; Game3D fades it via update_ug_shadow_blob().
+const UG_BLOB_SIZE := 1.25
+const UG_BLOB_ALPHA := 0.62
+var _ug_blob: MeshInstance3D = null
+var _ug_blob_mat: StandardMaterial3D = null
+var _ug_blob_a: float = 0.0
+
+
+func _ensure_ug_shadow_blob() -> void:
+	if _ug_blob != null:
+		return
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 1.0))
+	grad.set_color(1, Color(0, 0, 0, 0.0))
+	grad.add_point(0.55, Color(0, 0, 0, 0.55))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 128
+	tex.height = 128
+	var quad := PlaneMesh.new()
+	quad.size = Vector2(UG_BLOB_SIZE, UG_BLOB_SIZE * 1.15)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.albedo_color = Color(1, 1, 1, 0.0)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.disable_receive_shadows = true
+	var b := MeshInstance3D.new()
+	b.name = "UGShadowBlob"
+	b.mesh = quad
+	b.material_override = mat
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.top_level = true
+	b.visible = false
+	add_child(b)
+	_ug_blob = b
+	_ug_blob_mat = mat
+	_ug_blob_a = 0.0
+
+
+## Called every frame by Game3D._update_underground_env (same hook/k as the UG fog).
+func update_ug_shadow_blob(in_ug: bool, k: float) -> void:
+	if _ug_blob == null or _ug_blob_mat == null:
+		return
+	_ug_blob_a = lerpf(_ug_blob_a, 1.0 if in_ug else 0.0, clampf(k, 0.0, 1.0))
+	if not in_ug and _ug_blob_a < 0.02:
+		_ug_blob_a = 0.0
+	if _ug_blob_a <= 0.0:
+		_ug_blob.visible = false
+		return
+	_ug_blob.visible = true
+	_ug_blob_mat.albedo_color = Color(1, 1, 1, UG_BLOB_ALPHA * _ug_blob_a)
+	# Floor surface, not body height (stays put during jumps; UG floor = floor_y_underground).
+	_ug_blob.global_position = Vector3(global_position.x, floor_y_underground + 0.04, global_position.z + 0.05)
 
 
 func _ensure_antenna() -> void:

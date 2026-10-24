@@ -3551,6 +3551,9 @@ func _update_underground_env(delta: float) -> void:
 			model.call("set_emission_boost", 0.9 if ug_sil else 0.4)
 		elif model and "emission_boost" in model:
 			model.set("emission_boost", 0.9 if ug_sil else 0.4)
+		# Fas 60: UG-only soft shadow blob, faded with the same k as fog/ambient (no pop).
+		if _player.has_method("update_ug_shadow_blob"):
+			_player.update_ug_shadow_blob(fl == -1, k)
 
 
 func _spawn_coin() -> void:
