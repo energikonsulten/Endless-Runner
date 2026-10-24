@@ -49,3 +49,8 @@ builds\EndlessRunner-release-0.2.16-code18.aab, 131,803,422 B,
 SHA256 20ECE2A00BC9DE34138E0C6EC682477951FF5D142F162A71635D3ECF4158436F,
 manifest 0.2.16 / 18, only VIBRATE, jarsigner: jar verified. export_presets.cfg bumped (not committed).
 osv-scanner: not installed, not downloaded.
+## T9 note (Director, 2026-10-24)
+In the 0.2.15/0.2.16 release (instant path, `is_release_ui()`), `ad_rewarded_earned` is NOT an ad view:
+no video is shown, the mock reward is granted after one frame. Treat `revive_used {source:"instant_release"}`
+as the revive signal and ignore that `ad_rewarded_earned` row for ad metrics. The duplicate row is cleaned up
+in 0.3.0 when AdManager is rewritten.
