@@ -202,7 +202,7 @@ func _go_menu() -> void:
 		Log.p("[LoadingScreen] selftest-hud → Game3D (not --qa)")
 		get_tree().change_scene_to_file("res://scenes/main/Game3D.tscn")
 		return
-	if _cli_wants_qa():
+	if _cli_wants_qa() or (OS.is_debug_build() and _cli_flag("--selftest-retention")):
 		var hardcore := _cli_wants_hardcore()
 		var gm := get_node_or_null("/root/GameMode")
 		if gm and gm.has_method("set_mode"):

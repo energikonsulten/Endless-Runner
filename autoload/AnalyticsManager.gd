@@ -27,6 +27,11 @@ const EVT_MENU := "menu_action"
 const EVT_DROP_OFF := "drop_off"
 const EVT_PLAY_AGAIN := "play_again"
 const EVT_QUIT_TO_MENU := "quit_to_menu"
+## 0.2.16 retention events (local NDJSON only, no provider / network)
+const EVT_FIRST_OPEN := "first_open"
+const EVT_UPGRADE_PURCHASED := "upgrade_purchased"
+const EVT_DOUBLE_COINS_CLAIMED := "double_coins_claimed"
+const EVT_REVIVE_USED := "revive_used"
 
 var session_id: String = ""
 var session_started_unix: float = 0.0
@@ -37,9 +42,16 @@ var _current_run_id: int = 0
 var _run_active: bool = false
 var _last_screen: String = "unknown"
 var _provider: RefCounted = null ## valfri AnalyticsProvider
+## 0.2.16 retention events. false = exact pre-0.2.16 log form (no new events/fields, no install claim).
+var retention_events_enabled: bool = true
+var _run_seq: int = 0
+var _run_key: String = "" ## live run id "<session>_r<n>" (retention on)
+var _last_run_key: String = "" ## id of the run that last wrote run_end (post-run claims)
 
 
 func _ready() -> void:
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--retention-events-off"):
+		retention_events_enabled = false
 	_ensure_dir()
 	_start_session()
 	# Catch app close / scene tree quit
@@ -82,7 +94,24 @@ func _start_session() -> void:
 		"platform": OS.get_name(),
 		"engine": Engine.get_version_info(),
 	})
+	if retention_events_enabled:
+		_run_seq = 0
+		_run_key = ""
+		_maybe_log_first_open()
 	_update_index()
+
+
+func _maybe_log_first_open() -> void:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm == null or not sm.has_method("claim_first_open"):
+		return
+	if not bool(sm.claim_first_open()):
+		return
+	var iu: int = int(sm.get_install_unix())
+	log_event(EVT_FIRST_OPEN, {
+		"install_unix": iu,
+		"install_date": Time.get_datetime_string_from_unix_time(iu) + "Z",
+	})
 
 
 func end_session(reason: String = "unknown") -> void:
@@ -117,7 +146,21 @@ func set_screen(screen_name: String) -> void:
 # Run / gameplay API
 # ===========================================================================
 
-func log_run_start(meta: Dictionary = {}) -> void:
+func log_run_start(meta: Dictionary = {}, continue_of: String = "") -> void:
+	if retention_events_enabled:
+		# A revive continues the same play-through: new run_id, runs_this_session unchanged.
+		if continue_of == "":
+			runs_this_session += 1
+		_run_seq += 1
+		_run_key = "%s_r%d" % [session_id, _run_seq]
+		_run_active = true
+		_last_screen = "game"
+		var rp := {"run_id": _run_key, "runs_this_session": runs_this_session}
+		rp.merge(meta, true)
+		if continue_of != "":
+			rp["continue_of"] = continue_of
+		log_event(EVT_RUN_START, rp)
+		return
 	runs_this_session += 1
 	_current_run_id += 1
 	_run_active = true
@@ -131,6 +174,14 @@ func log_run_start(meta: Dictionary = {}) -> void:
 
 
 func log_run_end(meta: Dictionary = {}) -> void:
+	if retention_events_enabled:
+		var ep := {"run_id": _run_key}
+		ep.merge(meta, true)
+		log_event(EVT_RUN_END, ep)
+		_last_run_key = _run_key
+		_run_key = ""
+		_run_active = false
+		return
 	_run_active = false
 	var payload := {"run_id": _current_run_id}
 	payload.merge(meta, true)
@@ -139,6 +190,13 @@ func log_run_end(meta: Dictionary = {}) -> void:
 
 ## Var spelaren dog — nivå, distans, score, orsak, flags.
 func log_death(payload: Dictionary) -> void:
+	if retention_events_enabled:
+		# Unknown cause never silently becomes "obstacle".
+		var dp := {"run_id": _run_key, "cause": str(payload.get("cause", "unknown"))}
+		dp.merge(payload, true)
+		log_event(EVT_DEATH, dp)
+		_run_active = false
+		return
 	var p := {
 		"run_id": _current_run_id,
 		"cause": str(payload.get("cause", "obstacle")),
@@ -150,7 +208,7 @@ func log_death(payload: Dictionary) -> void:
 
 func log_powerup(type: int, type_name: String = "", extra: Dictionary = {}) -> void:
 	var p := {
-		"run_id": _current_run_id,
+		"run_id": _rid(),
 		"type": type,
 		"type_name": type_name if type_name != "" else _powerup_name(type),
 	}
@@ -160,7 +218,7 @@ func log_powerup(type: int, type_name: String = "", extra: Dictionary = {}) -> v
 
 func log_level_reached(level: int, speed: float = 0.0) -> void:
 	log_event(EVT_LEVEL_REACHED, {
-		"run_id": _current_run_id,
+		"run_id": _rid(),
 		"level": level,
 		"speed": speed,
 	})
@@ -168,14 +226,14 @@ func log_level_reached(level: int, speed: float = 0.0) -> void:
 
 func log_level_complete(level: int) -> void:
 	log_event(EVT_LEVEL_COMPLETE, {
-		"run_id": _current_run_id,
+		"run_id": _rid(),
 		"level": level,
 	})
 
 
 func log_coins(amount: int, run_total: int = -1, bank_total: int = -1) -> void:
 	log_event(EVT_COIN, {
-		"run_id": _current_run_id,
+		"run_id": _rid(),
 		"amount": amount,
 		"run_total": run_total,
 		"bank_total": bank_total,
@@ -187,12 +245,12 @@ func log_highscore(board: String, score: int, is_new: bool = true) -> void:
 		"board": board,
 		"score": score,
 		"is_new": is_new,
-		"run_id": _current_run_id,
+		"run_id": _rid(),
 	})
 
 
 func log_play_again() -> void:
-	log_event(EVT_PLAY_AGAIN, {"run_id": _current_run_id, "runs_this_session": runs_this_session})
+	log_event(EVT_PLAY_AGAIN, {"run_id": _rid(), "runs_this_session": runs_this_session})
 
 
 func log_quit_to_menu(from: String = "game") -> void:
@@ -200,11 +258,76 @@ func log_quit_to_menu(from: String = "game") -> void:
 		log_event(EVT_DROP_OFF, {
 			"reason": "quit_to_menu_mid_run",
 			"from": from,
-			"run_id": _current_run_id,
+			"run_id": _rid(),
 		})
 	log_event(EVT_QUIT_TO_MENU, {"from": from})
 	_last_screen = "main_menu"
 	_run_active = false
+
+
+# ===========================================================================
+# 0.2.16 retention events (behind retention_events_enabled)
+# ===========================================================================
+
+## run_id for existing per-run events: String id when retention is on, legacy int otherwise.
+func _rid() -> Variant:
+	return _run_key if retention_events_enabled else _current_run_id
+
+
+func is_retention_enabled() -> bool:
+	return retention_events_enabled
+
+
+func get_current_run_key() -> String:
+	return _run_key
+
+
+func get_last_run_key() -> String:
+	return _last_run_key
+
+
+## Quit to menu mid-run: no run_end is invented; just drop the live id so the next run gets a fresh one.
+func clear_current_run() -> void:
+	_run_key = ""
+	_run_active = false
+
+
+func log_upgrade_purchased(upgrade_id: String, upgrade_name: String, level: int, cost: int, coin_balance: int) -> void:
+	if not retention_events_enabled:
+		return
+	log_event(EVT_UPGRADE_PURCHASED, {
+		"upgrade_id": upgrade_id,
+		"upgrade_name": upgrade_name,
+		"level": level,
+		"cost": cost,
+		"coin_balance": coin_balance,
+	})
+
+
+## run_coins = new doubled run total (same value DeathScreen.mark_double_coins_claimed gets);
+## bonus_credited = coins actually added to the bank by the claim.
+func log_double_coins_claimed(run_coins: int, bonus_credited: int, coin_balance: int) -> void:
+	if not retention_events_enabled:
+		return
+	var p := {}
+	if _last_run_key != "":
+		p["run_id"] = _last_run_key
+	p["run_coins"] = run_coins
+	p["bonus_credited"] = bonus_credited
+	p["coin_balance"] = coin_balance
+	log_event(EVT_DOUBLE_COINS_CLAIMED, p)
+
+
+func log_revive_used(source: String, game_mode: String) -> void:
+	if not retention_events_enabled:
+		return
+	var rid: String = _run_key if _run_key != "" else _last_run_key
+	var p := {}
+	if rid != "":
+		p["run_id"] = rid
+	p["game_mode"] = game_mode
+	p["source"] = source
+	log_event(EVT_REVIVE_USED, p)
 
 
 # ===========================================================================

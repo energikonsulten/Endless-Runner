@@ -224,6 +224,13 @@ var _qa_scan: bool = false
 var _selftest_hit: bool = false
 var _selftest_t: float = -1.0
 var _selftest_hud: bool = false
+## 0.2.16 retention: real death cause for death/run_end ("" = not proven yet -> "unknown").
+var _pending_death_cause: String = ""
+## --selftest-retention (debug, no --qa): scripted pass over the retention event paths.
+var _selftest_ret: bool = false
+var _sr_phase: int = 0
+var _sr_t: float = 0.0
+var _sr_total: float = 0.0
 var _selftest_hud_t: float = -1.0
 var _scroll_nodes: Array[Node] = []
 ## World pause (boot, death, level break). Queued spawns must not scroll.
@@ -282,6 +289,7 @@ func _ready() -> void:
 	_qa_scan = _cli_flag("--qa-scan")
 	_selftest_hit = OS.is_debug_build() and _cli_flag("--selftest-hit")
 	_selftest_hud = OS.is_debug_build() and _cli_flag("--selftest-hud")
+	_selftest_ret = OS.is_debug_build() and _cli_flag("--selftest-retention")
 	if _qa_god:
 		if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 			Log.p("[Game3D] QA GOD mode (CLI --qa/--god)")
@@ -336,6 +344,8 @@ func _process(delta: float) -> void:
 		_tick_selftest_hit(delta)
 	if _selftest_hud:
 		_tick_selftest_hud(delta)
+	if _selftest_ret:
+		_tick_selftest_retention(delta)
 	# Boot hold: let scene render fully, then release character into the run.
 	# Intro heavy nodes drain here while the world is paused (same Z as an immediate spawn).
 	if _boot_hold:
@@ -547,6 +557,7 @@ func _start_run(from_boot: bool = false) -> void:
 		_hud_kit.reset()
 	_run_used_any_extra_life = false
 	_run_used_meta_extra_life = false
+	_pending_death_cause = ""
 	_ad_continue_used = false
 	_video_continues_this_run = 0
 	_post_revive_pressure_t = 0.0
@@ -611,6 +622,10 @@ func _start_run(from_boot: bool = false) -> void:
 			_player.died.connect(_on_player_died)
 		if _player.has_signal("dying") and not _player.dying.is_connected(_on_player_dying):
 			_player.dying.connect(_on_player_dying)
+	# Retention: obstacles emit hit_player only after a kill() that went through.
+	if _obstacles_root and not _obstacles_root.child_entered_tree.is_connected(_on_obstacle_child_added):
+		_obstacles_root.child_entered_tree.connect(_on_obstacle_child_added)
+	if _player:
 		if _player.has_signal("extra_life_used") and not _player.extra_life_used.is_connected(_on_extra_life_used):
 			_player.extra_life_used.connect(_on_extra_life_used)
 		if _player.has_signal("ramp_used") and not _player.ramp_used.is_connected(_on_ramp_used):
@@ -4365,6 +4380,7 @@ func _on_powerup_ended(type: int) -> void:
 
 func _on_extra_life_used(_remaining: int) -> void:
 	_run_used_any_extra_life = true
+	_analytics_revive("extra_life_powerup")
 	# Empty-bank kill() can consume a life — restore a slice so we don't re-die next frame.
 	_battery = maxf(_battery, battery_survive_fill)
 	_battery_empty_triggered = false
@@ -4500,7 +4516,8 @@ func _on_player_died() -> void:
 	_ach_report_death()
 	_ach_report_run_end(_score, _distance)
 	_analytics_death(records)
-	_analytics_event("run_end", {"score": _score, "distance": int(_distance), "reason": "death"})
+	_analytics_run_end()
+	_pending_death_cause = ""
 
 	if _hint:
 		_hint.visible = false
@@ -4547,7 +4564,14 @@ func _on_play_again() -> void:
 
 
 func _on_menu_pressed() -> void:
-	_analytics_event("quit_to_menu", {"from": "game3d"})
+	var qp := {"from": "game3d"}
+	var an_q := get_node_or_null("/root/AnalyticsManager")
+	if _retention_on() and an_q:
+		var rk: String = str(an_q.get_current_run_key())
+		if rk != "":
+			qp["run_id"] = rk
+		an_q.clear_current_run()
+	_analytics_event("quit_to_menu", qp)
 	var am := get_node_or_null("/root/AudioManager")
 	if am and am.has_method("play_menu_music"):
 		am.play_menu_music()
@@ -4624,6 +4648,9 @@ func _on_rewarded_coins_earned(_t: String, _a: int) -> void:
 		_save_add_coins(bonus)
 		_run_coins += bonus
 		_score = _score_now()
+		var an_dc := get_node_or_null("/root/AnalyticsManager")
+		if _retention_on() and an_dc:
+			an_dc.log_double_coins_claimed(_run_coins, bonus, _bank_total())
 	if _death_screen and _death_screen.has_method("mark_double_coins_claimed"):
 		_death_screen.mark_double_coins_claimed(_run_coins, _bank_total())
 	_update_hud()
@@ -4696,6 +4723,13 @@ func _continue_after_rewarded() -> void:
 	_spawn_sequence_cd = first_ramp_delay + 5.0
 	_spawn_sky_ramp_cd = maxf(first_sky_ramp_delay, 10.0)
 	_analytics_event("ad_continue", {"video_n": _video_continues_this_run})
+	_pending_death_cause = ""
+	var am_rv := get_node_or_null("/root/AdManager")
+	var instant: bool = am_rv != null and am_rv.has_method("is_release_ui") and bool(am_rv.is_release_ui())
+	_analytics_revive("instant_release" if instant else "rewarded_continue")
+	var an_rv := get_node_or_null("/root/AnalyticsManager")
+	if _retention_on() and an_rv:
+		an_rv.log_run_start({"mode": "3d", "game_mode": _game_mode_name()}, str(an_rv.get_last_run_key()))
 	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--perf"):
 		Log.p("[Game3D] continue after ad — normal density reseed")
 
@@ -4843,9 +4877,11 @@ func _trigger_battery_empty_death() -> void:
 	if _qa_god:
 		return
 	if _player and _player.has_method("kill"):
+		_pending_death_cause = "battery_empty"
 		_player.kill()
 	# Shield / extra life can eat kill() — restore a slice so we don't re-trigger every frame.
 	if not _is_dying and not _is_game_over:
+		_pending_death_cause = ""
 		_battery = maxf(_battery, battery_survive_fill)
 		_battery_empty_triggered = false
 
@@ -5668,6 +5704,135 @@ func _tick_selftest_hit(delta: float) -> void:
 		get_tree().quit(1)
 
 
+## --selftest-retention (debug only, no --qa, test save via SaveManager --selftest*): drives the 0.2.16
+## retention events through the real code paths, then quits. Phases: failed + real upgrade buy ->
+## LOW hit (obstacle death) -> DeathScreen extra life (revive) -> empty bank (battery death) ->
+## DeathScreen double coins -> play again -> extra-life power-up eaten by LOW -> quit to menu mid-run.
+## Hardcore (--hardcore): obstacle death, the revive button is a no-op, then quit.
+func _tick_selftest_retention(delta: float) -> void:
+	if _player == null or _sr_phase >= 99:
+		return
+	_sr_t += delta
+	_sr_total += delta
+	if _sr_total > 150.0:
+		Log.p("SELFTEST_RETENTION_TIMEOUT phase=", _sr_phase)
+		_sr_phase = 99
+		get_tree().quit(1)
+		return
+	match _sr_phase:
+		0:
+			if _boot_hold:
+				return
+			_sr_buy_upgrade()
+			_sr_next(1)
+		1:
+			if _sr_t > 1.0:
+				_sr_spawn_low()
+				_sr_next(2)
+		2:
+			if not _sr_death_open():
+				_sr_t = 0.0
+				return
+			if _sr_t > 1.0:
+				Log.p("[SelftestRet] death 1 -> reward_extra_life")
+				_death_screen._on_reward_extra_life()
+				_sr_next(9 if _is_hardcore else 3)
+		3:
+			if _is_game_over or _is_dying:
+				_sr_t = 0.0
+				return
+			if _sr_t > 3.0:
+				# Mirrors a banked pickup so DeathScreen offers double coins.
+				_run_coins += 5
+				_save_add_coins(5)
+				_battery = 0.0
+				Log.p("[SelftestRet] continued -> bank emptied")
+				_sr_next(4)
+		4:
+			if not _sr_death_open():
+				_sr_t = 0.0
+				return
+			if _sr_t > 1.0:
+				Log.p("[SelftestRet] death 2 -> reward_double_coins")
+				_death_screen._on_reward_double_coins()
+				_sr_next(5)
+		5:
+			if _sr_t > 2.0:
+				Log.p("[SelftestRet] play again")
+				_death_screen._on_play_again()
+				_sr_next(6)
+		6:
+			if _boot_hold or _is_game_over:
+				_sr_t = 0.0
+				return
+			if _sr_t > 1.0:
+				# Same handler a real pickup calls (logs powerup_used + activates).
+				_on_powerup_collected(PowerUp.Type.EXTRA_LIFE, 0.0, null)
+				_sr_next(7)
+		7:
+			if _sr_t > 1.0:
+				_sr_spawn_low()
+				_sr_next(8)
+		8:
+			if _sr_t > 3.0:
+				Log.p("SELFTEST_RETENTION_DONE")
+				_sr_quit_soon()
+				# Deferred like a real button press: change_scene must not run mid-_process.
+				_on_menu_pressed.call_deferred()
+		9:
+			if _sr_t > 2.0:
+				Log.p("SELFTEST_RETENTION_DONE hardcore")
+				_sr_quit_soon()
+
+
+func _sr_next(phase: int) -> void:
+	_sr_phase = phase
+	_sr_t = 0.0
+
+
+func _sr_quit_soon() -> void:
+	_sr_phase = 99
+	var tree := get_tree()
+	tree.create_timer(2.5).timeout.connect(tree.quit.bind(0))
+
+
+func _sr_death_open() -> bool:
+	return _is_game_over and _death_screen != null and _death_screen.has_method("is_open") and _death_screen.is_open()
+
+
+func _sr_spawn_low() -> void:
+	if _obstacles_root == null:
+		return
+	var obs := _scene_low.instantiate()
+	_obstacles_root.add_child(obs)
+	var lane := 1
+	if "lane" in _player:
+		lane = int(_player.lane)
+	if obs.has_method("setup"):
+		obs.setup(lane, 0.0, world_speed, 0)
+
+
+func _sr_buy_upgrade() -> void:
+	var sm := _save()
+	if sm == null or not sm.has_method("try_purchase_upgrade"):
+		return
+	var uid := "shield_duration"
+	var lvl: int = int(sm.get_upgrade_level(uid))
+	if UpgradeCatalog.is_maxed(uid, lvl):
+		Log.p("[SelftestRet] ", uid, " maxed, no buy")
+		return
+	var cost: int = UpgradeCatalog.get_cost(uid, lvl)
+	var bank: int = int(sm.get_total_coins())
+	if bank < cost:
+		var failed: bool = sm.try_purchase_upgrade(uid)
+		Log.p("[SelftestRet] buy with bank ", bank, " < cost ", cost, " -> ", failed)
+		sm.add_coins(cost - bank + 7)
+	var ok: bool = sm.try_purchase_upgrade(uid)
+	Log.p("[SelftestRet] buy ", uid, " cost ", cost, " -> ", ok, " bank now ", sm.get_total_coins())
+	if ok:
+		_on_upgrade_purchased(uid, int(sm.get_upgrade_level(uid)))
+
+
 ## No --qa. Activates Double Coins and counts visible "2× BOOST" labels. Test save only.
 func _tick_selftest_hud(delta: float) -> void:
 	if _boot_hold or _powerups == null:
@@ -6285,6 +6450,9 @@ func _analytics_screen(name: String) -> void:
 func _analytics_run_start() -> void:
 	var an := get_node_or_null("/root/AnalyticsManager")
 	var mode_name := "hardcore" if _is_hardcore else "casual"
+	if _retention_on() and an.has_method("log_run_start"):
+		an.log_run_start({"mode": "3d", "game_mode": mode_name})
+		return
 	if an and an.has_method("log_event"):
 		an.log_event("run_start", {"mode": "3d", "game_mode": mode_name})
 	elif an and an.has_method("log_run_start"):
@@ -6309,10 +6477,70 @@ func _analytics_death(records: Dictionary) -> void:
 		"mode": "3d",
 		"records": records,
 	}
+	if _retention_on():
+		payload.merge(_retention_run_fields(), true)
 	if an and an.has_method("log_death"):
 		an.log_death(payload)
 	else:
 		_analytics_event("death", payload)
+
+
+## 0.2.16 retention helpers (logging only).
+func _retention_on() -> bool:
+	var an := get_node_or_null("/root/AnalyticsManager")
+	return an != null and an.has_method("is_retention_enabled") and bool(an.is_retention_enabled())
+
+
+func _game_mode_name() -> String:
+	return "hardcore" if _is_hardcore else "casual"
+
+
+## Fields added to death + run_end. floor uses the same mapping as _shots_meta_now().
+func _retention_run_fields() -> Dictionary:
+	var lvl: int = 1
+	if _level_manager and "current_level" in _level_manager:
+		lvl = int(_level_manager.current_level)
+	var fl: int = _player_floor()
+	var fl_name := "street"
+	match fl:
+		-1: fl_name = "ug"
+		1: fl_name = "train"
+		2: fl_name = "sky"
+	return {
+		"level": lvl,
+		"floor_level": fl,
+		"floor": fl_name,
+		"game_mode": _game_mode_name(),
+		"cause": _pending_death_cause if _pending_death_cause != "" else "unknown",
+		"coin_balance": _bank_total(),
+	}
+
+
+func _analytics_run_end() -> void:
+	var payload := {"score": _score, "distance": int(_distance), "reason": "death"}
+	var an := get_node_or_null("/root/AnalyticsManager")
+	if _retention_on() and an.has_method("log_run_end"):
+		payload.merge(_retention_run_fields(), true)
+		an.log_run_end(payload)
+		return
+	_analytics_event("run_end", payload)
+
+
+func _analytics_revive(source: String) -> void:
+	var an := get_node_or_null("/root/AnalyticsManager")
+	if _retention_on() and an.has_method("log_revive_used"):
+		an.log_revive_used(source, _game_mode_name())
+
+
+func _on_obstacle_child_added(n: Node) -> void:
+	if n.has_signal("hit_player") and not n.is_connected("hit_player", _on_obstacle_hit_player):
+		n.connect("hit_player", _on_obstacle_hit_player)
+
+
+func _on_obstacle_hit_player(_body: Variant = null) -> void:
+	# Emitted after a kill() that went through; only a kill that starts dying is a death cause.
+	if _is_dying and _pending_death_cause == "":
+		_pending_death_cause = "obstacle"
 
 
 func _analytics_event(name: String, payload: Dictionary = {}) -> void:

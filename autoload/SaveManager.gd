@@ -89,6 +89,8 @@ var ads_removed: bool = false
 ## --- Achievements ---
 var achievements_unlocked: PackedStringArray = PackedStringArray()
 var achievement_stats: Dictionary = {}
+## 0.2.16: unix s (UTC) of first open, 0 = never claimed. Not progress: survives reset_all_progress().
+var install_unix: int = 0
 
 var _loaded: bool = false
 ## Coin pickups mark this. Disk writes are deferred (see flush_if_dirty).
@@ -163,6 +165,7 @@ func load_game() -> void:
 		return
 
 	var version: int = int(cfg.get_value("meta", "version", 1))
+	install_unix = maxi(int(cfg.get_value("meta", "install_unix", 0)), 0)
 	total_coins = maxi(int(cfg.get_value("progress", "total_coins", 0)), 0)
 
 	# Scoreboards (migrera gammal highscore_raw → alla tre om nya saknas)
@@ -226,6 +229,8 @@ func load_game() -> void:
 func save_game() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "version", SAVE_VERSION)
+	if install_unix > 0:
+		cfg.set_value("meta", "install_unix", install_unix)
 	cfg.set_value("progress", "total_coins", total_coins)
 	cfg.set_value("progress", "highscore_raw", highscore_raw)
 	cfg.set_value("progress", "highscore_session", highscore_session)
@@ -263,6 +268,19 @@ func save_game() -> void:
 	_dirty = false
 	_dirty_age = 0.0
 	data_saved.emit()
+
+
+## Retention first_open gate: true exactly once per save (sets + saves install_unix).
+func claim_first_open() -> bool:
+	if install_unix != 0:
+		return false
+	install_unix = int(Time.get_unix_time_from_system())
+	save_game()
+	return true
+
+
+func get_install_unix() -> int:
+	return install_unix
 
 
 func is_loaded() -> bool:
@@ -442,6 +460,10 @@ func try_purchase_upgrade(upgrade_id: String) -> bool:
 	upgrades[upgrade_id] = level + 1
 	upgrade_changed.emit(upgrade_id, upgrades[upgrade_id])
 	save_game()
+	var an := get_node_or_null("/root/AnalyticsManager")
+	if an and an.has_method("log_upgrade_purchased"):
+		an.log_upgrade_purchased(upgrade_id, UpgradeCatalog.get_display_name(upgrade_id),
+			int(upgrades[upgrade_id]), cost, total_coins)
 	Log.p("[SaveManager] köpt ", upgrade_id, " → nivå ", upgrades[upgrade_id], " (−", cost, " mynt)")
 	return true
 
