@@ -1948,6 +1948,69 @@ func update_ug_shadow_blob(in_ug: bool, k: float) -> void:
 	_ug_blob_mat.albedo_color = Color(1, 1, 1, UG_BLOB_ALPHA * _ug_blob_a)
 	# Floor surface, not body height (stays put during jumps; UG floor = floor_y_underground).
 	_ug_blob.global_position = Vector3(global_position.x, floor_y_underground + 0.04, global_position.z + 0.05)
+	_update_ug_rim(in_ug, k)
+
+
+## 0.2.17 (UG contrast step 2): thin cyan fresnel rim on the robot, Underground only.
+## Per-instance material_overlay (additive), never touches the robot's base materials.
+## Overlay is assigned only while the rim is visible and cleared (null) otherwise, so
+## Street/Truck/Sky/menu render exactly as before. Faded with the same k as the blob.
+const UG_RIM_COLOR := Color(0.0, 0.941, 1.0)  # #00F0FF
+const UG_RIM_ENERGY := 1.8
+const UG_RIM_SHADER := """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
+uniform vec4 rim_color : source_color = vec4(0.0, 0.941, 1.0, 1.0);
+uniform float energy = 1.8;
+uniform float intensity = 0.0;
+uniform float rim_power = 3.0;
+void fragment() {
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power);
+	ALBEDO = rim_color.rgb * energy * f * intensity;
+}
+"""
+var _ug_rim_mat: ShaderMaterial = null
+var _ug_rim_meshes: Array[MeshInstance3D] = []
+var _ug_rim_a: float = 0.0
+var _ug_rim_on: bool = false
+
+
+func _ug_rim_collect(n: Node) -> void:
+	if n == _shield_bubble or n == _ug_blob:
+		return
+	if n is MeshInstance3D:
+		_ug_rim_meshes.append(n as MeshInstance3D)
+	for c in n.get_children():
+		_ug_rim_collect(c)
+
+
+func _update_ug_rim(in_ug: bool, k: float) -> void:
+	_ug_rim_a = lerpf(_ug_rim_a, 1.0 if in_ug else 0.0, clampf(k, 0.0, 1.0))
+	if not in_ug and _ug_rim_a < 0.02:
+		_ug_rim_a = 0.0
+	if _ug_rim_a <= 0.0:
+		if _ug_rim_on:
+			for mi in _ug_rim_meshes:
+				if is_instance_valid(mi) and mi.material_overlay == _ug_rim_mat:
+					mi.material_overlay = null
+			_ug_rim_on = false
+		return
+	if _ug_rim_mat == null:
+		var sh := Shader.new()
+		sh.code = UG_RIM_SHADER
+		_ug_rim_mat = ShaderMaterial.new()
+		_ug_rim_mat.shader = sh
+		_ug_rim_mat.set_shader_parameter("rim_color", UG_RIM_COLOR)
+		_ug_rim_mat.set_shader_parameter("energy", UG_RIM_ENERGY)
+	if not _ug_rim_on:
+		_ug_rim_meshes.clear()
+		var root: Node = _cyber if (_use_model and _cyber) else _visual
+		if root:
+			_ug_rim_collect(root)
+		for mi in _ug_rim_meshes:
+			if mi.material_overlay == null:
+				mi.material_overlay = _ug_rim_mat
+		_ug_rim_on = true
+	_ug_rim_mat.set_shader_parameter("intensity", _ug_rim_a)
 
 
 func _ensure_antenna() -> void:
