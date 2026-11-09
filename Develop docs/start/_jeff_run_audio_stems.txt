@@ -1,0 +1,26 @@
+START_PROMPT – AudioManager level stems L1-5 / L5-10 / L10+ (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Three looping music stems on AudioManager. Crossfade at level 5 and level 10 (level number, not clock time). L10+ last stem repeats forever. Casual and Hardcore share the same stems. Sound On/Off still works.
+
+Do:
+- Reuse AudioManager (`autoload/AudioManager.gd`). No new audio system. Keep Music bus and `_sync_enabled_from_save`.
+- Look for stems e.g. `res://assets/audio/music/lvl_01.ogg`, `lvl_05.ogg`, `lvl_10.ogg` (adjust to the existing music folder if one exists).
+- If a file is missing, keep the current procedural/loop music for that band. Game still launches.
+- Crossfade on level-up to 5 and to 10. Do not stop the run. No level-break UI (breaks at 5/10/15 were already removed).
+- Loops only. Do not invent timed song lengths.
+
+Do not touch:
+- Spawn, sky QA intro, UG rules, particles, robot, hyperloop
+- SYNC / NEAR MISS HUD, coins, power-ups
+- Modes besides music
+- SFX buses except do not break them
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs.
+In code: level 5 and 10 trigger stem change.
+`start_game.bat` mute still works. Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

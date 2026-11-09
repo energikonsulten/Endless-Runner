@@ -1,0 +1,24 @@
+START_PROMPT – QA Hardcore run from CLI (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem:
+`--qa` always starts Casual (`LoadingScreen` / `MainMenu._start_game(false)`). Master Plan: Hardcore is darker red/fog, faster, tighter. No Hardcore QA shots.
+
+Do:
+- Reuse existing GameMode hardcore. Add a CLI flag beside `--qa`, prefer `--hardcore` so: `godot --path . -- --qa --hardcore --screenshots --qa-seconds=40`.
+- When `--qa` and Hardcore flag: same god-mode, wander, screenshots, auto-quit as Casual QA, but GameMode is hardcore. HUD must not say CAS (existing Hardcore label).
+- Hardcore tints already in `_update_underground_env`. Do not add a new mode or a new env system.
+- `--qa` without the Hardcore flag stays Casual. Play without flags: menu, Casual default, hits kill.
+- Do not change default `start_qa.bat` to Hardcore. Optional: document the extra flag only if that file already lists CLI args.
+
+Do not touch:
+- Spawn weights, sky-path QA intro, UG rules, particles
+- Near-miss HUD, SYNC HUD, hyperloop, coins, audio, robot
+
+Verify (no playtest):
+`godot --path . -- --qa --hardcore --screenshots --qa-seconds=40`
+HUD shows Hardcore, not CAS. Shots darker/redder than Casual.
+`start_game.bat` still menu, dies on hit. `--qa` alone still Casual.
+
+End with files touched + 30 s check. Stop after this prompt.

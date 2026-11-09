@@ -1,0 +1,13 @@
+START_PROMPT — Coin/magnet particles don't hide the robot
+
+Godot 4 GDScript. Small safe diff. Game must launch after.
+
+Bug: QA session_2026-08-30_100553 shot_0006 and 102133 shot_0012. Yellow cubes swarm the robot (magnet on) and hide the silhouette. Master Plan: tydlig silhuett. Coin values and magnet gameplay stay.
+
+Gör: återanvänd befintligt coin/magnet-partikelsystem. Färre eller mindre partiklar så roboten läses på 0,3 s även med magnet. Ingen ny VFX-pipeline. Inte stänga av magnet.
+
+Rör inte: spawn, UG-regler, TRAIN-HUD, robot-emission, UG fog, hyperloop, SYNC-HUD, coin-värden, power-up-regler, modes, audio, Play-intro.
+
+Test: `godot --path . -- --qa --screenshots --qa-seconds=40`. Shot med magnet/mynt: silhuett läsbar, partiklar finns kvar som juice. Play utan --qa oförändrad förutom partikelmängd.
+
+Stoppa efter denna prompt. Lista filer + 30s test.

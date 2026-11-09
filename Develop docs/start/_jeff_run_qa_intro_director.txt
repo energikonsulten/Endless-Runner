@@ -1,0 +1,32 @@
+START_PROMPT – QA intro hits more than STREET (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem (QA session_2026-08-30_083517 and 084630):
+Runs stay on L1 STREET. No DROPZONE, no sky. Floor personality cannot be QA’d. Master Plan / Flow: Street / Truck (TRAIN) / Sky / Underground must be distinct.
+
+Do — only when `--qa` / `qa_god` / `_qa_god`:
+- Keep the existing QA intro forced long FULL (`_spawn_intro_pack` + `_spawn_long_full_shutdown`). Do not change hyperloop look.
+- Extend that same QA intro pack:
+  1) Spawn one underground entrance (existing `_spawn_underground_entrance` / DROPZONE) in a lane `_qa_update_wander` actually visits within ~20 s.
+  2) Spawn one existing ramp-up / TRAIN roof path or optional sky path in intro so the HUD floor label can leave STREET.
+- Reuse FloorPortal3D, `take_ramp_up`, `enter_underground`. No new floor system.
+- QA runner must actually take those portals so the status line shows STREET plus at least TRAIN and UG or SKY inside 40 s. If wander currently skips ticks while changing floor, allow it to take these QA intro portals only under `qa_god`. Do not teleport. Do not auto-clear the whole map.
+
+Do not touch:
+- Spawn weights / intro pack when `--qa` is absent
+- Casual / Hardcore
+- Hyperloop look
+- SYNC HUD
+- Coins, power-ups, modes, robot mesh/anims, audio
+- Underground rules for the player without `--qa` (still optional, ~every 4 levels, random lane)
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+or start_qa.bat (40 s if you change the default for this run)
+Shots + status line: STREET and at least TRAIN plus UG or SKY.
+`start_game.bat` intro unchanged. Hits still kill. No QA GOD without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.
+
+Context for this run (do not expand scope): session_2026-08-30_092546 already shows ◆ UNDER. Filename train_city shots still had HUD ▼ STREET. Remaining gap: QA runner must actually take_ramp_up so status shows ▲ TRAIN, not just spawn TRAIN events. Keep UG. Play unchanged.

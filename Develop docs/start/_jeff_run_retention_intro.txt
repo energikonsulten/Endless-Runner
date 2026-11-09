@@ -1,0 +1,22 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Premium retention: first ~30 s feels generous and readable. Flow already has intro pack (coins + first truck + ramp). Tighten pacing so new players get early coins/success before dense pressure. No soft-lock wall of FULL/HIGH.
+
+Do:
+- Reuse existing intro pack / spawn cooldowns in Game3D. Prefer breathing room + early coin line in first 20–30 s of a Casual run.
+- Keep Hardcore harder but still fair in intro (do not copy Casual 1:1 if mode already differs).
+- Always one way through early obstacles. No new tutorial system. No new HUD copy.
+- Do not change late-game density, long FULL chances beyond early window, or UG rules.
+
+Do not touch:
+- Main Menu premium just shipped, camera juice, FPS caps, music stems, soft-lock continue
+- HUD banners, robot mesh, coins values, power-up rules
+- Play without rewriting LevelManager wholesale
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+Early shots: coins/open stretch before dense pressure; still STREET→TRAIN/UG/SKY possible in QA intro.
+Hits still kill without --qa.
+
+Stop after this prompt. Lista filer + 30s test.

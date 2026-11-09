@@ -1,0 +1,23 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Premium cyberpunk SFX that match the neon robot runner. Short punchy one-shots, clear transients, light pitch variation so repeats don't fatigue. Theme: digital UI blips, neon whoosh, metallic robot, hi-tech coin — not organic footsteps or cartoon.
+
+Do:
+- Reuse AudioManager + Music/SFX/UI buses + Sound On/Off.
+- Polish existing core SFX only (jump, roll, lane, coin, coin_high, death, ramp, drop, exit, dropzone, level_up, ui, warn). Prefer retuning synth stubs or swapping to short existing assets in assets/audio — no new audio middleware.
+- Keep coin combo pitch ladder if present. Add subtle random pitch/volume jitter on repeated one-shots where easy.
+- Near-miss stays quiet (no SFX spam) — do not re-enable near-miss SFX.
+- Music stems / L5/L10 crossfade untouched.
+
+Do not touch:
+- Spawn, floors, HUD banners, camera, menu, retention intro, FPS caps, soft-lock
+- Robot mesh, modes, coin values
+- New tutorial or Sound bot
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs.
+Mute still works. SFX bus plays; music still loops. Hits still kill without --qa.
+List which SFX were changed.
+
+Stop after this prompt. Lista filer + 30s test.

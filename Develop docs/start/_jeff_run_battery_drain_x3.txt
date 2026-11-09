@@ -1,0 +1,22 @@
+START_PROMPT – Battery drain ×3 base (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Battery bank drains **3 times as fast from the start**. Keep the existing faster-per-level scale.
+
+Do:
+- Set Casual L1 base drain **1.35**/s (was 0.45). Hardcore base **1.80**/s (was 0.60).
+- Keep formula: `drain = base * (1 + 0.05 * (level - 1)) * saver_mul`
+- Keep recharge +1.0, Charge Boost +0.25/lvl, Battery Saver mul, overlap, BATTERY N% HUD, spawn intervals from fas 38.
+- Empty bank still death. Do not retune spawn in this pass.
+
+Do not touch:
+- Shop prices, coins, UG continue, ads, export, obstacles, floors.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=45`
+Exit 0, no SCRIPT ERROR.
+Log: Casual L1 drain=1.350/s, HC base=1.80, formula + saver_mul unchanged, recharge=+1.0.
+Write progress_logs/40_battery_drain_x3.md + update progress_logs/README.md.
+End with files touched + numbers. Stop after this prompt.

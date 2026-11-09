@@ -1,0 +1,27 @@
+START_PROMPT – Fas 44: Lag fix + shared albedo (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Based on progress_logs/42_size_lag_audit.md + 43_size_fix.md. Small safe diffs, same behavior. Game must still launch.
+
+0. Shared albedo: all 11 Meshy robot clips use ONE albedo texture resource (they are identical, 2048 ASTC). Point every clip material at that one file; move the 10 duplicates to Documents\Endless_Runner_archive\. Robot must look identical.
+1. Coin3D.gd:290: load battery_pickup_v2.glb ONCE (preload / static cache), never per spawn. Remove the per-spawn print.
+2. Save on coin pickup (Game3D.gd:2582 to SaveManager.gd:226): stop saving per coin. Mark dirty, save on run end/death, shop purchase, pause, app background (NOTIFICATION_APPLICATION_PAUSED / FOCUS_OUT) and quit (WM_CLOSE_REQUEST), plus at most every 10 s while dirty. No coin may be lost. Remove per-save print.
+3. Obstacles: cache and reuse one material per obstacle type/color instead of new StandardMaterial3D per instance. Exact same colors (LOW red / HIGH orange / FULL purple).
+4. Per-frame work: HUD (_update_hud ~3737) sets Label.text only when the value changed. Game3D.gd:950 walks: use cached lists instead of scanning the tree every frame. Player3D.gd:550 obstacle scan: only check obstacles within a short z-window using existing lists. Collision/hit results must be identical.
+5. Warmup: during load/menu, instantiate each Meshy clip, each obstacle, pickup and particle once off-screen (then free/hide) so decode + shader compile happens before the run, not on first appearance (CyberRunnerModel.gd:188 deferred clips).
+6. Gate remaining print() in gameplay paths behind OS.is_debug_build() or remove.
+
+Verify (no playtest):
+- `godot --path . -- --qa --perf --qa-seconds=90` TWICE: normal, and once with the Player3D obstacle scan NOT skipped (honest numbers). Compare with Fas 42 (avg 112.5, 1% low 10.8, 89 spikes >33 ms). Target: 1% low >= 50 fps, <= 5 spikes after boot.
+- `godot --path . -- --qa --screenshots --qa-seconds=40` exit 0, robot/obstacles/coins/batteries read clearly.
+- Without --qa: hits still kill, coins persist after quit + relaunch.
+- Re-export measure AAB (no version bump) and report MB.
+
+Do not touch: floors, underground rules, spawn rules/density, obstacle types, coin/battery values, drain, power-ups, modes, robot rig/anims, audio.
+
+End with: before/after perf table, new AAB MB, files touched. Stop after this prompt.
+
+NOTES FROM RUNNER:
+- Measure AAB goes to builds/EndlessRunner-measure-44.aab (same headless --export-release "Android Release" command). NEVER overwrite builds/EndlessRunner-release.aab (must stay 743537978 bytes, mtime 2026-09-22 20:09:34). Godot export may hang after [DONE]; it's fine to kill the idle godot/java processes once the AAB file is written and the zip is valid.
+- Never print keystore passwords. Do not commit to git. Move (never delete) duplicates to C:\Users\jimpa\Documents\Endless_Runner_archive\ with their .import sidecars, preserving relative paths.
+- "Without --qa" checks must be automated (no human playtest): e.g. a headless test script/scene or a debug-only test flag that is NOT --qa, which asserts an obstacle hit ends the run, and that coins saved via the new dirty/flush path survive a quit (WM_CLOSE_REQUEST / save flush) and reload from disk in a fresh process. Back up the real user save file first and restore it afterwards.
+- Write the report to progress_logs/44_lag_fix_shared_albedo.md.

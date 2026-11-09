@@ -1,0 +1,24 @@
+START_PROMPT – Speedboost power-up pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Add a speedboost power-up. On pickup: run faster for 10 seconds. While boosted, battery pickups recharge the bank more (faster/more charge per pickup). Spawn about once per minute. Art may add Meshy mesh + ElevenLabs SFX — placeholders OK first.
+
+Do:
+- New or reuse power-up slot distinct from magnet. Readable pickup.
+- Duration 10s. Spawn cadence ~1/min (cooldown after spawn/pickup).
+- While active: increase run speed modestly (not uncontrollable); battery pickup charge multiplier >1 (e.g. 1.5–2×).
+- Clear HUD/status cue while active (short label under SCORE ok).
+- Do not break battery drain/empty-kill, UG deepen, unreachable rules.
+- Casual/Hardcore both get it; Hardcore can be slightly rarer if easy.
+
+Do not touch:
+- Neon bridge battery density (next), difficulty curve audit (later), ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Shots or code: speedboost spawn/active path.
+Hits still kill; empty bank still kills.
+
+End with files touched + 30 s check. Stop after this prompt.

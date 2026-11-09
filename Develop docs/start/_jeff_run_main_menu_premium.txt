@@ -1,0 +1,22 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Premium main menu entry. Master Plan: living Main Menu (cyan/magenta night city). Clear Casual vs Hardcore. Art direction already: stylized cyber-realism, not cartoon.
+
+Do:
+- Reuse MainMenu + MainMenuBG. Polish existing parallax/neon living BG if knobs exist (contrast, speed, neon strength) — no new BG system.
+- Mode select: Casual and Hardcore must read instantly (existing labels/colors; Hardcore darker/redder cue if already present).
+- Sound On/Off still works via AudioManager/SaveManager.
+- Do not rewrite menu navigation or add new screens.
+
+Do not touch:
+- Game3D spawn, floors, obstacles, HUD banners, camera juice just shipped
+- Music stems / crossfade, soft-lock continue, FPS caps
+- Robot mesh, IAP/ads flows beyond not breaking them
+
+Verify (no playtest):
+`start_game.bat` → menu looks alive, Casual/Hardcore selectable.
+`godot --path . -- --qa --screenshots --qa-seconds=40` still skips menu and runs.
+Hits still kill without --qa.
+
+Stop after this prompt. Lista filer + 30s test.

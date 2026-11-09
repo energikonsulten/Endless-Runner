@@ -1,0 +1,29 @@
+START_PROMPT – Cyber Runner / Godot 4.7
+
+You are making ONE small HUD diff. Game must still launch after this prompt.
+
+Hard rules:
+- Do not invent features.
+- Do not touch spawn, floors, underground, LOW/HIGH/FULL, coins, power-ups, modes, robot mesh/anims, camera, audio.
+- Prefer reuse. No new systems.
+- Stop after PROMPT 1. List files touched + 30 s verify command.
+
+PROMPT 1 – Move SYNC xN off the robot, onto HUD
+
+Problem (QA session_2026-08-30_083517, shot t26s):
+Large yellow “SYNC x25” sits on the robot’s waist and hides the silhouette. HUD already shows SCORE + combo (e.g. SCORE 838 ×26) top-left. Combo logic is fine. The overlay placement is not.
+
+Do:
+- Find the existing SYNC / SYNC xN overlay (Control centered on the player, Label3D, or popup parented to the robot).
+- Move that same text onto the existing HUD, docked under SCORE / combo (top-left stack). Same copy (“SYNC xN”), same trigger, same combo logic. Do not add a second overlay. Do not change how combo increments.
+- After this, chase-cam must show a clear robot silhouette. SYNC xN is HUD only, never over the mesh.
+
+Do not: rewrite HUD, duplicate combo, spawn/floor/obstacle/coin/mode/audio/robot-mesh edits.
+
+Verify (no playtest):
+start_qa.bat
+or: godot --path . -- --qa --screenshots --qa-seconds=25
+Check shots: robot readable, SYNC xN under score, not on the character.
+start_game.bat still dies normally. No QA GOD without --qa.
+
+End with files touched. Stop.

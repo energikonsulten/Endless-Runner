@@ -1,0 +1,23 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Premium feel: Subway Surfers-style stable chase cam + satisfying juice without hiding the robot. Master Plan / Flow: readable silhouette, coin & near-miss feedback, no spam.
+
+Do:
+- Tune existing camera follow (lag, height, FOV) for portrait chase — stable floors STREET/TRAIN/SKY/UNDER. No new camera system.
+- Light juice only: subtle landing/lane punch or existing FOV kick if present; keep near-miss and SYNC on HUD (already).
+- Coin collect feedback stays readable; do not raise particle counts past the FPS/magnet caps already shipped.
+- Silhouette must stay clear in chase cam on all floors.
+
+Do not touch:
+- Spawn, floors rules, obstacle types, underground rules
+- HUD banner placement (SYNC / NEAR MISS / DROPZONE / SKY PATH)
+- Music stems, soft-lock continue, FPS prop/bloom caps (keep those numbers)
+- Robot mesh/anims, modes, coins values
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+Shots: robot readable on STREET and UNDER; camera not clipping into FULL; HUD juice not on mesh.
+Hits still kill without --qa.
+
+Stop after this prompt. Lista filer + 30s test.

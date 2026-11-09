@@ -1,0 +1,10 @@
+START_PROMPT – Fas 52: revive pad bug, opaque ramp pads, ramp/FULL + level-up spikes (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner, HEAD 22bd2b1)
+
+Small diffs, local commits only (no push), break nothing. Do NOT export any AAB in this run.
+1. Fix first (a): clearing hazards near the player after a revive must NOT drop queued lime pads. Every bridge step that has batteries must have its pad. Verify with a revive in QA god-mode and log pad count vs step count.
+2. Fix (b): ramp pad materials must be opaque again, same look as 0.2.6 (before commit b6cf537). Take a comparison screenshot.
+3. Ramp/FULL: pooled nodes must skip rebuilding their visuals on reuse. Spread the ramp package's spawns across several frames via HEAVY_SPAWN_CAP.
+4. Level-up in LevelManager (at ~32 s, ~62 s, ~92 s): find what costs 20–127 ms and spread it over frames or prewarm it.
+Target: ramp/FULL and level-up frames under 40 ms, and total spikes (>33 ms after 5 s) <=5 in every run. Compare interleaved against HEAD 22bd2b1.
+Gameplay unchanged: bridges 24 batteries (6 per step), UG coins ~50, obstacle layout/difficulty the same, SELFTEST_HIT_OK.
+Report numbers, files touched, and the cause found for the level-up cost. Stop after this prompt.

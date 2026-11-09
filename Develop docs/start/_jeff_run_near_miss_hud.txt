@@ -1,0 +1,19 @@
+START_PROMPT — Near-miss HUD pulse off the robot
+
+Godot 4 GDScript. Small safe diff. Game must launch after.
+
+Gap: `_update_near_miss` already counts quietly (no SFX/shake/react by design). Flow wants a soft near-miss HUD pulse so players feel the miss. Silhouette must stay readable (same rule as SYNC / coin particles).
+
+Do:
+- On a near-miss hit in `_update_near_miss`, show a brief soft HUD pulse: reuse existing copy ("NEAR MISS" and/or "+1") via existing HUD helpers (`_spawn_floating_text`, `_show_sync_hud`-style Control under SCORE, or LevelBanner). Dock it on the HUD, never on the robot mesh / Label3D / world overlay.
+- Keep the existing cooldown (~2.5s) so it does not spam every few seconds.
+- No new SFX. Do not call `_audio_near_miss` or `play_near_miss_react`. Do not add audio assets.
+- Counter `_near_miss_count` stays.
+
+Do not touch: spawn, floors, UG, TRAIN/SKY, particles, robot emission, hyperloop, SYNC combo logic, coins, power-ups, modes, Play intro, audio buses.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+At least one shot where NEAR MISS / +1 is HUD-only (not covering the robot). start_game.bat unchanged. Hits still kill without --qa.
+
+Stop after this prompt. List files touched + 30 s check.

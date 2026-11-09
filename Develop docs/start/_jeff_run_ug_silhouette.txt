@@ -1,0 +1,28 @@
+START_PROMPT – Underground robot silhouette (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem (QA session_2026-08-30_090536, shot_0009, HUD ◆ UNDER):
+Robot reads as a dark unlit box. Silhouette gone. shot_0004 TRAIN is readable. Master Plan: clear character silhouette + emission. Flow: Underground stays dark red/purple + denser fog — do not make UG look like STREET.
+
+Do — underground floor only:
+- Reuse existing robot emission / rim / camera-follow so the cyan silhouette reads in 0.3 s against UG fog.
+- Keep `_update_underground_env` UG personality (dark red/purple, denser fog). Do not flatten UG lighting to STREET/TRAIN.
+- LOW red / HIGH orange / FULL purple must still read in UG.
+- No new character, no new floor, no new material system. Prefer boosting the existing player emission/rim (or equivalent already on the robot) while floor is underground.
+
+Hypothesis (non-binding): UG fog/ambient is eating an unlit mesh; TRAIN still has enough light. Verify, then fix the robot read, not the whole tunnel.
+
+Do not touch:
+- Spawn, Play intro, hyperloop look, SYNC HUD
+- Coins, power-ups, modes, audio, Casual/Hardcore
+- Underground rules without --qa
+- STREET / TRAIN look
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+UNDER shot: robot is a readable cyan silhouette, not a black box.
+STREET/TRAIN shots unchanged.
+`start_game.bat` without --qa unchanged. Hits still kill.
+
+End with files touched + 30 s check. Stop after this prompt.

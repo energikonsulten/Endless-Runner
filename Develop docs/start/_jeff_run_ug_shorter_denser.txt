@@ -1,0 +1,25 @@
+START_PROMPT – Underground shorter denser pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Underground segments feel short and intense. Max ~15 seconds of UG playtime per visit, but denser: more obstacles and more coins than today. Harder, not longer.
+
+Do:
+- Find UG segment length / duration / tile count / exit timing in Game3D / scrolling / floor logic.
+- Cap typical UG visit to about ≤15 s at normal run speed (tune existing length/exit, do not rewrite floors).
+- Raise obstacle spawn density and coin density only while on UNDER / underground — keep LOW red / HIGH orange / FULL purple rules.
+- Always leave at least one clear path; no soft-lock walls of FULL.
+- Casual vs Hardcore: Hardcore can be denser; Casual still fair.
+- Do not change Street/Train/Sky length in this pass.
+
+Do not touch:
+- Camera (next phase), ramp coin placement (later), unreachable coin logic beyond not making UG worse
+- Robot mesh, audio, HUD, modes beyond density, ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=45` with UG in QA intro if available.
+Shots: UNDER visited; obstacle+coin density visibly higher; segment exits sooner.
+Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

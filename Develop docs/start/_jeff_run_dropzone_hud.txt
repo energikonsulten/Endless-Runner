@@ -1,0 +1,26 @@
+START_PROMPT – DROPZONE banner off the robot (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem (QA session_2026-08-30_110519 shot_0001):
+Magenta DROPZONE text sits on the robot mesh (same class as old SYNC). Master Plan: copy in HUD, silhouette readable.
+
+Do:
+- Reuse existing banner/HUD path (`_show_sync_hud` or the same popup family as NEAR MISS / CREDITS / SYNC).
+- DROPZONE on HUD only, not on the mesh. Short pulse. Same copy.
+- No new popup type. No SFX change. Do not spawn a second overlay.
+
+Hypothesis (non-binding): DROPZONE still uses the old world-space / player-parented path. SYNC already moved to HUD. Route DROPZONE through that HUD helper.
+
+Do not touch:
+- AudioManager stems, spawn, sky QA intro, UG rules, particles
+- Robot emission, hyperloop
+- SYNC / NEAR MISS placement (keep them HUD)
+- Coins, modes
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+When DROPZONE appears: text in HUD, silhouette clear.
+`start_game.bat` unchanged. Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

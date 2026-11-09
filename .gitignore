@@ -35,3 +35,14 @@ godot_*.log
 
 # Auto gameplay screenshots (QA)
 screenshots/
+
+# Private source-backup extras 2026-11-09
+*.glb
+*.wav
+*.ogg
+*.mp3
+*.import
+assets/audio/
+assets/models/
+assets/player/
+tools/platform-tools/

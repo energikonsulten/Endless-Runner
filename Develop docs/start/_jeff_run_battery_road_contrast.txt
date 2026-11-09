@@ -1,0 +1,22 @@
+START_PROMPT – Battery road contrast pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Batteries blend into the road color — too hard to read. Increase visual contrast vs street/deck so pickups pop at a glance.
+
+Do:
+- Tune battery mesh materials/emission/albedo on Coin3D / battery_pickup (brighter neon rim, darker core, slight scale or bob if already used).
+- If Art drops updated glb/texture, wire it; else improve existing material in Godot.
+- Keep silhouette readable; don't raise particles past FPS caps.
+- Do not change spawn/economy rules.
+
+Do not touch:
+- Drain/level (next), coins/upgrades, bridge lanes just shipped, ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+Shots: batteries clearly distinct from road.
+Hits still kill; empty bank still kills.
+
+End with files touched + 30 s check. Stop after this prompt.

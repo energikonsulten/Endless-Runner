@@ -1,0 +1,22 @@
+START_PROMPT – Wire Art speedboost assets (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Context:
+Speedboost power-up just shipped with placeholders. Art assets are NOW on disk:
+- `res://assets/models/speedboost_pickup.glb` (use remesh if _hi also exists — prefer non-_hi)
+- `res://assets/audio/sfx_speedboost_whoosh.ogg`
+- `res://assets/audio/sfx_speedboost_end.ogg`
+
+Do:
+- Point SpeedBoost3D / pickup mesh at `speedboost_pickup.glb`. Hide amber placeholder when glb loads.
+- Wire activate/whoosh SFX to `sfx_speedboost_whoosh.ogg`; end/expire to `sfx_speedboost_end.ogg` (temp wav/powerup.wav as fallback only).
+- Do not change duration, spawn cadence, speed multiplier, battery charge multiplier, HUD layout beyond asset swap.
+- Do not touch battery economy, UG deepen, neon bridge, ads, export.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+Shots: speedboost mesh visible when spawned; no SCRIPT ERROR.
+Hits still kill; empty bank still kills.
+
+End with files touched + 30 s check. Stop after this prompt.

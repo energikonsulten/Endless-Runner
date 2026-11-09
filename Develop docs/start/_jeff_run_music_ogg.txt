@@ -1,0 +1,23 @@
+START_PROMPT - Music wavs to OGG for mobile (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem:
+assets/audio already has music_lvl1.wav (~11 MB), music_lvl5.wav (~11 MB), music_lvl10.wav (~66 MB). L5/L10 crossfade is already shipped. 66 MB wav is too big for Google Play.
+
+Do:
+- Import/use OGG (or Godot-compressed) copies of those three stems. Point AudioManager at the smaller files.
+- Keep the same L1-5 / L5-10 / L10+ crossfade. Do not rewrite stem logic. Do not change loop rules.
+- Sound On/Off and Music bus stay. If you only reimport, do not touch SFX.
+- The Music player must not load the 66 MB wav. Leave unused wavs out of the playback path (do not delete unless the build already ignores them).
+
+Do not touch:
+- Spawn, HUD banners, sky QA intro, UG, particles, robot, hyperloop
+- Coins, modes, SFX
+
+Verify (no playtest):
+godot --path . -- --qa --screenshots --qa-seconds=40 still runs.
+Game launches. Mute works. Stem paths exist and are not 66 MB wav on the Music player.
+Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

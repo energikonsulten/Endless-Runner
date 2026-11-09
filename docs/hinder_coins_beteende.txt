@@ -1,0 +1,215 @@
+================================================================================
+ENDLESS RUNNER — Hinder, coins, lager & spawn-beteende
+Uppdaterad: 2026-08-09
+================================================================================
+
+Denna fil beskriver hur 3D-banan fylls (Game3D + tillhörande system).
+Alla avstånd i meter (Z negativ = framför spelaren, spelaren står ~z=0).
+
+
+--------------------------------------------------------------------------------
+1. SPELPLANENS LAGER (floor_level)
+--------------------------------------------------------------------------------
+
+  -1  Underground   y ≈ -5.5 m   Tunnel under gatan
+   0  Street        y ≈  0.0 m   Huvudbanan (3 lanes)
+   1  Truck/train   y ≈  1.7 m   Lastbilsflak (FULL-hinder man kan stå på)
+   2  Sky glass     y ≈  4.2 m   Genomskinlig väg — endast på valda lanes
+
+Lanes (X):  vänster -2.0 · mitten 0.0 · höger +2.0
+
+
+--------------------------------------------------------------------------------
+2. HINDERTYPER (Obstacle3D)
+--------------------------------------------------------------------------------
+
+  LOW   (ObstacleLow3D)   — hoppa ÖVER
+  HIGH  (ObstacleHigh3D)  — rulla UNDER
+  FULL  (ObstacleFull3D)  — lastbil/tåg: byt fil ELLER hoppa upp och spring på taket
+
+Viktad slump (default exports, casual):
+  weight_low  ≈ 1.0   (vanligast)
+  weight_high ≈ 0.55
+  weight_full ≈ 0.35
+
+Hardcore: tätare spawn, färre extra liv, mer "required path"-sekvenser.
+
+
+--------------------------------------------------------------------------------
+3. HINDER-SPAWN (regelbundet)
+--------------------------------------------------------------------------------
+
+  obstacle_spawn_z        ≈ -84 m     (spawn långt fram)
+  obstacle_spawn_interval ≈ 1.55 s    bas (skalas med hastighet)
+  first_obstacle_delay    ≈ 0.55 s
+
+Intervallformeln (ungefär):
+  cd = max( interval * (12 / world_speed) / density_scale , min_gap )
+  min_gap: casual 0.7 s · hardcore 0.55 s
+
+Mönster (växlas slumpmässigt, street):
+  0) Två lanes blockerade → en fri fil + coin-linje på fria filen
+  1) Ett hinder + lång coin-linje på säker lane
+  2) Växlande vänster/höger (weave) + coins i mitten
+  3) FULL-truck + coins på taket + approach-coins
+  4) Enskilt hinder, ibland twin i annan lane
+
+Sekvenser (längre pack, ca var 9–12 s):
+  sequence_chance ≈ 0.42
+  3–5 hinder i rad, antingen "required path" (andra lanes fullt block) eller
+  valfri elevated train-kedja + ramp.
+
+Underground-hinder:
+  Tätare low/high, ofta en fri lane med coins (cyber-district).
+
+
+--------------------------------------------------------------------------------
+4. COINS
+--------------------------------------------------------------------------------
+
+  coin_spawn_z        ≈ -72 m
+  coin_spawn_interval ≈ 0.85 s
+  coin_spawn_chance   ≈ 0.72   (72 % chans när timer tickar)
+
+Linjer:
+  Vanliga rader: run-höjd (hover ≈ 0.55)
+  Jump-arc: bara run-höjd + peak — inga coins mitt emellan
+  Hyperloop-tak: y ≈ 2.5 (brösthöjd på taket, inte däcknivå)
+
+Värde:
+  Street: 1
+  Underground: ofta 2, ibland high-value 5
+  Jump-chain peak: 2 + lift-boost
+  Truck-tak: y ≈ 2.5
+
+Särskilda trails:
+  - Ramp → truck: coins stiger i Y från gata till flak
+  - Sky path: coins stiger till y≈4.2 längs glassbanan
+
+Collect:
+  Area + poll (fungerar under roll)
+  Magnet drar coins inom radius
+
+
+--------------------------------------------------------------------------------
+5. RAMP / PORTALER (FloorPortal3D)
+--------------------------------------------------------------------------------
+
+  RAMP_UP (0)           Street → boost upp på truck
+  HOLE / RAMP_DOWN      Truck → gata
+  UNDERGROUND_DROP (3)  Street → tunnel (valfri dropzone)
+  UNDERGROUND_EXIT (4)  (borttagen — auto-surface)
+  SKY_RAMP (5)          Street → glass-sky (one-way platforms)
+
+Ramp-spawn:
+  ramp_spawn_interval ≈ 6.5 s (skalas med speed)
+  first_ramp_delay    ≈ 2.4 s
+  Efter RAMP_UP: FULL-truck + coin-trail
+  FULL length_multiplier 1× = kort truck; 3–10× = lång lane-shutdown
+  Casual long 3–6× · Hardcore 5–10× · alltid ≥1 fri street-lane
+  Coins på flaktak längs längden; andrum efter lång FULL
+
+Sky path (sällsynt, sammanhängande):
+  sky_ramp_spawn_interval ≈ 14 s · first_sky_ramp_delay ≈ 14 s
+  Jump-box (SKY_RAMP) spawnas BARA tillsammans med glass-plattformar
+  Kräver att minst 1 truck-ramp redan spawnats (spelaren känner till vertikal rutt)
+  Plattformar byggs först, sedan pad — aldrig ensam jump-box
+  ≈ 35 % av ticks spawnar faktiskt (mest tomt)
+  8–10 plattformar på EN lane, nästan gapfria, vid spawn-horisont
+  Collision layer 5 (one-way: landa neråt, passera uppåt)
+
+Underground:
+  Entrance ~ var 4:e level
+  Hopp på (LOW hoppas över)
+  Max tid 45 s → banner SURFACING ~3 s innan, sedan auto-up (ingen exit-ramp)
+  Street-mesh döljs under jorden
+
+Jump chain (experiment):
+  4 lime one-way pads på en lane
+  Pad-längd ≥ 0.7 s (speed * 0.75) · gap ≈ 50 % av hopp-längd (landar PÅ nästa pad)
+  Höjder ≈ 1.45 / 3.15 / 4.90 / 6.70
+  Ett peak-coin per hopp — träff ger extra lift; 4/4 = CHAIN x4 + score
+
+Sky path:
+  Jump-boost ≈ 1.52× (landar på glass ~4.2 m, inte 10 m-launch)
+  Tät coin-trail på vägen upp + packad rad på bryggan
+  Ibland LOW/HIGH på glaset (efter de två första padsen)
+
+
+--------------------------------------------------------------------------------
+6. POWER-UPS
+--------------------------------------------------------------------------------
+
+  powerup_spawn_z        ≈ -90 m
+  powerup_spawn_interval ≈ 4.5–5.5 s
+  powerup_spawn_chance   ≈ 0.55
+
+  Magnet        — drar coins
+  Shield        — extra träff
+  DoubleCoins   — ×2 coins
+  ExtraLife     — session-liv (sällan i hardcore)
+  TimeStop      — se §9 (särskild spawn, inte vanlig vikt)
+
+
+--------------------------------------------------------------------------------
+7. INTRO / CONTINUE EFTER VIDEO-LIV
+--------------------------------------------------------------------------------
+
+Intro pack (run start):
+  Coins + low/high + first truck + ramp trail
+
+Video-revive (casual only — aldrig hardcore):
+  - Alltid tillgänglig vid död i casual (en continue per death-skärm)
+  - Annonsens längd ökar per video-continue under runen:
+      bas ~1.2 s mock + ~1.8 s per tidigare continue (cap)
+  - Efter revive: normal densitet (lik intro) — inte en tät vägg
+    short safe gap + några hinder/coins + en ramp/truck-rutt + far horizon
+  - Vanlig spawn-rytm (samma intervall som mid-run, ingen pressure-boost)
+
+
+--------------------------------------------------------------------------------
+8. LEVELS / HASTIGHET
+--------------------------------------------------------------------------------
+
+  L1–L4 ≈ 30 s var (2 min till L5)
+  L5+ ≈ 24 s var (2 min L5→L10, samma takt därefter)
+  debug kan vara kortare
+  base_speed ≈ 13.5 m/s · +1.25 per level upp till ~L15
+  Inga paus-breaks vid 5/10/15 (borttaget)
+  Level-up: banner + musikbyte (L1 / L5 / L10 stems)
+
+
+--------------------------------------------------------------------------------
+9. TIMESTOP-MODUL
+--------------------------------------------------------------------------------
+
+  Spawn: chans att dyka upp när man når level 10, 20, 30, …
+  (en pickup per sådant level-steg, street)
+  Collect → +1 TimeStop-laddning i just den runen
+  UI: knapp uppe till höger "⏱ ×N"
+  Aktivering: fryser världen ~4.5 s (hinder/coins/scroll + progression)
+  En användning per laddning; laddningar nollställs vid ny run
+
+
+--------------------------------------------------------------------------------
+10. DESPAWN
+--------------------------------------------------------------------------------
+
+  Hinder/coins/portaler despawnas bakom spelaren (z > player.z + ~12–14)
+  eller absolut z-gräns ~40–42 om ingen player
+
+
+--------------------------------------------------------------------------------
+11. FILER (kod-referens)
+--------------------------------------------------------------------------------
+
+  scripts/main/Game3D.gd              — huvudspawn, continue-pack, timestop
+  scripts/obstacles/Obstacle3D.gd     — hinderlogik
+  scripts/powerups/Coin3D.gd          — coins
+  scripts/systems/FloorPortal3D.gd    — ramp/drop/exit/sky
+  scripts/systems/SkyPlatform3D.gd    — glassplattformar
+  scripts/systems/ScrollingRoad3D.gd  — väg/underground visuals
+  scripts/managers/LevelManager.gd    — levels/hastighet
+  autoload/AdManager.gd               — rewarded video (längd-skala)
+
+================================================================================

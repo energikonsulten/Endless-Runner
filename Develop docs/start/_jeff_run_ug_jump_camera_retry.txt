@@ -1,0 +1,23 @@
+START_PROMPT – Underground jump camera CONTINUE (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+This CONTINUES a partial pass that hit max turns. Do NOT revert UG length/density (≤15s denser). Do NOT rewrite the camera system.
+
+Context from previous attempt (already partially applied):
+- Hypothesis confirmed: chase cam is child of player; UG jump lifts cam through overhead deck (~Y -0.3).
+- Approach B started: while UNDER + jumping, lower cam / clamp world-Y under ceiling. Clamp must apply only during jump (not during exit tween).
+- QA already produced `ug_jump` shots; problem left: jump look was too steep downward — robot fell out of frame.
+- Street / Train / Sky must stay unchanged.
+
+Do now:
+1. Inspect current Player3D / Game3D camera jump/UNDER knobs from the partial diff.
+2. Soften UNDER-jump pitch/height so robot silhouette stays readable AND track/obstacles stay visible (ceiling must not eat the frame).
+3. Keep jump-only clamp; standing UG and Street/Train/Sky chase feel unchanged.
+4. Do not reintroduce black UG.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=45`
+Shots: UNDER `ug_jump` — track visible, ceiling not dominating, robot in frame.
+Hits still kill without --qa.
+
+End with files touched + 30 s check + QA session folder name. Stop after this prompt.

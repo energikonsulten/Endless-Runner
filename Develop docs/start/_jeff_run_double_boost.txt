@@ -1,0 +1,26 @@
+START_PROMPT – Fas 48: DoubleCoins becomes 2× coins + 2× battery, with new visual (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Small safe diffs. Game must still launch.
+1. Visual: replace the plain gold cube of DoubleCoins with res://assets/models/double_pickup.glb (1192 tris, 0.30×35 m, lies flat facing +Y, so rotate +90° around X like speedboost). Scale it to read the same size as the other power-ups. Add gold/green emission at energy 3–4 (the mesh has none). Keep the existing gold glow sphere if it helps readability. Keep the same bob/spin as other power-ups. Textures: VRAM compressed, max 1024.
+2. HUD: use res://assets/ui/icon_double.png as the active-buff icon/timer for DoubleCoins, like the other buffs.
+3. Effect: while DoubleCoins is active (10 s, same stacking), coins give 2× (unchanged) AND each battery pickup gives 2× charge (+2% instead of +1%, and apply the same multiplier on top of Charge Boost shop levels). Do not change drain, SpeedBoost recharge, or battery spawn.
+4. If there is a power-up name/label or tutorial text, call it "2× BOOST" or keep "DOUBLE" with a note of coins + battery.
+5. Add it to AssetWarmup and the pickup cache (no load per spawn).
+6. Do not touch: other power-ups, floors, UG, obstacles, spawn rates, modes, robot, audio.
+
+Verify: QA log shows a battery pickup giving +2% while DoubleCoins is active and +1% without it. Screenshot run exit 0 with at least one shot of the new pickup and the HUD icon. Perf run: no new spikes vs Fas 47. SELFTEST_HIT_OK, real save untouched.
+Then local commit (no push), bump to the next version (0.2.4 / versionCode 6 if 0.2.3 was exported, else 0.2.3 / code 5), back up the previous AAB, and export the signed release AAB. Report MB + SHA256, files touched, shot names. Stop after this prompt.
+
+NOTES FROM RUNNER
+- Version: 0.2.3 / versionCode 5 WAS exported in Fas 47, so bump to 0.2.4 / versionCode 6. The 0.2.3 AAB is already backed up to builds\EndlessRunner-release-0.2.3-code5.aab (hash verified). Do not delete it or the 0.2.2/0.2.1/0.2.0 backups.
+- Art notes (assets/README_pickups.md from the artist, files copied byte-identical into the project just now):
+  - double_pickup.glb: remeshed to 1,192 tris, about 0.35 m on the longest side (the "0.30×35 m" above means roughly 0.30 × 0.35 m), origin at center, 2.56 MB. Embedded textures: base color, normal, metallicRoughness, all 1024x1024. The emblem lies flat facing +Y (same as speedboost); rotate +90° around X so it faces the camera (+Z). The design is a dark hex plate, a gold coin, a green battery and a bold "2x".
+  - Emission tip: emission texture = base color, or gold #FFC428 plus green #3CFF5A, energy about 3–4. Keep the backing plate dark and unlit so the gold and green pop against the cyan/magenta street.
+  - icon_double.png: HUD buff icon, 128x128 RGBA with transparent background.
+  - These are new untracked files; the editor may import them. Commit the new .glb/.png only if they are small enough to be reasonable (they are 2.5 MB and 19 KB) and their .import files; otherwise leave them untracked and note it.
+- Fas 47 perf reference (my own runs, display awake, --qa --perf --qa-seconds=90 --qa-scan): avg 110–112 fps, 1% low 50.5–53, 7–8 spikes after boot. Grok's Fas 47 runs: 6 and 7.
+- Real save lives in user:// (endless_runner_save.cfg). Tests must NEVER open/write it; they use user://test_save.cfg (SaveManager selects it for --qa/--god/--selftest*). Do not change that.
+- The user has the Godot editor open (a Godot process without args). Never kill Godot processes you did not start yourself.
+- Git: repo is PUBLIC. Local commit only, NEVER push. Review staged list before committing: never stage export_presets.cfg, *.keystore/*.jks, keystore*.properties, builds/, screenshots/, android/, .godot/, shaders/ (unused trial), archive or save files, *.aab/*.apk. Show the final staged file list.
+- Export: headless `godot --headless --path . --export-release "Android Release" builds/EndlessRunner-release.aab`. Godot/Gradle may hang after [DONE]; once the AAB is written and the zip is valid, kill only the export godot/java processes you started. Never print keystore passwords.
+- Report to progress_logs/48_double_boost.md.

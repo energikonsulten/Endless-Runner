@@ -1,0 +1,15 @@
+START_PROMPT — QA intro hits existing sky path
+
+Godot 4 GDScript. Small safe diff. Game must launch after.
+
+Gap: 40 s QA shows STREET, TRAIN, UNDER. Flow wants Sky too (cool open cyan, lighter fog). Optional sky path already exists (lane platforms + one-way). It has not appeared in recent QA shots.
+
+Do: --qa only. In the same QA intro pack, spawn the existing optional sky path so wander takes it within 40 s. Reuse FloorPortal3D / sky platforms. No new floor. No new HUD string unless SKY already exists. Play without --qa unchanged.
+
+Do not touch: Play spawn weights, UG rules, particles, robot emission, hyperloop, SYNC, coins, power-ups, modes, audio.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+At least one shot with sky path (open cyan, not UG tunnel, not just train tubes). start_game.bat intro unchanged. Hits still kill without --qa.
+
+Stop after this prompt. List files touched + 30 s check.

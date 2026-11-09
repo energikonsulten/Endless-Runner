@@ -1,0 +1,26 @@
+START_PROMPT – Hide keyboard tutorial on HUD (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem (QA session_2026-08-30_113629 shot_0001; Auditor):
+At run start, UI/HintLabel shows keyboard tutorial: CASUAL/HARDCORE + lane/jump/roll arrow keys + "Jump ON blue trains!". This is a swipe mobile game (Google Play). Director: hide keyboard tutorial on HUD (swipe, not arrow keys).
+
+Do:
+- Stop showing the keyboard/arrow HintLabel tutorial at run start (Game3D `_hint` / `$UI/HintLabel`).
+- Prefer keep `_hint` hidden / never fade it in. Do not invent a new swipe tutorial overlay or new copy unless one already exists in-project.
+- Mode (CASUAL/HARDCORE) must still be readable from existing HUD (score/level line) — do not remove mode from elsewhere.
+- Touch/swipe and keyboard input handling stay as they are; only the on-screen keyboard tutorial text goes away.
+
+Hypothesis (non-binding): run-start block around `_hint.visible = true` + arrow-key `_hint.text` is the only live keyboard tutorial. Verify, then hide it.
+
+Do not touch:
+- SYNC / DROPZONE / NEAR MISS / SKY PATH HUD banners
+- Audio stems, spawn, sky QA intro, UG, particles, hyperloop
+- Player controls, start_qa.bat, modes logic
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+shot_0001 (and early frames): no arrow-key / "lane" / "Jump ON blue trains" tutorial text on HUD.
+`start_game.bat` unchanged. Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

@@ -1,0 +1,28 @@
+START_PROMPT – Play UG spawns LOW/HIGH/FULL (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem:
+QA UNDER already shows LOW red / HIGH orange / FULL purple (session_2026-08-30_094421). Play without --qa still spawns only HIGH underground. Master Plan: UG is optional, more coins, more dangerous — all three obstacle types.
+
+Do — Play UG spawn (no --qa) only:
+- Reuse Obstacle3D LOW / HIGH / FULL and the same type colors as the street. Not HIGH-only.
+- Keep UG rules: optional, ~every 4 levels, random lane, 2–3× coins.
+- Always one way through (lane change, jump, or roll). No soft-lock.
+- No new obstacle type. No QA-intro change.
+
+Hypothesis (non-binding): Play UG spawn path only rolls HIGH; QA path already uses types. Unify Play to the existing Obstacle3D types. Verify first.
+
+Do not touch:
+- TRAIN HUD, robot emission, UG fog, hyperloop look, SYNC HUD
+- Coin values, power-ups, modes, audio
+- Play intro on STREET
+- Casual / Hardcore except the UG obstacle mix
+- QA intro pack / wander / --qa branches
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still shows UNDER with three colors.
+In code: Play-UG spawn (the non --qa branch) can roll LOW and FULL, not only HIGH.
+`start_game.bat` still dies on hit.
+
+End with files touched + 30 s check. Stop after this prompt.

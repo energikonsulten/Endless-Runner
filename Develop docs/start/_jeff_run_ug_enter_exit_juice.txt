@@ -1,0 +1,23 @@
+START_PROMPT – Underground enter/exit visual juice pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Going down into and up out of underground feels graphically unsatisfying. Improve the enter/exit transition so it reads as a deliberate cyber portal moment — without rewriting floors or breaking deepen/≤15s denser.
+
+Do:
+- Find FloorPortal3D / UG enter+exit / SURFACING paths in Game3D.
+- Add polish using existing tools only: neon portal rim/emissive pulse, brief FOV or height dip (not the old ug_lift jump tilt), light shaft or particles at hole, clearer DROPZONE/SURFACING timing, optional short whoosh if AudioManager easy.
+- Enter and exit both need a readable beat (down vs up can mirror).
+- Keep silhouette readable; respect FPS caps.
+- Do not reintroduce camera tilt on UG jumps; do not change battery/speedboost/difficulty curve numbers.
+
+Do not touch:
+- Floor layout rewrite, ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Shots: ug_enter + SURFACING/exit look intentional (rim/FX/cue).
+Hits still kill; empty bank still kills.
+
+End with files touched + 30 s check. Stop after this prompt.

@@ -1,0 +1,25 @@
+START_PROMPT – Battery spawn density retune (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Context:
++1%/cell economy is live (recharge +1, Casual L1 drain 0.45/s, HC 0.60). Prior QA logged ~416 batteries in ~30 s — way too dense. Break-even needs ~1 cell every 2–3 s (~10–15 collected / 30 s).
+
+Goal:
+Retune battery spawn density only so first ~30 s Casual L1 street path spawns roughly **10–18 batteries** (document counter: live pickups spawned, not every historical instance if possible). UG/ramp/bridge may be denser than street but must not flood.
+
+Do:
+- Find battery spawn interval/chance/line counts (street, ramp, bridge, UG, intro).
+- Increase intervals / lower chance / shorten lines until ~30 s spawn count is in band. Prefer street first; trim UG denseness if it dominates the count.
+- Keep recharge +1.0, drain bases, saver/charge_boost, coin/battery overlap, BATTERY N% HUD.
+- Gold coin spawn untouched.
+
+Do not touch:
+- Drain/recharge numbers, shop, UG continue/watch, ads, export, obstacles, floors.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Exit 0, no SCRIPT ERROR.
+Log: new ~30 s battery spawn count + street interval/chance values.
+Write progress_logs/38_battery_spawn_density.md + update progress_logs/README.md.
+End with files touched + numbers. Stop after this prompt.

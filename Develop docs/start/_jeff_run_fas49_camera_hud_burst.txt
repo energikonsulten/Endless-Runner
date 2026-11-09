@@ -1,0 +1,29 @@
+START_PROMPT – Fas 49: real camera fix, HUD dedupe, post-ramp burst, pickup texture size (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Small diffs, no rewrites. Game must still launch. Do not break floors, UG, obstacles, coins, power-ups, modes, robot, audio.
+1. Camera: real fix. The camera must never end up inside a lime pad or any other geometry. Clamp the camera height above the pad top, or push it out (raycast from robot to camera and move the camera in front of the hit). REMOVE the Fas 47 mesh-hide hack (pad hidden while camera inside). Verify with a screenshot series over the same stretch (the lime pad / bridge area, cf. session_2026-09-26_142735 shot_0004) where no frame is dark and the robot is visible in every frame. Do not change the camera feel elsewhere.
+2. HUD: remove the duplicate "2× BOOST" label and move the icon + timer so they do not collide with the QA debug line. Also verify in a run WITHOUT the --qa flag that only one label shows.
+3. Post-ramp burst: route the 2 coins + 2 batteries created in the frame after a ramp through the same per-frame cap as the rest (HEAVY_SPAWN_CAP), or prewarm/pool them. Goal: the 38–40 ms coin/battery spike disappears and spikes are <=7 in BOTH perf runs.
+4. Size: the double_pickup metallic-roughness png must not become 1.4 MB. Reduce it to 256 px or merge it into another texture; check the AAB size.
+5. Find the source of the 4 "material is null" errors and fix it if it is a simple diff; otherwise just log the cause.
+6. (Handled by Jeff: a possible new double_pickup.glb from Art at the same path.)
+Verify: QA log, screenshots, and 2 `--qa --perf --qa-seconds=90 --qa-scan` runs with the display awake. SELFTEST_HIT_OK. Real save untouched. Then local commit (no push), bump to 0.2.5 / versionCode 7, and export the signed release AAB to builds\EndlessRunner-release-0.2.5-code7.aab. Do NOT overwrite builds\EndlessRunner-release.aab (0.2.4, being uploaded). Report path, MB, SHA256, perf numbers, files touched. Stop after this prompt.
+
+NOTES FROM RUNNER
+- EXPORT TARGET (exact): builds/EndlessRunner-release-0.2.5-code7.aab, i.e.
+  `godot --headless --path . --export-release "Android Release" builds/EndlessRunner-release-0.2.5-code7.aab`
+  NEVER write, copy over, rename, move or delete builds\EndlessRunner-release.aab (0.2.4 / code 6, SHA256 88abf9e8…fcf0); Jimmy may be uploading it right now. Also do not touch the backups builds\EndlessRunner-release-0.2.x-code*.aab. If the export preset has its own export_path set to EndlessRunner-release.aab, still pass the explicit target path above on the command line and verify afterwards that EndlessRunner-release.aab is unchanged.
+- Item 6: the runner checks the Art file. Do not edit or replace assets/models/double_pickup.glb itself; only its import settings / extracted textures for item 4.
+- Godot/Gradle may hang after [DONE]; once the AAB is written and the zip is valid, kill only the export godot/java processes you started. Never print keystore passwords.
+- Real save lives in user:// (endless_runner_save.cfg). Tests must NEVER open/write it; they use user://test_save.cfg (SaveManager selects it for --qa/--god/--selftest*). The non-QA HUD check must also use a test save path (e.g. a --selftest* flag or --god) or back up + restore the real save automatically — never write the real save.
+- The user has the Godot editor open (a Godot process without args). Never kill Godot processes you did not start yourself.
+- Fas 48 perf reference (display awake, --qa --perf --qa-seconds=90 --qa-scan): my runs avg 116–120 fps, 1% low 57–64.5, 6–7 spikes after boot; Grok's 6 and 8. Remaining spikes: UG entry (~63–70 ms, 2 coins), street ramp + FULL (~58–88 ms), the 2 coins + 2 batteries frame right after the ramp (33–40 ms), neon pads (+50 nodes, 52–62 ms), ramp packages, the UG hole (35–47 ms).
+- Git: repo is PUBLIC. Local commit only, NEVER push. Review staged list before committing: never stage export_presets.cfg, *.keystore/*.jks, keystore*.properties, builds/, screenshots/, android/, .godot/, shaders/, archive or save files, *.aab/*.apk. Show the final staged file list.
+- ITEM 6 UPDATE (DoubleCoins v2 from Art, applied by the runner BEFORE this run): assets/models/double_pickup.glb is now v2: 19,280 bytes, SHA256 9389177d657becb500b21082ca78e77193106a7f4fe2701fa83792c82210860f. Black hex plate with a large emissive gold "2×" and a green neon rim, 344 tris, NO textures; the emission is baked into the GLB materials. The v1 extracted textures (double_pickup_normal.png, double_pickup_texture_0.png, double_pickup_texture_0_metallic_roughness.png and their .import files) were orphaned and have been moved out of the project by the runner (nothing referenced them). These deletions are intended: stage them (git rm) in your commit. This also resolves item 4 — confirm the AAB shrinks by about 1.4 MB or more vs 0.2.4 (134,107,918 bytes) and that no double_pickup_* texture ctex is in the new AAB.
+  Art's instructions for v2 (do these as part of this phase):
+  - Rotate +90° around X as before.
+  - REMOVE the code-side material_override / extra emission on the double mesh in scripts/powerups/PowerUp3D.gd (the Fas 48 _apply_double_emission / _double_emission_material, DOUBLE_EMISSION_ENERGY 3.5 override) so the baked GLB materials are used as-is. Do not change the other power-ups' materials.
+  - If bloom turns the "2×" white, lower energy (e.g. via a small material tweak lowering emission) instead of raising it.
+  - Keep the scale reading like the other power-ups (v2 may have different native size than v1's ~0.35 m; re-check DOUBLE_MESH_SCALE).
+  - Make sure AssetWarmup and the preload cache still preload it (no load per spawn).
+  - Take a QA shot of the new pickup at lane distance (the existing double_pickup shot tag) and report whether the "2×" is legible.- Report to progress_logs/49_camera_hud_burst.md.

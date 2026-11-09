@@ -1,0 +1,21 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Play-prep RISK: no safe_area/notch. Keep HUD (SCORE, coins, status) inside display safe insets on notched / edge-to-edge Android (target 36).
+
+Do:
+- Reuse existing HUD CanvasLayer / Control margins. Apply DisplayServer / window safe-area insets (or Godot 4 equivalent already in project) so top HUD clears cutouts and bottom QA/status isn't under home gesture if applicable.
+- Prefer one small helper on Game3D HUD and MainMenu if both need it — no new UI framework.
+- Portrait only. Do not redesign HUD layout.
+- Keep immersive mode if already on; just respect safe area.
+
+Do not touch:
+- Gameplay, spawn, audio, icons, export package/version
+- Ads/IAP, keystore, publishing
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs.
+Code path reads safe area / margins applied. Hits still kill without --qa.
+List files touched.
+
+Stop after this prompt. Lista filer + 30s test.

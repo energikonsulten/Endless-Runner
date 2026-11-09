@@ -1,0 +1,21 @@
+START_PROMPT – Fas 42: Size + lag AUDIT (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Measure only. One tiny QA-only diff (perf logger). No gameplay changes. Game must still launch.
+
+A) SIZE (read-only)
+1. Top 40 largest files in project (exclude .godot/, builds/): MB + path.
+2. Total MB per type: textures, glb/gltf, wav/ogg/mp3, exr/hdr, other.
+3. Folders that should NOT ship: screenshots/QA sessions, builds/, docs/, store/listing art, tools/, raw Meshy/ElevenLabs sources. MB per folder, and whether the Android export currently includes them.
+4. export_presets.cfg Android: export_filter, include_filter, exclude_filter, architectures/*, texture format (ETC2/ASTC). Do NOT print keystore passwords.
+5. Duplicates: same sound as .wav + .ogg, multiple versions of same model, unreferenced files (no ref in .tscn/.tres/.gd).
+6. Textures >2048 px + their import mode.
+7. List the 30 largest entries inside builds\EndlessRunner-release.aab (open as zip).
+
+B) LAG
+1. Add QA-only perf logger, active ONLY with `--qa --perf` (never in release): every 1 s append to user://perf_<session>.csv: fps, frame ms, process ms, physics ms, object count, node count, orphan nodes, draw calls, static memory. Log every frame >33 ms with timestamp + floor/UG state + what spawned that frame.
+2. Run `godot --path . -- --qa --perf --qa-seconds=90` (no screenshots). Report avg fps, 1% low, spikes >33 ms count, and whether node count grows over time (leak).
+3. Grep and list file:line for: print/push_warning in _process/_physics_process; load() or instantiate in per-frame loops; get_nodes_in_group/get_children loops in _process; pickups/obstacles never queue_free'd after passing; HUD Label.text set every frame without change; ScreenshotCapture/QA code that can run without --qa; project.godot physics ticks / physics interpolation / vsync / max_fps; first-time shader compile hitches.
+
+Do not touch: floors, underground, obstacles, coins, batteries, power-ups, modes, robot, audio.
+
+End with: size table, what can be removed (MB saved each), perf numbers, top 5 likely lag causes with evidence, files touched. Write the full report to progress_logs/42_size_lag_audit.md. Stop after this prompt.

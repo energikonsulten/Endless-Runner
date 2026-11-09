@@ -1,0 +1,24 @@
+START_PROMPT – Drain ×2 + UG coins only / no drain (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+1) Double battery drain bases again (after fas 40).
+2) Underground: gold coins only, and **no battery drain** while underground.
+
+Do:
+1) Casual base **2.70**/s (was 1.35). Hardcore **3.60**/s (was 1.80). Keep formula:
+   `drain = base * (1 + 0.05 * (level - 1)) * saver_mul`
+2) While floor is UNDER/underground: set effective drain to **0** (pause; bank frozen). Resume drain on Street/Train/Sky (any non-UG floor).
+3) UG spawn: **coins only** — disable/skip battery spawns underground (street/ramp/bridge/sky batteries unchanged). Magnet/overlap helpers stay.
+4) Recharge +1.0, Charge Boost, street spawn 2.4/0.42, BATTERY N% HUD, empty-bank death outside UG — unchanged.
+
+Do not touch:
+- Shop prices, UG continue force-Street, ads, export, obstacle types, floors rewrite.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Exit 0, no SCRIPT ERROR.
+Log: Casual L1 drain=2.700/s (street), HC base=3.60, UG drain=0, UG batteries spawned=0 (coins present in UG shots if possible).
+Write progress_logs/41_drain_x2_ug_coins_only.md + update progress_logs/README.md.
+End with files touched + numbers. Stop after this prompt.

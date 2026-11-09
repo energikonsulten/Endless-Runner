@@ -1,0 +1,25 @@
+START_PROMPT – Unreachable coins and powerups pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Minimize coins and power-ups that players cannot reasonably reach (wrong height, wrong lane with no path, behind FULL with no alternate, floating off jump arcs).
+
+Do:
+- Trace coin/power-up spawn placement vs player lane Y/floor and obstacle clearance.
+- Prefer fixing spawn rules: clamp heights to jump/roll windows, align to open lanes, skip spawn when blocked by FULL without a lane change or jump path.
+- Keep magnet collect fair — do not rely on magnet to "fix" bad spawns.
+- Touch Game3D / Coin3D / power-up spawn only as needed. Smallest safe filter or placement tweak.
+- Do not remove rewarding reachable lines (ramp coins just shipped stay).
+- Do not change UG ≤15s denser or UG jump camera.
+
+Do not touch:
+- Floor systems rewrite, robot mesh, audio, HUD, ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Code/comments list what unreachable cases were blocked.
+Shots: coins sit on runnable lanes/heights.
+Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

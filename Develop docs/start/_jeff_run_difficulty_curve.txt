@@ -1,0 +1,24 @@
+START_PROMPT – Gradual difficulty curve audit pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Verify the run gets gradually harder over time. If gaps exist (flat difficulty, sudden spikes, or no ramp), tune existing spawn/speed/level knobs only — no new meta system.
+
+Do:
+- Trace how difficulty scales with time/distance/level (obstacle density, speed, FULL chance, spawn CD, Hardcore vs Casual).
+- Confirm a clear early→mid→late ramp. Fix only if missing or broken: slight increase over time using existing LevelManager/Game3D knobs.
+- Early game must stay fair (retention intro / first 30s still generous).
+- Late game harder but always one clear path; no soft-lock FULL walls.
+- Document in a short progress log what the curve is (numbers).
+- Do not change battery economy, speedboost cadence, UG deepen, neon bridge density beyond not breaking them.
+
+Do not touch:
+- Ads, export, floors rewrite, robot mesh
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=55`
+Log/code lists curve knobs and that they increase over time.
+Hits still kill; empty bank still kills.
+
+End with files touched + curve summary + 30 s check. Stop after this prompt.

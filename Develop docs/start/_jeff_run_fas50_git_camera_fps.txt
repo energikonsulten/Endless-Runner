@@ -1,0 +1,22 @@
+START_PROMPT – Fas 50: track scenes + project.godot, lime pad camera fade, fps regression (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Small diffs, local commits only (no push), break nothing.
+1. Git first: track scenes/ and project.godot so the repo can build the AAB on its own. export_presets.cfg, keystores, builds/ and QA screenshots must stay ignored (check .gitignore). Run git status and verify no secrets and no binaries >5 MB are included. The repo is public.
+2. Camera at the lime pad (t≈16 s, cf. session_2026-09-26_170055 shot_0022/0023): fade the translucent pad out (alpha toward 0) when the camera is within ~1.5 m, or clamp the camera in front of it. Done when both 40-shot series (`--shot-interval` 0.4 s) have 0 frames with >20% green and the robot clearly visible in every frame.
+3. The ~7% fps drop: compare Fas 48 (commit e410a00) vs HEAD with the same seed and perf scan. Look at the per-frame camera raycast + obstacle push, the material fixes, and v2 emission/bloom. Fix if it is a simple diff, otherwise just log the cause. Target: avg >=115 and 1% low >=55, spikes <=7.
+Verify: QA log, screenshots, SELFTEST_HIT_OK, and 2 `--qa --perf --qa-seconds=90 --qa-scan` runs with the display awake. Real save untouched. Export 0.2.6 / versionCode 8 to builds\EndlessRunner-release-0.2.6-code8.aab ONLY if the camera or fps actually improved. Do NOT overwrite builds\EndlessRunner-release.aab or builds\EndlessRunner-release-0.2.5-code7.aab. Report path, MB, SHA256, numbers, files touched. Stop after this prompt.
+
+NOTES FROM RUNNER
+- Hands off: never write, move, rename or delete builds\EndlessRunner-release.aab (0.2.4) or builds\EndlessRunner-release-0.2.5-code7.aab (goes to Jimmy), or any other builds\*.aab backup. If exporting, the exact command is:
+  `godot --headless --path . --export-release "Android Release" builds/EndlessRunner-release-0.2.6-code8.aab`
+  Godot/Gradle may hang after [DONE]; once the AAB is written and the zip is valid, kill only the export godot/java processes you started. Never print keystore passwords.
+- Item 1 details (public repo):
+  - Current .gitignore covers .godot/, export_presets.cfg, *.apk, *.aab, *.keystore, screenshots/, *.log, but NOT builds/ as a folder, android/, *.jks or keystore*.properties. Add: builds/, android/, *.jks, keystore*.properties (and keep the existing lines).
+  - Track ONLY scenes/ and project.godot in this item (plus the .gitignore change). Do NOT bulk-add assets/, android/, tools/platform-tools/, builds/ or Develop docs/. If the AAB still cannot be built from the repo alone because assets/ etc. are untracked, just list what is missing (folders + total sizes) in the report; do not add them.
+  - Before committing: grep the staged files for password, keystore, api key, token, secret, ca-app-pub / ad unit IDs, client_id, private keys. List every staged file > 1 MB; nothing > 5 MB may be committed. Report the exact number of files added and total size, and show the final staged file list.
+  - Note: scenes/main/Game3D.tscn has the Fas 49 transparent-material change for the two invisible floor meshes; commit it as is.
+- Item 3: the runner has already measured Fas 48 (a copy of e410a00 at C:\Users\jimpa\Documents\ER_fas48_copy, outside the project, same untracked assets) vs current HEAD with 2 perf runs each today; the numbers will be in C:\Users\jimpa\Documents\Endless_Runner_archive\verify_phase50\ (headB_perf*.out = HEAD before your changes, fas48_perf*.out = Fas 48). You may use that copy for further A/B runs, but never check out an old commit in the main working tree, and do not modify the copy's git state (it has no .git).
+- Real save lives in user:// (endless_runner_save.cfg). Tests must NEVER open/write it; they use user://test_save.cfg (SaveManager selects it for --qa/--god/--selftest*).
+- The user has the Godot editor open (a Godot process without args). Never kill Godot processes you did not start yourself.
+- Git: repo is PUBLIC. Local commits only, NEVER push. Never stage export_presets.cfg, keystores, builds/, screenshots/, android/, .godot/, shaders/, archive or save files, *.aab/*.apk.
+- Report to progress_logs/50_git_camera_fps.md.

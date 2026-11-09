@@ -1,0 +1,22 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Wire Android adaptive launcher icons for Google Play. Play-prep MISSING: adaptive/launcher icons.
+
+Do:
+- Reuse Godot Android export icon slots in export_presets.cfg / project icon settings.
+- Look for or place icons under something like `assets/ui/icons/` or existing icon path: adaptive foreground + background (and legacy if required).
+- If art PNGs are missing, create minimal placeholder cyan-on-dark PNGs that are clearly TEMP, or leave paths ready and list exact files Jimmy/Art must drop — but prefer wiring real slots if any icon already exists.
+- Do not invent store feature graphic / screenshots.
+- Keep package id and version untouched.
+
+Do not touch:
+- Gameplay, audio, HUD, menu, spawn
+- Ads/IAP, keystore, publishing
+
+Verify (no playtest):
+Export preset references icon paths that exist OR checklist lists exact missing filenames.
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs OR project loads.
+List files touched + icon paths.
+
+Stop after this prompt. Lista filer + 30s test.

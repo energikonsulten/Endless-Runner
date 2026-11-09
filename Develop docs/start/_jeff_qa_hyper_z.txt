@@ -1,0 +1,8 @@
+Senior Godot 4. One tiny QA-only change.
+
+In Game3D.gd, the QA intro forced hyperloop uses _spawn_long_full_shutdown(..., force_z) around -48.
+25s QA session 2026-08-30_074932: first shot is t12s run_start and the long FULL is already gone / unread as a tube.
+
+Change ONLY the QA intro force_z to about -84 (same as obstacle_spawn_z). Do not change live spawn, mul, lane, or visuals.
+Append one line to progress_logs/17_qa_godmode.md.
+Stop.

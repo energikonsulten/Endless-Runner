@@ -1,0 +1,44 @@
+START_PROMPT – Coins return + battery upgrades + shop economy (Godot 4, Cyber Runner)
+
+ONE coherent pass. Game must still launch. Do not invent unrelated features.
+
+Goal:
+1) Bring coins back as shop currency (separate from batteries).
+2) Extend UpgradeCatalog with battery-focused upgrades.
+3) Tune coin spawn + shop prices so upgrades are not trivial.
+
+Economy targets (document in progress log):
+- Mediocre run ~20–35 coins; good run ~50–80.
+- First upgrade still ~1–2 solid runs (existing base_cost 30–40 OK).
+- New upgrades slightly pricier (base_cost ~45–50, cost_per_level ~35–40).
+- Do NOT make coins replace batteries for survival.
+
+Do:
+A) Pickups
+- Batteries keep bank recharge + score if already.
+- Reintroduce coin pickups (distinct mesh/color from battery — reuse old coin look or simple gold neon). Magnet pulls both if easy.
+- Spawn coins on lanes/ramps/bridges with reachable rules; don't starve batteries.
+
+B) Upgrades (UpgradeCatalog + SaveManager + apply in Game3D)
+Keep: run_speed, magnet_duration, shield_duration, coin_value.
+Add:
+- slower_battery_drain (e.g. -4% drain per level, max 5)
+- battery_charge_boost (+charge per battery pickup per level, max 5)
+Optional if cheap: speedboost_duration (+1s/level, max 3)
+Wire shop UI labels. Retune costs if needed to match targets.
+
+C) HUD
+- Show coin wallet (meta currency) separate from battery bar.
+
+Do not touch:
+- UG deepen/portal, jump-boost down fix, bridge random lanes, drain-per-level formula beyond upgrade multipliers, ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=55`
+Shots: coins + batteries both visible; shop lists new upgrades.
+Log: economy targets + price table.
+Hits still kill; empty bank still kills.
+
+End with files touched + economy summary + 30 s check. Stop after this prompt.
+
+Art: if coin mesh missing — temp gold capsule OK.

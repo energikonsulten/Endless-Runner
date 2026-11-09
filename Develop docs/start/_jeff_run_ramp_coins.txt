@@ -1,0 +1,24 @@
+START_PROMPT – Ramp coins motivation pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Put a bit more coins on ramps so players are motivated to jump/use ramps. Readable coin lines along ramp paths — not clutter that hides the robot.
+
+Do:
+- Find ramp / truck-ramp / sky-ramp coin spawn in Game3D or coin spawn helpers.
+- Increase coin count/density specifically on ramp segments (or along ramp jump arcs players can collect).
+- Keep existing coin values and magnet rules. Respect FPS particle caps already shipped.
+- Coins must be reachable from the ramp path (no floaters mid-air with no jump window).
+- Do not change UG length/density or UG jump camera just shipped.
+
+Do not touch:
+- Obstacle types, floors, audio, HUD, ads, export
+- Unreachable-coin global pass (next phase) beyond not creating new unreachable ramp coins
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=45`
+Shots: ramp with visible extra coins along usable path.
+Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

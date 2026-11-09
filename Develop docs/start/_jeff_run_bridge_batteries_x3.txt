@@ -1,0 +1,25 @@
+START_PROMPT – Fas 46: 3× batteries on neon bridges (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+ONE small safe diff. Game must still launch.
+
+Goal: neon bridges currently spawn ~2 batteries per bridge. Make it 3× (~6 per bridge).
+1. Find the neon bridge battery spawn (count/spacing/chance) and triple the count. Spread them along the bridge lane(s) with even spacing so they don't overlap each other, coins, or obstacles (keep _pickup_rival_occupies_slot check). Keep the random bridge lane logic.
+2. Must stay within HEAVY_SPAWN_CAP queue (Fas 45) — no new frame spikes.
+3. Do not change street/truck/sky battery density, battery value (+1%), drain, UG (coins only), coins, obstacles, power-ups, modes, robot, audio.
+
+Verify (no playtest):
+- QA log/count: batteries per bridge before vs after (report numbers).
+- `godot --path . -- --qa --perf --qa-seconds=90 --qa-scan`: spikes after boot <=5.
+- `godot --path . -- --qa --screenshots --qa-seconds=40` exit 0, at least one shot of a bridge with batteries.
+- Without --qa: SELFTEST_HIT_OK.
+- Local git commit (no push). Then bump to 0.2.2 / versionCode 4 and export signed release AAB to builds\EndlessRunner-release.aab (back up 0.2.1 first). Report MB + SHA256.
+
+End with batteries/bridge before-after, perf, AAB info, files touched. Stop after this prompt.
+
+NOTES FROM RUNNER
+- 0.2.1 AAB is already backed up to builds\EndlessRunner-release-0.2.1-code3.aab (hash verified). Do not delete it.
+- Real save lives in user:// (endless_runner_save.cfg). Tests must NEVER open/write it; they must use user://test_save.cfg (SaveManager selects it for --qa/--god/--selftest*). Do not change that.
+- The user may have the Godot editor open (a Godot process without args). Never kill Godot processes you did not start yourself.
+- Git: repo is PUBLIC. Local commit only, NEVER push. Review staged list before committing: never stage export_presets.cfg, *.keystore/*.jks, keystore*.properties, builds/, screenshots/, android/, .godot/, archive or save files, *.aab/*.apk, big raw media. Show the final staged file list in the report.
+- Export: headless `godot --headless --path . --export-release "Android Release" builds/EndlessRunner-release.aab`. Godot/Gradle may hang after [DONE]; once the AAB is written and the zip is valid, kill only the export godot/java processes you started. Never print keystore passwords.
+- Report to progress_logs/46_bridge_batteries_x3.md.

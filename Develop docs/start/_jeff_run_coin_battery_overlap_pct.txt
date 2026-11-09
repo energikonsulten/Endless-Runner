@@ -1,0 +1,23 @@
+START_PROMPT – Coin/battery no-overlap + battery % HUD (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+1) Gold coins and battery pickups must never spawn overlapping the same lane/slot (no stacked coin+battery).
+2) Battery HUD always shows percent with a `%` sign (e.g. BATTERY 73% or 73% on the bar).
+
+Do:
+- Find gold-coin spawn and battery spawn in Game3D (and any shared pickup spawner / _coins_root).
+- Enforce mutual exclusion: before spawning a coin, reject if a live battery occupies same lane + nearby z; before spawning a battery, reject if a live gold coin occupies same lane + nearby z. Use a simple lane+z-bucket occupancy (or distance check ~ half lane width / one slot). Prefer shared helper.
+- Magnet still pulls both. Reachable-lane / height / unreachable filters stay.
+- HUD battery text always includes `%`. Do not break SCORE or COINS wallet.
+
+Do not touch:
+- Drain rate, recharge +amount, shop upgrades, UG continue/watch, ads, export, floors, obstacles.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=45`
+Exit 0, no SCRIPT ERROR / Parse Error.
+Screenshots: no coin+battery stacked same slot; battery HUD shows `%`.
+Write progress_logs/36_coin_battery_overlap_pct.md + update progress_logs/README.md.
+End with files touched + how exclusion works. Stop after this prompt.

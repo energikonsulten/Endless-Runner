@@ -1,0 +1,27 @@
+START_PROMPT – Remaining LevelBanner copy to HUD (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Problem (QA session_2026-08-30_112738):
+DROPZONE / SYNC / NEAR MISS are HUD under SCORE. Remaining LevelBanner still uses `_level_banner.show_message` via `_banner_msg` (SKY PATH is live). Master Plan: copy in HUD, silhouette readable. Director: PATH LOCKED, OPTIONAL ROUTE, SKY PATH, CREDITS.
+
+Do:
+- Reuse `_show_sync_hud` / UI/SyncLabel (same family as SYNC / DROPZONE / NEAR MISS).
+- Remaining LevelBanner copy on HUD only, not on the mesh. Short pulse. Same copy.
+- If PATH LOCKED / OPTIONAL ROUTE / CREDITS already exist as banner strings, route them too. Do not invent new banners, spawn rules, or copy.
+- No new popup type. No SFX change. Do not spawn a second overlay.
+
+Hypothesis (non-binding): `_banner_msg` special-cases SYNC/DROPZONE to HUD and still calls `_level_banner.show_message` for SKY PATH and leftovers. Route those leftovers through the HUD helper. Verify, then fix.
+
+Do not touch:
+- AudioManager stems, spawn, sky QA intro, UG rules, particles
+- Robot emission, hyperloop
+- SYNC / NEAR MISS / DROPZONE placement (keep them HUD)
+- Coins, modes
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+When SKY PATH (or PATH LOCKED / OPTIONAL ROUTE / CREDITS) appears: text in HUD, silhouette clear.
+`start_game.bat` unchanged. Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

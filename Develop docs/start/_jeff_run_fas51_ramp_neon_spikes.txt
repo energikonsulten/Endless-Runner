@@ -1,0 +1,8 @@
+START_PROMPT – Fas 51: ramp + neon pad spikes (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Small diffs, local commits only (no push), break nothing.
+1. Ramp + FULL obstacle spikes (60–68 ms): prewarm/pool ramp and FULL obstacle nodes in AssetWarmup and spread their construction over several frames via HEAVY_SPAWN_CAP.
+2. Neon pads (43–63 ms): build the bridge/pad segments gradually (a few per frame) instead of all in one frame. Reuse shared materials and meshes.
+3. Do NOT change gameplay: bridges, batteries (6 per step), UG coins (~50), obstacle layout and difficulty must stay the same.
+Target: no spikes >40 ms from ramps or neon pads, and total spikes <=5 (after 5 s). Compare against HEAD run back to back because the machine varies during the day.
+Verify: SELFTEST_HIT_OK, QA log, screenshots, and 2 `--qa --perf --qa-seconds=90 --qa-scan` runs with the display awake. Real save untouched. Export 0.2.7 / versionCode 9 to builds\EndlessRunner-release-0.2.7-code9.aab ONLY if spikes actually decreased. Do NOT overwrite any existing AAB in builds\. Report path, MB, SHA256, numbers, files touched. Stop after this prompt.

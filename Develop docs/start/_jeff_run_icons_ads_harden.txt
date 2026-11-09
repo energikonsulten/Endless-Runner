@@ -1,0 +1,32 @@
+START_PROMPT – Art icons v2 + mock-ads network harden (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features. Do NOT publish.
+
+Goal:
+1) Replace TEMP Android adaptive icons with Art v2 (already on disk).
+2) Harden mock-ads risk: while ads are mock, do not ship network perms that imply live ads.
+
+Art assets ALREADY copied to:
+`assets/ui/icons/android_adaptive_foreground_432.png`
+`assets/ui/icons/android_adaptive_background_432.png`
+`assets/ui/icons/android_legacy_192.png`
+(+ masters `cyber_runner_icon_fg_v2_1024.png` / `cyber_runner_icon_bg_v2_1024.png`)
+
+Do:
+- Verify `export_presets.cfg` both Android presets point at those adaptive FG/BG + legacy paths. Fix paths only if broken.
+- Reimport/refresh Godot icon resources if needed so export sees new PNGs.
+- Find mock ads / `use_mock` / AdMob flags. Keep mock ON. Do NOT add real AdMob IDs.
+- While mock: remove or disable `INTERNET` + `ACCESS_NETWORK_STATE` from Android export permissions if present solely for ads. If something else truly needs network, document WHY and leave only that — prefer remove.
+- Add a one-line comment or short note in existing mobile/export doc (if present) that network perms return when live ads are wired.
+- Package id / version untouched.
+
+Do not touch:
+- Gameplay, spawn, floors, HUD, audio, safe_area, menu
+- Keystore, Play Console upload, inventing privacy URL
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs OR project loads.
+Icon paths exist; export perms list shows no ads-only network (or documented exception).
+Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

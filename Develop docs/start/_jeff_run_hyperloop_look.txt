@@ -1,0 +1,9 @@
+Senior Godot 4. Small safe diffs.
+CWD: C:\\Users\\jimpa\\Documents\\Endless_Runner
+
+Execute ONLY PROMPT 1 in Develop docs/prompts/42_prompts_Hyperloop_Look.md
+Read scripts/obstacles/Obstacle3D.gd (_build_hyperloop_visual, apply_length_multiplier, _apply_premium_look).
+Read progress_logs/17_qa_godmode.md session 2026-08-30_072039.
+
+Goal: mul>=3 FULL reads as a long ringed tube from the chase camera, not a pink X crate.
+Do not change spawn. Stop when logged.

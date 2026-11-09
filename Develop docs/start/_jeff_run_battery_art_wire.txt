@@ -1,0 +1,23 @@
+START_PROMPT – Wire Art battery assets (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Context:
+Battery bank economy just shipped with placeholders. Art assets are NOW on disk:
+- `res://assets/models/battery_pickup.glb` (+ textures under battery_pickup_textures/) — use remesh glb, NOT _hi
+- `res://assets/audio/sfx_battery_pickup.ogg`
+- `res://assets/audio/sfx_battery_low_warn.ogg`
+
+Do:
+- Point Coin3D / battery pickup mesh at `battery_pickup.glb` (remesh). Remove or stop preferring cyan placeholder cylinder when glb exists.
+- Wire pickup SFX to `sfx_battery_pickup.ogg` (replace temp battery.wav / coin.wav fallback if present).
+- Wire low-battery warn to `sfx_battery_low_warn.ogg` if a warn path exists or is trivial to hook when bank is low; otherwise wire pickup only and note warn path.
+- Do not change drain rates, bank size, death path, HUD layout beyond what asset swap needs.
+- Do not touch UG denser, UG jump cam, floors, speedboost, ads, export.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40`
+Shots: battery mesh visible on pickups; no SCRIPT ERROR.
+Hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

@@ -1,0 +1,25 @@
+START_PROMPT – Battery +1%/cell economy retune (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+One battery pickup recharges **+1%** of the bank (was +9). Retune drain + spawn so the run stays playable — not “need 2 batteries per second.”
+
+Do:
+1) Set base battery recharge to **+1.0** (cap 100). Apply Charge Boost as **+0.25 per shop level** (was +1.5) so upgrade L5 ≈ +2.25/cell. Keep speedboost charge multiplier behavior if present (scale with the new base, do not invent a new powerup).
+2) Set L1 drain bases: Casual **0.45**/s, Hardcore **0.60**/s. Keep existing additive formula:
+   `drain = base * (1 + 0.05 * (level - 1)) * saver_mul`
+   (Battery Saver multiplier unchanged.)
+3) Audit spawn: in QA log, print approx batteries spawned in first ~30 s (or per level if easy). Target: skilled play break-even ≈ 1 cell every **2–3 s** at Casual L1. If density is clearly too low/high after the recharge change, nudge existing battery spawn interval/chance slightly on street/ramp/bridge/UG — no new systems.
+4) Empty bank still `_trigger_battery_empty_death()` → kill. Extra life / video continue refill unchanged.
+5) Keep coin/battery no-overlap helper and `BATTERY N%` HUD.
+
+Do not touch:
+- Shop prices / upgrade ids (only Charge Boost *effect* amount), gold coin economy targets, overlap logic rewrite, UG watch/continue visuals, ads, export, floors, obstacles.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Exit 0, no SCRIPT ERROR / Parse Error.
+Log must show: recharge=+1.0 (upgrade 0), Casual L1 drain=0.450/s, Hardcore base=0.60, charge_boost step=+0.25, plus a short spawn count note.
+Write progress_logs/37_battery_one_pct_economy.md + update progress_logs/README.md.
+End with files touched + numbers. Stop after this prompt.

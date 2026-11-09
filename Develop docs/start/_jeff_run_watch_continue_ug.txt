@@ -1,0 +1,26 @@
+START_PROMPT – Watch/extra life continue from Underground (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Bug:
+If the player dies in underground and uses Casual "watch: extra life" / video continue, the track looks wrong (broken road / wrong floor height / leftover UG look).
+
+Goal:
+Continue from an UG death must resume a coherent run — no half-UG half-street geometry, wrong camera Y, stuck DROPZONE/portal, or UG env while road is street.
+
+Do:
+1) Trace DeathScreen / watch / ad continue → Game3D resume / `_reset_player` / floor state.
+2) Preferred: if continue fires while floor is UNDER/underground, **force surface to Street** — clear UG floor flags, UG env fog/lighting, portal juice state, align player+camera+road to street Y. Reuse existing SURFACING / floor-switch helpers if present; do not rewrite floors.
+3) Alternative only if a full UG-restore path already exists and is cleaner: make that path complete (road + env + Y + portal) so resume stays underground coherently. Pick one; document it.
+4) Casual continue still works; Hardcore continue stays blocked. Battery refill on continue: keep existing behavior.
+5) Soft-lock / invuln / input flags on continue stay cleared (prior soft-lock pass).
+
+Do not touch:
+- Battery +1%/drain/spawn density, coin overlap, HUD %, shop, ads wiring beyond continue hook, export, obstacle types, UG ≤15s denser numbers.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=55`
+If QA can force UG then continue, screenshots after continue must show coherent Street (or coherent UG if that path). Else document code path + assert floor flags cleared in log.
+Exit 0, no SCRIPT ERROR.
+Write progress_logs/39_watch_continue_ug.md + update progress_logs/README.md.
+End with files touched + which resume strategy. Stop after this prompt.

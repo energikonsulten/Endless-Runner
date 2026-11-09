@@ -1,0 +1,13 @@
+START_PROMPT — HUD shows TRAIN on train floor
+
+Godot 4 GDScript. Small safe diff. Game must launch after.
+
+Bug: QA session_2026-08-30_092546 shot_0003 is visually on cyan train tubes but HUD says ▼ STREET. session_2026-08-30_090536 shot_0004 already showed ▲ TRAIN correctly. Label must match floor_level: train/truck roof = TRAIN.
+
+Gör: statusraden / floor-label använder samma floor som gameplay. När spelaren är på tågtak: ▲ TRAIN, inte ▼ STREET. Återanvänd befintlig TRAIN-sträng. Ingen ny våning, ingen teleport.
+
+Rör inte: spawn, UG-hinderfärger, robot-emission, UG fog, hyperloop-look, SYNC-HUD, coins, power-ups, modes, audio, Play-intro, Casual/Hardcore.
+
+Test: `godot --path . -- --qa --screenshots --qa-seconds=40`. Shot på tågtak: HUD TRAIN. STREET och UNDER fortfarande rätt. Play utan --qa oförändrad förutom korrekt label.
+
+Stoppa efter denna prompt. Lista filer + 30s test.

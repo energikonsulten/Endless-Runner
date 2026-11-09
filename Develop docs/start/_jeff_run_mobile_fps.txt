@@ -1,0 +1,26 @@
+START_PROMPT – Mobile mid-device FPS pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Master Plan: mid-range 60 fps feel, no big spikes. After HUD + music polish, cut cheap draw/CPU cost without changing gameplay.
+
+Do:
+- Reuse existing systems. Prefer lowering road side-prop density, particle amounts, and glow/bloom intensity on a mobile / low-end path (or always if there is no quality toggle).
+- Keep silhouettes readable: robot, LOW red / HIGH orange / FULL purple, UG fog personality (`_update_underground_env`).
+- No new quality menu. No rewrite of spawn / floors / AudioManager stems.
+- Prefer caps and existing knobs over new systems. Do not remove magnet juice entirely (particles already tuned once).
+
+Hypothesis (non-binding): side props + bloom + leftover particles are the cheap wins from audit (`12_full_audit.md` performance flags). Verify, then cap those only.
+
+Do not touch:
+- Spawn rules, floors, underground rules, obstacle types
+- HUD banners (SYNC / NEAR MISS / DROPZONE / SKY PATH)
+- Music stems / crossfade, coin values, power-up rules, modes, robot mesh
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs.
+Game launches. Hits still kill without --qa.
+List what was capped and files touched.
+
+End with files touched + 30 s check. Stop after this prompt.

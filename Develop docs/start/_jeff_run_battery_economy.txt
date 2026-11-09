@@ -1,0 +1,26 @@
+START_PROMPT – Battery bank economy pass (Godot 4, Cyber Runner)
+
+ONE coherent safe pass. Game must still launch. Do not invent unrelated features.
+
+Goal:
+Replace coins with small batteries. Player has a battery bank that drains while running. Picking up batteries recharges the bank. Bank at 0 = death (same death flow as obstacle hit). Art may drop Meshy mesh + ElevenLabs SFX mid-pass — wire placeholders first if assets late, swap paths when files land.
+
+Do:
+- Treat existing coin pickups as batteries (rename UX/HUD labels where visible: COINS→BATTERY or similar). Keep spawn lanes/heights/unreachable fixes already shipped.
+- Add battery bank (0–100 or similar). Drain over time while run is active (tune so skilled play survives with pickups; Casual slightly gentler drain than Hardcore if easy).
+- On battery pickup: recharge bank by a fixed amount; play pickup SFX (new or temp).
+- HUD: show bank level (bar or % under SCORE) — reuse HUD style, SafeArea-safe.
+- Empty bank → trigger existing death path (Casual continue rules unchanged).
+- Distance/score: keep a score; batteries can still add score points like coins did OR score stays distance-only — prefer keep pickup score contribution so motivation stays.
+- Magnet power-up still pulls batteries.
+- Do NOT add speedboost yet (next phase). Do NOT rewrite floors.
+
+Do not touch:
+- UG ≤15s denser, UG jump cam, ramp density beyond batteries-as-coins, ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Shots: battery HUD visible; pickups; drain concept in code.
+Hits still kill; bank-empty death path exists.
+
+End with files touched + 30 s check. Stop after this prompt.

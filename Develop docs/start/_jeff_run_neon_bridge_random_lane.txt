@@ -1,0 +1,22 @@
+START_PROMPT – Neon bridge random lane pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Neon multi-step bridges currently climb in a straight line (same lane). Randomize so each step/landing can be in a different lane than the previous (still reachable with lane changes / jumps).
+
+Do:
+- Find neon bridge / jump-chain / stepped bridge spawn in Game3D.
+- Assign lanes per step/landing with randomness (not always same lane). Adjacent steps preferably differ often; still leave a playable path (no impossible lateral jumps).
+- Keep denser batteries on bridges from earlier pass; reachable only.
+- Do not break jump-boost down fix just shipped.
+
+Do not touch:
+- Battery contrast (next), drain/level, coins/upgrades, ads, export
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=50`
+Shots: multi-step bridge with lane changes between steps.
+Hits still kill; empty bank still kills.
+
+End with files touched + 30 s check. Stop after this prompt.

@@ -1,0 +1,22 @@
+START_PROMPT – Jump-boost down collision pass (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Bug: pressing down while airborne, then hitting a jump-boost (or the gap between jump-boost and an obstacle right after) can clip through / overshoot the boost and land on the obstacle → death. Fix so the player resolves onto the jump-boost or onto a safe landing — not a fatal clip through.
+
+Do:
+- Trace jump + duck/down + jump-boost / ramp pad collision in Player3D / Game3D / Obstacle3D.
+- Prefer: while airborne+down, snap/land on jump-boost if overlapping; if boost→obstacle tight sequence, prioritize boost land or block down-cancel that skips boost volume.
+- Smallest safe fix; keep jump/roll/lane rules.
+- Do not change battery, speedboost, UG deepen, neon bridges yet.
+
+Do not touch:
+- Ads, export, floors rewrite
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=45`
+Code path documents the fix; hits still kill when truly hit.
+Empty bank still kills.
+
+End with files touched + 30 s check. Stop after this prompt.

@@ -1,0 +1,13 @@
+START_PROMPT — Underground obstacles read LOW/HIGH/FULL
+
+Godot 4 GDScript. Small safe diff. Game must launch after.
+
+Bug: QA session_2026-08-30_092546 shot_0009 (HUD ◆ UNDER). Roboten är läsbar. Hinder: orange HIGH med X OK, men svarta ofärgade plattformar läses inte på 0,3 s. Master Plan / Flow: LOW röd, HIGH orange, FULL lila även i UG.
+
+Gör: underground only. Återanvänd Obstacle3D premium look / type colors. Inga svarta untyped boxar i UG. Inte ny spawn-logik för Play. Inte ny hindertyp.
+
+Rör inte: robot-emission, UG fog/ambient, hyperloop-look, SYNC-HUD, spawn-vikter utan --qa, coins, power-ups, modes, audio, STREET/TRAIN-hinder.
+
+Test: `godot --path . -- --qa --screenshots --qa-seconds=40`. UNDER-shots: varje hinder är rött, orange eller lila. Inga svarta klossar. Robot-silhuett och fog oförändrade. Play utan --qa oförändrad.
+
+Stoppa efter denna prompt. Lista filer + 30s test.

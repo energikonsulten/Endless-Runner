@@ -1,0 +1,9 @@
+You are a senior Godot 4 developer. Small safe diffs only.
+CWD: C:\Users\jimpa\Documents\Endless_Runner
+
+Execute ONLY PROMPT 1 from Develop docs/prompts/41_prompts_QA_LaneWander.md
+Read Game3D.gd (spawn intro + _qa_god), Player3D.gd change_lane, progress_logs/17_qa_godmode.md latest QA session notes.
+
+Do not change normal Play spawn. Only --qa / _qa_god paths.
+Append a summary to progress_logs/17_qa_godmode.md when done.
+Stop after this one prompt.

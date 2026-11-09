@@ -1,0 +1,17 @@
+You are a senior Godot 4 developer. Small safe diffs only.
+
+Working directory is C:\Users\jimpa\Documents\Endless_Runner
+
+Execute ONLY PROMPT 3 from Develop docs/prompts/39_prompts_QA_Godmode.md
+
+PROMPT 1 and 2 are already complete. Do not redo them.
+
+PROMPT 3 only:
+1. Create start_qa.bat next to start_game.bat. Reuse the same Godot 4.7 path lookup. Launch windowed (NOT headless):
+   "%GODOT%" --path "%PROJ%" -- --qa --screenshots --qa-seconds=90
+   Echo that shots land in screenshots\
+2. Add a short QA auto-run section to docs/SCREENSHOTS.md
+3. Add package 15 row to Develop docs/README.md pointing at 38 plan / 39 prompts / 40 start / progress_logs/17_qa_godmode.md
+4. Append PROMPT 3 summary to progress_logs/17_qa_godmode.md
+
+Do not change gameplay. Stop when PROMPT 3 is done and logged.

@@ -1,0 +1,27 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Prepare for Google Play without publishing. Produce a clear checklist of ready / missing / risk, and fix only tiny project/export gaps that are already half-done.
+
+Do:
+1) Inspect project.godot + export_presets.cfg (and docs if present) for:
+   - Portrait-only / orientation
+   - Application name, unique package id, version code/name
+   - Android export (AAB), min/target SDK if set
+   - Icon / adaptive icon paths if any
+   - Permissions (keep minimal; flag extras)
+   - Immersive / notch / input (swipe) not broken
+2) Fix ONLY safe one-line gaps if obviously broken (e.g. missing portrait lock, placeholder package). Do not invent store listing assets.
+3) End with a short checklist: READY / MISSING / RISK. Missing icons, screenshots, privacy policy, Play Console steps stay MISSING — do not fake them.
+
+Do not touch:
+- Gameplay, spawn, floors, HUD, camera, menu polish, SFX, music stems
+- Ads/IAP beyond noting status
+- Do not upload or publish anything
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs OR headless load OK.
+`start_game.bat` still opens.
+List files touched + the checklist.
+
+Stop after this prompt. Lista filer + 30s test.

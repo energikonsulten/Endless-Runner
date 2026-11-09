@@ -1,0 +1,25 @@
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Master Plan / audit: death → DeathScreen → play again / menu must not soft-lock. Casual video/ad continue works. Hardcore blocks continue. After continue, run resumes without stuck invuln, frozen input, or empty map.
+
+Do:
+- Trace death → DeathScreen → continue / restart / menu. Fix only real soft-locks or broken continue state.
+- Casual: continue path must return to a playable run (existing ad/video continue if present).
+- Hardcore: continue stays blocked (existing rule).
+- Prefer reuse of Game3D / DeathScreen / Player3D reset paths. No new meta system.
+- If nothing is broken, document the verified path and make the smallest hardening that prevents a known hang (e.g. ensure `_reset_player` / run flags clear on continue).
+
+Hypothesis (non-binding): continue may leave `is_invulnerable`, run-active, or spawn cooldowns stuck. Verify, then clear only those on continue/restart.
+
+Do not touch:
+- Spawn rules, floors, underground, obstacle types
+- HUD banners, music stems, FPS caps just shipped
+- Coins, power-up rules, robot mesh, modes besides continue gate
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=40` still runs.
+In code: Casual continue path reachable; Hardcore continue blocked; death does not leave run flags stuck.
+`start_game.bat` hits still kill without --qa.
+
+End with files touched + 30 s check. Stop after this prompt.

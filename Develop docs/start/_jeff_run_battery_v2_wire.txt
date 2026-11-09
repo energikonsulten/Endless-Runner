@@ -1,0 +1,19 @@
+START_PROMPT – Wire Art battery_pickup_v2 (Godot 4, Cyber Runner)
+
+ONE small safe diff. Game must still launch. Do not invent features.
+
+Goal:
+Art dropped `assets/models/battery_pickup_v2.glb` + `battery_pickup_v2_textures/` (dark body, strong emission). Wire it into Coin3D battery pickup. Keep v1 as unused backup on disk.
+
+Do:
+- Point Coin3D / battery pickup mesh to battery_pickup_v2.glb (import if needed).
+- Material: emission energy ~3–5 if Art textures need Godot override; keep dark body readable vs road.
+- Keep recent contrast intent (pop vs asphalt). Do not change spawn/economy/collision size rules beyond mesh swap.
+- Do not touch drain, bridge lanes, jump-boost down, ads, export.
+
+Verify (no playtest):
+`godot --path . -- --qa --screenshots --qa-seconds=35`
+Shots: batteries use v2 mesh, still distinct from road.
+Hits still kill; empty bank still kills.
+
+End with files touched + 30 s check. Stop after this prompt.

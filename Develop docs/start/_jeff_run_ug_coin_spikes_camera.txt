@@ -1,0 +1,18 @@
+START_PROMPT – Fas 47: UG coin spikes + lime pad camera clip (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Small safe diffs. Game must still launch.
+1. UG coins: route UG coin creation through the HEAVY_SPAWN_CAP queue, or add a per-frame cap for coins (max 2 per frame), created far enough ahead that they are never visibly late. Keep ~50 coins per UG visit and the same positions/lines.
+2. Same cap for bridge-step batteries (6 per step) if they are created in a burst.
+3. Camera clip: in session_2026-09-26_133154 shot_0004 the camera is inside the lime jump pad and the frame is almost all green. Fix by keeping the camera out of the pad (small camera collision/offset clamp, or cull the pad mesh near the camera). Do not change the camera feel elsewhere.
+4. Do not touch: floors, UG rules/length, obstacle types, coin/battery values, drain, power-ups, modes, robot, audio, bridge counts.
+
+Verify: `--qa --perf --qa-seconds=90 --qa-scan` with the display awake, twice. Compare with Fas 46 (7–9 spikes, 1% low 46.6–53). Target: no spikes caused by coin/battery creation, and total spikes <= the Fas 45 baseline of 7. Coins per UG visit ~50. Screenshot run exit 0 with no green camera-in-pad frame. SELFTEST_HIT_OK. Real save untouched.
+Then local commit (no push), bump to 0.2.3 / versionCode 5, back up 0.2.2, and export the signed release AAB. Report MB + SHA256, perf table, files touched. Stop after this prompt.
+
+NOTES FROM RUNNER
+- 0.2.2 AAB is already backed up to builds\EndlessRunner-release-0.2.2-code4.aab (hash verified). Do not delete it or the 0.2.1/0.2.0 backups.
+- Real save lives in user:// (endless_runner_save.cfg). Tests must NEVER open/write it; they use user://test_save.cfg (SaveManager selects it for --qa/--god/--selftest*). Do not change that.
+- The user has the Godot editor open (a Godot process without args). Never kill Godot processes you did not start yourself.
+- Git: repo is PUBLIC. Local commit only, NEVER push. Review staged list before committing: never stage export_presets.cfg, *.keystore/*.jks, keystore*.properties, builds/, screenshots/, android/, .godot/, archive or save files, *.aab/*.apk, big raw media. Show the final staged file list.
+- Export: headless `godot --headless --path . --export-release "Android Release" builds/EndlessRunner-release.aab`. Godot/Gradle may hang after [DONE]; once the AAB is written and the zip is valid, kill only the export godot/java processes you started. Never print keystore passwords.
+- Report to progress_logs/47_ug_coin_spikes_camera.md.

@@ -1,0 +1,27 @@
+You are a senior Godot 4 developer. Small safe diffs only.
+
+Execute ONLY PROMPT 2 from:
+Develop docs/prompts/39_prompts_QA_Godmode.md
+
+Also read:
+- Develop docs/plans/38_Plan_QA_Godmode.md
+- autoload/ScreenshotCapture.gd
+- scripts/menus/LoadingScreen.gd
+- scripts/menus/MainMenu.gd
+- progress_logs/17_qa_godmode.md
+
+PROMPT 1 is already done (qa_god on Player3D, Game3D CLI --qa/--god, HUD QA GOD). Do not redo it.
+
+PROMPT 2 only:
+1. LoadingScreen.gd _go_menu(): if --qa/--god, GameMode casual then change_scene to Game3D.tscn, skip MainMenu.
+2. MainMenu.gd _ready() safety: if QA, _start_game(false) after buttons exist.
+3. ScreenshotCapture.gd: QA enables screenshots; parse --qa-seconds=N default 90; after that many seconds of run_active, print shot count + session dir, get_tree().quit(). --qa-seconds=0 means never auto-quit.
+4. Append summary to progress_logs/17_qa_godmode.md.
+
+Hard rules:
+- Do not implement start_qa.bat (that is PROMPT 3).
+- Do not change spawn, floors, obstacles, coins, power-ups, modes, robot, audio.
+- Normal Play without --qa must still go to the menu and still die.
+- Game must still launch.
+
+Stop when PROMPT 2 is done and logged.

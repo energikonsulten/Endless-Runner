@@ -1,7 +1,10 @@
 # Endless Runner - Project Brief
-**Godot 4 · 2D · Portrait · Google Play**
+**Godot 4 · 3D (migration) · Portrait · Google Play**
 
 Senast uppdaterad: 2026-08-02
+
+> **3D is the primary playable version** (`MainMenu` → `Game3D.tscn`).  
+> See `progress_logs/01_base_3d.md` and `Develop docs/prompts/prompts_3D.md`. Legacy 2D: `Game.tscn`.
 
 ---
 
@@ -21,7 +24,7 @@ Målet är att publicera på Google Play Store.
 - Hastigheten ökar i tydliga nivåer (inte kontinuerligt)
 
 ### Nivåsystem
-- Varje nivå ≈ 1 minut
+- 2 minuter till nivå 5, 2 minuter från 5 till 10 (L1–L4 ≈ 30 s, L5+ ≈ 24 s)
 - Sömlös övergång mellan nivåer (bara "Level X" feedback)
 - Paus efter nivå 5, 10 och 15
   - Under pausen kan spelaren se poäng, mynt och uppgraderingar
@@ -95,10 +98,14 @@ res://
 | Autoload              | Ansvar                                      |
 |-----------------------|---------------------------------------------|
 | GameManager           | Spelstate, nivå, hastighet, paus            |
-| SaveManager           | Mynt, upgrades, skins, highscores           |
+| SaveManager           | Mynt, upgrades, skins, highscores, ads_removed |
 | AnalyticsManager      | Sessioner, dödsfall, ads, drop-off          |
 | AchievementManager    | Låsa upp och spara achievements             |
-| AudioManager          | Ljud och musik                              |
+| AudioManager          | Musik + SFX                                 |
+| AdManager             | AdMob interstitial + rewarded (mock/test)   |
+| IAPManager            | Google Play IAP (Remove Ads, mynt-pack)     |
+
+Se `docs/ADMOB.md` (annonser) och `docs/IAP.md` (köp / product IDs).
 
 ---
 
@@ -220,7 +227,7 @@ När Player skickar `died`:
 - Swipe som standardkontroll
 - Hoppa + rulla + filbyte från start
 - 3 power-ups + Extra liv som power-up
-- Nivåer på ca 1 minut
+- 2 minuter till nivå 5, 2 minuter från 5 till 10
 - Paus vid 5/10/15 + 10s upprampning
 - Max hastighet från nivå 15
 - 3 skins från start

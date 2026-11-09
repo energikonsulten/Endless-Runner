@@ -1,0 +1,19 @@
+START_PROMPT – Fas 43: Size fix (Godot 4, Cyber Runner, C:\Users\jimpa\Documents\Endless_Runner)
+
+Based on progress_logs/42_size_lag_audit.md. Small safe diffs. No gameplay changes. Game must still launch.
+
+1. export_presets.cfg (Android) exclude_filter: add screenshots/*, assets/ui/store/*, builds/*, and any raw source folders found in Fas 42. Keep existing excludes.
+2. Duplicates: MOVE (do not delete) the 5 byte-identical ElevenLabs wav masters and the unreferenced v1 battery PNG sidecars to C:\Users\jimpa\Documents\Endless_Runner_archive\ (outside res://). First grep that nothing in .tscn/.tres/.gd references them. If referenced, leave in place and exclude via filter instead.
+3. Textures: switch the 11× 4096 Meshy albedos + other large textures from lossless WebP to VRAM Compressed (ETC2/ASTC, mipmaps on). Size limit 1024 for pickups/obstacles/props, 2048 for robot and main road/floor textures. Normal maps: normal-map mode on. UI/HUD textures stay lossless.
+4. Meshy .scn (74 MB): report tri count per model and whether size is mesh or embedded textures. If embedded textures, apply same limits as step 3. Do NOT decimate meshes in this phase.
+5. Reimport, run `godot --path . -- --qa --screenshots --qa-seconds=40`. Robot, LOW red / HIGH orange / FULL purple, coins, batteries must still read clearly.
+6. Export with the same AAB export script as last release (no version bump yet) only to MEASURE: report new AAB MB and top 15 entries. Target <150 MB.
+
+Do not touch: floors, underground, obstacle logic, coins, batteries, power-ups, modes, robot rig/anims, audio playback.
+
+End with: MB before/after per class, new AAB size, files touched/moved, 40 s QA result. Write the report to progress_logs/43_size_fix.md. Stop after this prompt.
+
+NOTES FROM RUNNER:
+- The measurement AAB must NOT overwrite builds\EndlessRunner-release.aab (that 0.2.0/code 2 file is what Jimmy uploads to Play). Export the measure build to builds\EndlessRunner-measure-43.aab using the same headless command as the release: godot --headless --path . --export-release "Android Release" builds/EndlessRunner-measure-43.aab. Godot editor settings already point java_sdk_path to Microsoft JDK 17 and Android SDK. Afterwards stop any hung Godot processes. Confirm release AAB mtime/size unchanged (was 743537978 bytes, ~2026-09-22 20:09).
+- Never print keystore passwords from export_presets.cfg. Do not commit anything to git.
+- Move (never delete) files to C:\Users\jimpa\Documents\Endless_Runner_archive\, preserving relative paths, and also move their .import sidecars along with them.
