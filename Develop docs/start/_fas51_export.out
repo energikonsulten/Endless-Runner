@@ -1,0 +1,515 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Projektinitialisering (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Skannar filstruktur...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Laddar globala klassnamn...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifierar GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Skapar autoladdningskripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initierar plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Startar filskanning...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Sparar glabala klasser... (6 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  14% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | Obstacle3D[39m[0m
+[  42% ] [90m[1mupdate_scripts_classes[22m | AssetWarmup[39m[0m
+[  57% ] [90m[1mupdate_scripts_classes[22m | FloorPortal3D[39m[0m
+[  71% ] [90m[1mupdate_scripts_classes[22m | SkyPlatform3D[39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Skannar åtgårder... (158 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | shot_0001_t5s_run_start_Game3D_L1_street_city.png[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | shot_0002_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | shot_0003_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | shot_0004_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | shot_0005_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | shot_0006_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | shot_0007_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | shot_0008_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | shot_0009_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | shot_0010_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | shot_0011_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | shot_0012_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | shot_0013_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | shot_0014_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | shot_0015_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | shot_0016_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | shot_0017_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | shot_0018_t12s_train_Game3D_L1_train_city.png[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | shot_0019_t12s_auto_Game3D_L1_train_city.png[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | shot_0020_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | shot_0021_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | shot_0022_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | shot_0023_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | shot_0024_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | shot_0025_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | shot_0026_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | shot_0027_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | shot_0028_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | shot_0029_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | shot_0030_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | shot_0031_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | shot_0032_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | shot_0033_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | shot_0034_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | shot_0035_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | shot_0036_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | shot_0037_t19s_train_Game3D_L1_train_city.png[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | shot_0038_t19s_sky_Game3D_L1_sky_city.png[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | shot_0039_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  24% ] [90m[1m_update_scan_actions[22m | shot_0040_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | shot_0041_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | shot_0042_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | shot_0043_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | shot_0044_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | shot_0045_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | shot_0046_t22s_train_Game3D_L1_train_city.png[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | shot_0047_t22s_auto_Game3D_L1_train_city.png[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | shot_0048_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | shot_0049_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | shot_0001_t6s_run_start_Game3D_L1_street_city.png[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | shot_0002_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | shot_0003_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | shot_0004_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | shot_0005_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | shot_0006_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | shot_0007_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | shot_0008_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | shot_0009_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | shot_0010_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | shot_0011_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | shot_0012_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | shot_0013_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | shot_0014_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | shot_0015_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | shot_0016_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | shot_0017_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | shot_0018_t12s_train_Game3D_L1_train_city.png[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | shot_0019_t12s_auto_Game3D_L1_train_city.png[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | shot_0020_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | shot_0021_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | shot_0022_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | shot_0023_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | shot_0024_t14s_auto_Game3D_L1_street_city.png[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | shot_0025_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | shot_0026_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | shot_0027_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | shot_0028_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | shot_0029_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | shot_0030_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | shot_0031_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | shot_0032_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | shot_0033_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | shot_0034_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | shot_0035_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | shot_0036_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | shot_0037_t19s_train_Game3D_L1_train_city.png[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | shot_0038_t20s_sky_Game3D_L1_sky_city.png[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | shot_0039_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | shot_0040_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | shot_0041_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | shot_0042_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | shot_0043_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | shot_0044_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | shot_0045_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | shot_0046_t22s_train_Game3D_L1_train_city.png[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | shot_0047_t22s_auto_Game3D_L1_train_city.png[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | shot_0048_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | shot_0049_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | shot_0001_t5s_run_start_Game3D_L1_street_city.png[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | shot_0002_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | shot_0003_t12s_train_Game3D_L1_train_city.png[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | shot_0004_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | shot_0005_t19s_train_Game3D_L1_train_city.png[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | shot_0006_t20s_sky_Game3D_L1_sky_city.png[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | shot_0007_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | shot_0008_t22s_train_Game3D_L1_train_city.png[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | shot_0009_t25s_auto_Game3D_L1_street_city.png[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | shot_0010_t29s_train_Game3D_L1_train_city.png[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | shot_0011_t30s_ug_enter_Game3D_L1_train_city.png[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | shot_0012_t30s_auto_Game3D_L1_train_city.png[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | shot_0013_t32s_ug_enter_Game3D_L1_ug_city.png[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | shot_0014_t33s_ug_jump_Game3D_L1_ug_city.png[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | shot_0015_t34s_level_2_Game3D_L2_ug_city.png[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | shot_0016_t35s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | shot_0017_t35s_auto_Game3D_L2_ug_city.png[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | shot_0018_t37s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | shot_0019_t39s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | shot_0020_t40s_auto_Game3D_L2_ug_city.png[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | shot_0021_t42s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | shot_0022_t44s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | shot_0023_t44s_SURFACING_Game3D_L2_ug_city.png[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | shot_0024_t45s_auto_Game3D_L2_ug_city.png[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | shot_0025_t46s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | shot_0026_t47s_ug_exit_Game3D_L2_ug_city.png[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | shot_0027_t47s_ug_exit_Game3D_L2_street_city.png[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | shot_0028_t50s_auto_Game3D_L2_street_city.png[39m[0m
+[  79% ] [90m[1m_update_scan_actions[22m | shot_0029_t51s_double_pickup_Game3D_L2_street_city.png[39m[0m
+[  79% ] [90m[1m_update_scan_actions[22m | shot_0030_t53s_train_Game3D_L2_train_city.png[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | shot_0031_t56s_auto_Game3D_L2_street_city.png[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | shot_0001_t5s_run_start_Game3D_L1_street_city.png[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | shot_0001_t7s_run_start_Game3D_L1_street_city.png[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | shot_0001_t7s_run_start_Game3D_L1_street_city.png[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | shot_0002_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | shot_0003_t13s_train_Game3D_L1_train_city.png[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | shot_0004_t16s_double_pickup_Game3D_L1_street_city.png[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | shot_0005_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | shot_0006_t17s_double_buff_Game3D_L1_street_city.png[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | shot_0007_t20s_train_Game3D_L1_train_city.png[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | shot_0008_t21s_sky_Game3D_L1_sky_city.png[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | shot_0009_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | shot_0010_t23s_train_Game3D_L1_train_city.png[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | shot_0011_t25s_double_pickup_Game3D_L1_street_city.png[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | shot_0012_t25s_train_Game3D_L1_train_city.png[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | shot_0013_t27s_auto_Game3D_L1_street_city.png[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | shot_0014_t31s_ug_enter_Game3D_L1_street_city.png[39m[0m
+[  91% ] [90m[1m_update_scan_actions[22m | shot_0015_t32s_auto_Game3D_L1_street_city.png[39m[0m
+[  91% ] [90m[1m_update_scan_actions[22m | shot_0016_t33s_ug_enter_Game3D_L1_ug_city.png[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | shot_0017_t34s_ug_jump_Game3D_L1_ug_city.png[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | shot_0018_t35s_level_2_Game3D_L2_ug_city.png[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | shot_0019_t36s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | shot_0020_t37s_auto_Game3D_L2_ug_city.png[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | shot_0021_t38s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  95% ] [90m[1m_update_scan_actions[22m | shot_0022_t38s_double_pickup_Game3D_L2_ug_city.png[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | shot_0023_t40s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | shot_0024_t42s_auto_Game3D_L2_ug_city.png[39m[0m
+[  97% ] [90m[1m_update_scan_actions[22m | shot_0025_t43s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  98% ] [90m[1m_update_scan_actions[22m | shot_0026_t45s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  98% ] [90m[1m_update_scan_actions[22m | shot_0027_t45s_SURFACING_Game3D_L2_ug_city.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Om)importerar assets (158 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   0% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   1% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   1% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   2% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   3% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   3% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   4% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   5% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   5% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   6% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   6% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   7% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   8% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   8% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   9% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  10% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  10% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  11% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  11% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  12% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  13% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  13% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  14% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  15% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  15% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  16% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  16% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  17% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  18% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  18% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  19% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  20% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  20% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  21% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  22% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  22% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  23% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  23% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  24% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  25% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  25% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  26% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  27% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  27% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  28% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  28% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  29% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  30% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  30% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  31% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  32% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  32% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  33% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  33% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  34% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  35% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  35% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  36% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  37% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  37% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  38% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  38% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  39% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  40% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  40% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  41% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  42% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  42% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  43% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  44% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  44% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  45% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  45% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  46% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  47% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  47% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  48% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  49% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  49% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  50% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  50% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  51% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  52% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  52% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  53% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  54% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  54% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  55% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  55% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  56% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  57% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  57% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  58% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  59% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  59% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  60% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  61% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  61% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  62% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  62% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  63% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  64% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  64% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  65% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  66% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  66% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  67% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  67% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  68% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  69% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  69% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  70% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  71% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  71% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  72% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  72% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  73% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  74% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  74% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  75% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  76% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  76% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  77% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  77% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  78% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  79% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  79% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  80% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  81% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  81% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  82% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  83% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  83% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  84% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  84% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  85% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  86% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  86% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  87% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  88% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  88% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  89% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  89% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  90% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  91% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  91% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  92% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  93% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  93% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  94% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  94% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  95% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  96% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  96% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  97% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  98% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[  98% ] [90m[1mreimport[22m | Förbereder scener för omladdning...[39m[0m
+[   0% ] [90m[1mreimport[22m | Kör åtgärder före återimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | shot_0002_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[   0% ] [90m[1mreimport[22m | shot_0003_t12s_train_Game3D_L1_train_city.png[39m[0m
+[   1% ] [90m[1mreimport[22m | shot_0004_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[   1% ] [90m[1mreimport[22m | shot_0005_t19s_train_Game3D_L1_train_city.png[39m[0m
+[   2% ] [90m[1mreimport[22m | shot_0006_t20s_sky_Game3D_L1_sky_city.png[39m[0m
+[   3% ] [90m[1mreimport[22m | shot_0007_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[   3% ] [90m[1mreimport[22m | shot_0008_t22s_train_Game3D_L1_train_city.png[39m[0m
+[   4% ] [90m[1mreimport[22m | shot_0009_t25s_auto_Game3D_L1_street_city.png[39m[0m
+[   5% ] [90m[1mreimport[22m | shot_0010_t29s_train_Game3D_L1_train_city.png[39m[0m
+[   5% ] [90m[1mreimport[22m | shot_0011_t30s_ug_enter_Game3D_L1_train_city.png[39m[0m
+[   6% ] [90m[1mreimport[22m | shot_0012_t30s_auto_Game3D_L1_train_city.png[39m[0m
+[   6% ] [90m[1mreimport[22m | shot_0013_t32s_ug_enter_Game3D_L1_ug_city.png[39m[0m
+[   7% ] [90m[1mreimport[22m | shot_0014_t33s_ug_jump_Game3D_L1_ug_city.png[39m[0m
+[   8% ] [90m[1mreimport[22m | shot_0015_t34s_level_2_Game3D_L2_ug_city.png[39m[0m
+[   8% ] [90m[1mreimport[22m | shot_0016_t35s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[   9% ] [90m[1mreimport[22m | shot_0017_t35s_auto_Game3D_L2_ug_city.png[39m[0m
+[  10% ] [90m[1mreimport[22m | shot_0018_t37s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  10% ] [90m[1mreimport[22m | shot_0019_t39s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  11% ] [90m[1mreimport[22m | shot_0020_t40s_auto_Game3D_L2_ug_city.png[39m[0m
+[  11% ] [90m[1mreimport[22m | shot_0031_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  12% ] [90m[1mreimport[22m | shot_0032_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  13% ] [90m[1mreimport[22m | shot_0033_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  13% ] [90m[1mreimport[22m | shot_0034_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  14% ] [90m[1mreimport[22m | shot_0035_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  15% ] [90m[1mreimport[22m | shot_0036_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  15% ] [90m[1mreimport[22m | shot_0037_t19s_train_Game3D_L1_train_city.png[39m[0m
+[  16% ] [90m[1mreimport[22m | shot_0038_t20s_sky_Game3D_L1_sky_city.png[39m[0m
+[  16% ] [90m[1mreimport[22m | shot_0039_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  17% ] [90m[1mreimport[22m | shot_0040_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  18% ] [90m[1mreimport[22m | shot_0041_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  18% ] [90m[1mreimport[22m | shot_0042_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  19% ] [90m[1mreimport[22m | shot_0043_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  20% ] [90m[1mreimport[22m | shot_0044_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  20% ] [90m[1mreimport[22m | shot_0045_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  21% ] [90m[1mreimport[22m | shot_0046_t22s_train_Game3D_L1_train_city.png[39m[0m
+[  22% ] [90m[1mreimport[22m | shot_0047_t22s_auto_Game3D_L1_train_city.png[39m[0m
+[  22% ] [90m[1mreimport[22m | shot_0048_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  23% ] [90m[1mreimport[22m | shot_0049_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  23% ] [90m[1mreimport[22m | shot_0001_t5s_run_start_Game3D_L1_street_city.png[39m[0m
+[  24% ] [90m[1mreimport[22m | shot_0008_t21s_sky_Game3D_L1_sky_city.png[39m[0m
+[  25% ] [90m[1mreimport[22m | shot_0009_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  25% ] [90m[1mreimport[22m | shot_0010_t23s_train_Game3D_L1_train_city.png[39m[0m
+[  26% ] [90m[1mreimport[22m | shot_0011_t25s_double_pickup_Game3D_L1_street_city.png[39m[0m
+[  27% ] [90m[1mreimport[22m | shot_0012_t25s_train_Game3D_L1_train_city.png[39m[0m
+[  27% ] [90m[1mreimport[22m | shot_0013_t27s_auto_Game3D_L1_street_city.png[39m[0m
+[  28% ] [90m[1mreimport[22m | shot_0014_t31s_ug_enter_Game3D_L1_street_city.png[39m[0m
+[  28% ] [90m[1mreimport[22m | shot_0015_t32s_auto_Game3D_L1_street_city.png[39m[0m
+[  29% ] [90m[1mreimport[22m | shot_0016_t33s_ug_enter_Game3D_L1_ug_city.png[39m[0m
+[  30% ] [90m[1mreimport[22m | shot_0017_t34s_ug_jump_Game3D_L1_ug_city.png[39m[0m
+[  30% ] [90m[1mreimport[22m | shot_0018_t35s_level_2_Game3D_L2_ug_city.png[39m[0m
+[  31% ] [90m[1mreimport[22m | shot_0019_t36s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  32% ] [90m[1mreimport[22m | shot_0020_t37s_auto_Game3D_L2_ug_city.png[39m[0m
+[  32% ] [90m[1mreimport[22m | shot_0021_t38s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  33% ] [90m[1mreimport[22m | shot_0022_t38s_double_pickup_Game3D_L2_ug_city.png[39m[0m
+[  33% ] [90m[1mreimport[22m | shot_0023_t40s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  34% ] [90m[1mreimport[22m | shot_0024_t42s_auto_Game3D_L2_ug_city.png[39m[0m
+[  35% ] [90m[1mreimport[22m | shot_0025_t43s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  35% ] [90m[1mreimport[22m | shot_0026_t45s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  36% ] [90m[1mreimport[22m | shot_0027_t45s_SURFACING_Game3D_L2_ug_city.png[39m[0m
+[  37% ] [90m[1mreimport[22m | shot_0021_t42s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  37% ] [90m[1mreimport[22m | shot_0022_t44s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  38% ] [90m[1mreimport[22m | shot_0023_t44s_SURFACING_Game3D_L2_ug_city.png[39m[0m
+[  38% ] [90m[1mreimport[22m | shot_0024_t45s_auto_Game3D_L2_ug_city.png[39m[0m
+[  39% ] [90m[1mreimport[22m | shot_0025_t46s_ug_jump_Game3D_L2_ug_city.png[39m[0m
+[  40% ] [90m[1mreimport[22m | shot_0026_t47s_ug_exit_Game3D_L2_ug_city.png[39m[0m
+[  40% ] [90m[1mreimport[22m | shot_0027_t47s_ug_exit_Game3D_L2_street_city.png[39m[0m
+[  41% ] [90m[1mreimport[22m | shot_0028_t50s_auto_Game3D_L2_street_city.png[39m[0m
+[  42% ] [90m[1mreimport[22m | shot_0029_t51s_double_pickup_Game3D_L2_street_city.png[39m[0m
+[  42% ] [90m[1mreimport[22m | shot_0030_t53s_train_Game3D_L2_train_city.png[39m[0m
+[  43% ] [90m[1mreimport[22m | shot_0031_t56s_auto_Game3D_L2_street_city.png[39m[0m
+[  44% ] [90m[1mreimport[22m | shot_0001_t5s_run_start_Game3D_L1_street_city.png[39m[0m
+[  44% ] [90m[1mreimport[22m | shot_0001_t7s_run_start_Game3D_L1_street_city.png[39m[0m
+[  45% ] [90m[1mreimport[22m | shot_0001_t7s_run_start_Game3D_L1_street_city.png[39m[0m
+[  45% ] [90m[1mreimport[22m | shot_0002_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  46% ] [90m[1mreimport[22m | shot_0003_t13s_train_Game3D_L1_train_city.png[39m[0m
+[  47% ] [90m[1mreimport[22m | shot_0004_t16s_double_pickup_Game3D_L1_street_city.png[39m[0m
+[  47% ] [90m[1mreimport[22m | shot_0005_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  48% ] [90m[1mreimport[22m | shot_0006_t17s_double_buff_Game3D_L1_street_city.png[39m[0m
+[  49% ] [90m[1mreimport[22m | shot_0007_t20s_train_Game3D_L1_train_city.png[39m[0m
+[  49% ] [90m[1mreimport[22m | shot_0021_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  50% ] [90m[1mreimport[22m | shot_0022_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  50% ] [90m[1mreimport[22m | shot_0023_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  51% ] [90m[1mreimport[22m | shot_0024_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  52% ] [90m[1mreimport[22m | shot_0025_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  52% ] [90m[1mreimport[22m | shot_0026_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  53% ] [90m[1mreimport[22m | shot_0027_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  54% ] [90m[1mreimport[22m | shot_0028_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  54% ] [90m[1mreimport[22m | shot_0029_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  55% ] [90m[1mreimport[22m | shot_0030_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  55% ] [90m[1mreimport[22m | shot_0031_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  56% ] [90m[1mreimport[22m | shot_0032_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  57% ] [90m[1mreimport[22m | shot_0033_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  57% ] [90m[1mreimport[22m | shot_0034_t18s_auto_Game3D_L1_street_city.png[39m[0m
+[  58% ] [90m[1mreimport[22m | shot_0035_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  59% ] [90m[1mreimport[22m | shot_0036_t19s_auto_Game3D_L1_street_city.png[39m[0m
+[  59% ] [90m[1mreimport[22m | shot_0037_t19s_train_Game3D_L1_train_city.png[39m[0m
+[  60% ] [90m[1mreimport[22m | shot_0038_t19s_sky_Game3D_L1_sky_city.png[39m[0m
+[  61% ] [90m[1mreimport[22m | shot_0039_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  61% ] [90m[1mreimport[22m | shot_0001_t5s_run_start_Game3D_L1_street_city.png[39m[0m
+[  62% ] [90m[1mreimport[22m | shot_0002_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[  62% ] [90m[1mreimport[22m | shot_0003_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[  63% ] [90m[1mreimport[22m | shot_0004_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  64% ] [90m[1mreimport[22m | shot_0005_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  64% ] [90m[1mreimport[22m | shot_0006_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  65% ] [90m[1mreimport[22m | shot_0007_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[  66% ] [90m[1mreimport[22m | shot_0008_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[  66% ] [90m[1mreimport[22m | shot_0009_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  67% ] [90m[1mreimport[22m | shot_0010_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  67% ] [90m[1mreimport[22m | shot_0011_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  68% ] [90m[1mreimport[22m | shot_0012_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[  69% ] [90m[1mreimport[22m | shot_0013_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[  69% ] [90m[1mreimport[22m | shot_0014_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  70% ] [90m[1mreimport[22m | shot_0015_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  71% ] [90m[1mreimport[22m | shot_0016_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  71% ] [90m[1mreimport[22m | shot_0017_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  72% ] [90m[1mreimport[22m | shot_0018_t12s_train_Game3D_L1_train_city.png[39m[0m
+[  72% ] [90m[1mreimport[22m | shot_0019_t12s_auto_Game3D_L1_train_city.png[39m[0m
+[  73% ] [90m[1mreimport[22m | shot_0020_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  74% ] [90m[1mreimport[22m | shot_0011_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  74% ] [90m[1mreimport[22m | shot_0012_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[  75% ] [90m[1mreimport[22m | shot_0013_t10s_auto_Game3D_L1_street_city.png[39m[0m
+[  76% ] [90m[1mreimport[22m | shot_0014_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  76% ] [90m[1mreimport[22m | shot_0015_t11s_auto_Game3D_L1_street_city.png[39m[0m
+[  77% ] [90m[1mreimport[22m | shot_0016_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  77% ] [90m[1mreimport[22m | shot_0017_t12s_auto_Game3D_L1_street_city.png[39m[0m
+[  78% ] [90m[1mreimport[22m | shot_0018_t12s_train_Game3D_L1_train_city.png[39m[0m
+[  79% ] [90m[1mreimport[22m | shot_0019_t12s_auto_Game3D_L1_train_city.png[39m[0m
+[  79% ] [90m[1mreimport[22m | shot_0020_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  80% ] [90m[1mreimport[22m | shot_0021_t13s_auto_Game3D_L1_train_city.png[39m[0m
+[  81% ] [90m[1mreimport[22m | shot_0022_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  81% ] [90m[1mreimport[22m | shot_0023_t14s_auto_Game3D_L1_train_city.png[39m[0m
+[  82% ] [90m[1mreimport[22m | shot_0024_t14s_auto_Game3D_L1_street_city.png[39m[0m
+[  83% ] [90m[1mreimport[22m | shot_0025_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  83% ] [90m[1mreimport[22m | shot_0026_t15s_auto_Game3D_L1_street_city.png[39m[0m
+[  84% ] [90m[1mreimport[22m | shot_0027_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  84% ] [90m[1mreimport[22m | shot_0028_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  85% ] [90m[1mreimport[22m | shot_0029_t16s_auto_Game3D_L1_street_city.png[39m[0m
+[  86% ] [90m[1mreimport[22m | shot_0030_t17s_auto_Game3D_L1_street_city.png[39m[0m
+[  86% ] [90m[1mreimport[22m | shot_0040_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  87% ] [90m[1mreimport[22m | shot_0041_t20s_auto_Game3D_L1_sky_city.png[39m[0m
+[  88% ] [90m[1mreimport[22m | shot_0042_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  88% ] [90m[1mreimport[22m | shot_0043_t21s_auto_Game3D_L1_sky_city.png[39m[0m
+[  89% ] [90m[1mreimport[22m | shot_0044_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  89% ] [90m[1mreimport[22m | shot_0045_t22s_auto_Game3D_L1_sky_city.png[39m[0m
+[  90% ] [90m[1mreimport[22m | shot_0046_t22s_train_Game3D_L1_train_city.png[39m[0m
+[  91% ] [90m[1mreimport[22m | shot_0047_t22s_auto_Game3D_L1_train_city.png[39m[0m
+[  91% ] [90m[1mreimport[22m | shot_0048_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  92% ] [90m[1mreimport[22m | shot_0049_t23s_auto_Game3D_L1_street_city.png[39m[0m
+[  93% ] [90m[1mreimport[22m | shot_0001_t6s_run_start_Game3D_L1_street_city.png[39m[0m
+[  93% ] [90m[1mreimport[22m | shot_0002_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[  94% ] [90m[1mreimport[22m | shot_0003_t6s_auto_Game3D_L1_street_city.png[39m[0m
+[  94% ] [90m[1mreimport[22m | shot_0004_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  95% ] [90m[1mreimport[22m | shot_0005_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  96% ] [90m[1mreimport[22m | shot_0006_t7s_auto_Game3D_L1_street_city.png[39m[0m
+[  96% ] [90m[1mreimport[22m | shot_0007_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[  97% ] [90m[1mreimport[22m | shot_0008_t8s_auto_Game3D_L1_street_city.png[39m[0m
+[  98% ] [90m[1mreimport[22m | shot_0009_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  98% ] [90m[1mreimport[22m | shot_0010_t9s_auto_Game3D_L1_street_city.png[39m[0m
+[  99% ] [90m[1mreimport[22m | Slutför import av Asset...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Om)importerar assets (158 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Kör åtgärder efter återimport...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mexport[22m | Started Exporterar för Android (105 steps)[39m[0m
+0 param: --xr_mode_regular
+1 param: --xr-mode
+2 param: off
+3 param: --fullscreen
+4 param: --background_color
+5 param: #000000
+[92m[ DONE ][39m [1mexport[22m
+[0m

@@ -1,0 +1,5 @@
+error: the argument '--prompt-file <PATH>' cannot be used with '[PROMPT]'
+
+Usage: grok --cwd <CWD> --no-alt-screen --permission-mode <MODE> --max-turns <N> --model <MODEL> --output-format <OUTPUT_FORMAT> --prompt-file <PATH> [PROMPT]
+
+For more information, try '--help'.
