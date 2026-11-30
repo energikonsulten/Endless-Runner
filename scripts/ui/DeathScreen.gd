@@ -326,9 +326,7 @@ func _refresh_reward_buttons() -> void:
 		# Not loaded yet (real ads) -> hidden, no spinner.
 		_reward_life_btn.visible = ads_ok and casual and (life_ready or _extra_life_used or _reward_busy)
 		_reward_life_btn.disabled = not can_life
-		if _hardcore_mode:
-			_reward_life_btn.text = "No continues (Hardcore)"
-		elif _extra_life_used:
+		if _extra_life_used:
 			_reward_life_btn.text = "Extra life used"
 		else:
 			_reward_life_btn.text = "▶ Watch: Extra Life"
