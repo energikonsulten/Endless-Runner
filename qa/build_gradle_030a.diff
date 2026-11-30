@@ -1,0 +1,20 @@
+﻿diff --git a/C:/Users/jimpa/Documents/Endless_Runner_archive/vendor_030a/build.gradle.orig b/android/build/build.gradle
+index 7107c4b..e929071 100644
+--- a/C:/Users/jimpa/Documents/Endless_Runner_archive/vendor_030a/build.gradle.orig
++++ b/android/build/build.gradle
+@@ -335,3 +335,14 @@ if (rootProject.tasks.findByPath("copyDebugAARToAppModule") != null) {
+ if (rootProject.tasks.findByPath("copyReleaseAARToAppModule") != null) {
+     preBuild.mustRunAfter(rootProject.tasks.named("copyReleaseAARToAppModule"))
+ }
++
++// Cyber Runner 0.3.0-a (rule 9): pin vulnerable/unpinned transitive deps of ads-mobile-sdk 1.4.0 (plan section 8)
++dependencies {
++    constraints {
++        implementation("com.google.protobuf:protobuf-javalite:3.25.5") { because "CVE-2024-7254 (regel 9)" }
++        implementation("com.squareup.okio:okio:3.4.0") { because "CVE-2023-3635 (regel 9)" }
++        implementation("com.squareup.okio:okio-jvm:3.4.0") { because "CVE-2023-3635 (regel 9)" }
++        implementation("com.google.android.ump:user-messaging-platform:4.0.0") { because "lock UMP explicitly (regel 9)" }
++        implementation("com.google.guava:guava:33.7.2-android") { because "GHSA-xxph-c9ww-hj94 (regel 9)" }
++    }
++}
+\ No newline at end of file

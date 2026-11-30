@@ -1,0 +1,8 @@
+0.3.0-a: iOS template that the AdMob plugin auto-downloaded (editor_menu.gd check_dependencies, round 2)
+Date: 2026-11-30 (Europe/Stockholm)
+Source URL: https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/ios-template-v4.7.1.zip
+Size: 3102021 bytes
+sha256: 56f9fc4c669b0387ded1385bb04e8175009216dccfb65ed81d464472ee22ecf1
+GitHub release asset digest (v5.1.0 release API): sha256:56f9fc4c669b0387ded1385bb04e8175009216dccfb65ed81d464472ee22ecf1 -> MATCH
+VirusTotal (web hash lookup, done by Engineer; no upload): "Item not found" -> no detections recorded (not known != clean)
+Director decision (round 2, A): files stay local and gitignored (addons/admob/downloads/, addons/admob/ios/bin/), never committed, and the iOS part is never run.

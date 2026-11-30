@@ -1,0 +1,5 @@
+Starting filesystem walk for root: C:\
+Scanned C:\Users\jimpa\Documents\Endless_Runner\qa\gradle.lockfile_030a file and found 83 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 516.8µs elapsed, 516.8µs wall time
+
+No issues found

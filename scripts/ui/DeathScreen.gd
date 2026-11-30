@@ -67,6 +67,10 @@ func _ready() -> void:
 
 	_apply_premium_style()
 	hide_screen()
+	# Real ads load asynchronously: re-check the reward buttons when readiness changes.
+	var am := _ads()
+	if am and am.has_signal("ads_ready_changed"):
+		am.ads_ready_changed.connect(_refresh_reward_buttons)
 
 
 func _apply_premium_style() -> void:
@@ -130,6 +134,8 @@ func set_hardcore_mode(hardcore: bool) -> void:
 		_reward_life_btn.visible = not hardcore
 		if hardcore:
 			_reward_life_btn.disabled = true
+	if _reward_coins_btn:
+		_reward_coins_btn.visible = not hardcore  # K5: no 2x in Hardcore either
 
 
 ## Visa death screen med run-resultat + sparad progress.
@@ -182,6 +188,7 @@ func show_results(
 		_reward_life_btn.visible = not _hardcore_mode
 	_refresh_reward_buttons()
 	visible = true
+	_place_overlays.call_deferred(true)
 	if _play_again_btn:
 		_play_again_btn.grab_focus()
 
@@ -226,8 +233,42 @@ func _ads() -> Node:
 
 func hide_screen() -> void:
 	visible = false
+	_place_overlays(false)
 	_reward_busy = false
 	screen_hidden.emit()
+
+
+func _exit_tree() -> void:
+	_place_overlays(false)
+
+
+## S-1: the NEW BEST banner (LevelBanner) and the achievement toast are centred on screen and
+## covered the rewarded buttons. While this screen is open, centre them in the free band below
+## the panel instead, and keep them click-through so a tap on them can never start an ad.
+func _place_overlays(open: bool) -> void:
+	if not is_inside_tree():
+		return
+	var top := 0.0
+	if open and _root_panel:
+		var vh := get_viewport_rect().size.y
+		if vh > 0.0:
+			top = clampf(_root_panel.get_global_rect().end.y / vh, 0.0, 0.9)
+	var scene := get_tree().current_scene
+	var layers: Array[Node] = [
+		scene.get_node_or_null("LevelBanner") if scene else null,
+		get_node_or_null("/root/AchievementManager/AchievementToast"),
+	]
+	for layer in layers:
+		if layer == null or layer.get_child_count() == 0:
+			continue
+		var c := layer.get_child(0) as Control
+		if c == null:
+			continue
+		c.anchor_top = top
+		c.offset_top = 0.0
+		for n in c.find_children("*", "Control", true, false):
+			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func is_open() -> bool:
@@ -268,26 +309,34 @@ func set_reward_busy(busy: bool) -> void:
 
 func _refresh_reward_buttons() -> void:
 	var ads_ok := not _are_ads_removed()
-	var can_life := ads_ok and not _hardcore_mode and not _extra_life_used and not _reward_busy
-	var can_coins := ads_ok and not _double_coins_used and not _reward_busy and _last_run_coins > 0
+	# K5: rewarded exists only in Casual (no revive, no 2x in Hardcore).
+	var casual := not _hardcore_mode
+	var am := _ads()
+	var life_ready := true
+	var coins_ready := true
+	if am and am.has_method("is_rewarded_ready"):
+		life_ready = bool(am.is_rewarded_ready(&"continue"))
+		coins_ready = bool(am.is_rewarded_ready(&"double_coins"))
+	if am and am.has_method("is_double_claimed_this_run") and bool(am.is_double_claimed_this_run()):
+		_double_coins_used = true  # double_coins 1x per run, also after a revive
+	var can_life := ads_ok and casual and life_ready and not _extra_life_used and not _reward_busy
+	var can_coins := ads_ok and casual and coins_ready and not _double_coins_used and not _reward_busy and _last_run_coins > 0
 
 	if _reward_life_btn:
-		_reward_life_btn.visible = ads_ok and not _hardcore_mode
+		# Not loaded yet (real ads) -> hidden, no spinner.
+		_reward_life_btn.visible = ads_ok and casual and (life_ready or _extra_life_used or _reward_busy)
 		_reward_life_btn.disabled = not can_life
-		if _hardcore_mode:
-			_reward_life_btn.text = "No continues (Hardcore)"
-		elif _extra_life_used:
+		if _extra_life_used:
 			_reward_life_btn.text = "Extra life used"
 		else:
 			_reward_life_btn.text = "▶ Watch: Extra Life"
 
 	if _reward_coins_btn:
-		_reward_coins_btn.visible = ads_ok
+		# P4: nothing to double -> hide the button instead of a grey "Double Coins (0)".
+		_reward_coins_btn.visible = ads_ok and casual and _last_run_coins > 0 and (coins_ready or _double_coins_used or _reward_busy)
 		_reward_coins_btn.disabled = not can_coins
 		if _double_coins_used:
 			_reward_coins_btn.text = "Coins doubled!"
-		elif _last_run_coins <= 0:
-			_reward_coins_btn.text = "▶ Watch: Double Coins (0)"
 		else:
 			_reward_coins_btn.text = "▶ Watch: Double Coins (+%d)" % _last_run_coins
 	# Release: mock rewards are instant, so drop the "Watch:" wording.
@@ -334,7 +383,7 @@ func _on_reward_extra_life() -> void:
 
 
 func _on_reward_double_coins() -> void:
-	if _reward_busy or _double_coins_used or _are_ads_removed() or _last_run_coins <= 0:
+	if _hardcore_mode or _reward_busy or _double_coins_used or _are_ads_removed() or _last_run_coins <= 0:
 		return
 	Log.p("[DeathScreen] Rewarded → dubbla mynt")
 	var an := get_node_or_null("/root/AnalyticsManager")

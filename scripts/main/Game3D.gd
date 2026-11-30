@@ -526,6 +526,13 @@ func _process(delta: float) -> void:
 # Run lifecycle
 # ===========================================================================
 
+var _ads_run_id: int = 0
+var _ads_paused_by_ad: bool = false
+var _ads_prev_paused: bool = false
+var _ads_prev_master_mute: bool = false
+var _ads_iv_busy: bool = false
+
+
 func _start_run(from_boot: bool = false) -> void:
 	Engine.time_scale = 1.0
 	_death_slowmo = 0.0
@@ -560,6 +567,7 @@ func _start_run(from_boot: bool = false) -> void:
 	_pending_death_cause = ""
 	_ad_continue_used = false
 	_video_continues_this_run = 0
+	_ads_run_id = _ads_call_int("on_run_started")
 	_post_revive_pressure_t = 0.0
 	_spawn_obs_cd = first_obstacle_delay
 	_spawn_coin_cd = 0.8
@@ -4383,6 +4391,7 @@ func _on_powerup_ended(type: int) -> void:
 
 func _on_extra_life_used(_remaining: int) -> void:
 	_run_used_any_extra_life = true
+	_ads_note_revive()
 	_analytics_revive("extra_life_powerup")
 	# Empty-bank kill() can consume a life — restore a slice so we don't re-die next frame.
 	_battery = maxf(_battery, battery_survive_fill)
@@ -4410,6 +4419,7 @@ func _on_hole_fallen() -> void:
 # ===========================================================================
 
 func _wire_death_screen() -> void:
+	_wire_ad_fullscreen()
 	if _death_screen == null:
 		return
 	_death_screen.hide_screen()
@@ -4525,12 +4535,9 @@ func _on_player_died() -> void:
 	if _hint:
 		_hint.visible = false
 
-	# Game Over UI only after death animation (player delayed `died` signal)
-	var am := get_node_or_null("/root/AdManager")
-	if am and am.has_method("should_show_interstitial_on_death") and am.should_show_interstitial_on_death():
-		if am.has_method("show_interstitial"):
-			am.show_interstitial(Callable(self, "_show_death_ui"))
-			return
+	# Game Over UI only after death animation (player delayed `died` signal).
+	# Interstitial is no longer shown on death (plan section 2: only at retry/menu).
+	_ads_run_finished()
 	_show_death_ui()
 
 
@@ -4562,11 +4569,21 @@ func _show_death_ui() -> void:
 
 
 func _on_play_again() -> void:
+	if _ads_iv_busy:
+		return
+	_ads_iv_busy = true
+	await _ads_maybe_interstitial()
+	_ads_iv_busy = false
 	_analytics_event("play_again", {})
 	_start_run()
 
 
 func _on_menu_pressed() -> void:
+	if _ads_iv_busy:
+		return
+	_ads_iv_busy = true
+	await _ads_maybe_interstitial()
+	_ads_iv_busy = false
 	var qp := {"from": "game3d"}
 	var an_q := get_node_or_null("/root/AnalyticsManager")
 	if _retention_on() and an_q:
@@ -4602,6 +4619,68 @@ func _on_upgrade_purchased(_id: String, _lvl: int) -> void:
 func _on_skin_changed(skin_id: String) -> void:
 	if _player and _player.has_method("apply_skin"):
 		_player.apply_skin(skin_id)
+
+
+# --- AdManager glue (plan section 2) ---
+func _ads_call_int(method: String) -> int:
+	var am := get_node_or_null("/root/AdManager")
+	if am and am.has_method(method):
+		return int(am.call(method))
+	return 0
+
+
+## Exactly once per run (AdManager guards by run id, K3).
+func _ads_run_finished() -> void:
+	var am := get_node_or_null("/root/AdManager")
+	if am and am.has_method("on_run_finished"):
+		am.on_run_finished(_ads_run_id)
+
+
+## K1: every revive restarts the 180 s interstitial gap.
+func _ads_note_revive() -> void:
+	var am := get_node_or_null("/root/AdManager")
+	if am and am.has_method("note_revive"):
+		am.note_revive()
+
+
+## Retry/menu: interstitial only if AdManager's rules allow it; never blocks otherwise.
+func _ads_maybe_interstitial() -> void:
+	var am := get_node_or_null("/root/AdManager")
+	if am == null or not am.has_method("maybe_show_interstitial"):
+		return
+	_ads_run_finished()
+	if am.maybe_show_interstitial():
+		await am.interstitial_finished
+
+
+func _wire_ad_fullscreen() -> void:
+	var am := get_node_or_null("/root/AdManager")
+	if am == null or not am.has_signal("fullscreen_started"):
+		return
+	if not am.fullscreen_started.is_connected(_on_ad_fullscreen_started):
+		am.fullscreen_started.connect(_on_ad_fullscreen_started)
+	if not am.fullscreen_finished.is_connected(_on_ad_fullscreen_finished):
+		am.fullscreen_finished.connect(_on_ad_fullscreen_finished)
+
+
+## Real fullscreen ad: pause the tree + mute Master; restore the previous state after.
+func _on_ad_fullscreen_started(_format: StringName) -> void:
+	if _ads_paused_by_ad:
+		return
+	_ads_paused_by_ad = true
+	_ads_prev_paused = get_tree().paused
+	var bus := AudioServer.get_bus_index("Master")
+	_ads_prev_master_mute = AudioServer.is_bus_mute(bus)
+	get_tree().paused = true
+	AudioServer.set_bus_mute(bus, true)
+
+
+func _on_ad_fullscreen_finished(_format: StringName) -> void:
+	if not _ads_paused_by_ad:
+		return
+	_ads_paused_by_ad = false
+	get_tree().paused = _ads_prev_paused
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), _ads_prev_master_mute)
 
 
 # --- Rewarded ads (mock AdManager) ---
@@ -4726,6 +4805,7 @@ func _continue_after_rewarded() -> void:
 	_spawn_sequence_cd = first_ramp_delay + 5.0
 	_spawn_sky_ramp_cd = maxf(first_sky_ramp_delay, 10.0)
 	_analytics_event("ad_continue", {"video_n": _video_continues_this_run})
+	_ads_note_revive()
 	_pending_death_cause = ""
 	var am_rv := get_node_or_null("/root/AdManager")
 	var instant: bool = am_rv != null and am_rv.has_method("is_release_ui") and bool(am_rv.is_release_ui())

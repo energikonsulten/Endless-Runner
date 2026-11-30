@@ -21,6 +21,12 @@ run/main_scene="res://scenes/menus/LoadingScreen.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.png"
 
+[admob]
+
+general/android/enabled=true
+general/android/app_id="ca-app-pub-3940256099942544~3347511713"
+general/android/enable_r8_optimization=false
+
 [autoload]
 
 SaveManager="*res://autoload/SaveManager.gd"
@@ -32,6 +38,10 @@ IAPManager="*res://autoload/IAPManager.gd"
 GameMode="*res://autoload/GameMode.gd"
 ScreenshotCapture="*res://autoload/ScreenshotCapture.gd"
 PerfLogger="*res://autoload/PerfLogger.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/admob/plugin.cfg")
 
 [display]
 

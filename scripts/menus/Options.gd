@@ -56,11 +56,29 @@ func _ready() -> void:
 			_shop_btn.visible = false
 		if _restore_btn:
 			_restore_btn.visible = false
+	_add_privacy_button()
 	if _back_btn:
 		_back_btn.pressed.connect(_on_back)
 		_back_btn.grab_focus()
 
 	Log.p("[Options] ready with volume sliders")
+
+
+## "Privacy options" (UMP): only shown when AdManager says the form is required.
+func _add_privacy_button() -> void:
+	var am := get_node_or_null("/root/AdManager")
+	if am == null or not am.has_method("is_privacy_options_required"):
+		return
+	if not bool(am.is_privacy_options_required()) or _back_btn == null:
+		return
+	var b := Button.new()
+	b.name = "PrivacyButton"
+	b.text = "Privacy options"
+	b.custom_minimum_size = _back_btn.custom_minimum_size
+	b.pressed.connect(func() -> void: am.show_privacy_options())
+	var box := _back_btn.get_parent()
+	box.add_child(b)
+	box.move_child(b, _back_btn.get_index())
 
 
 func _build_volume_rows() -> void:
