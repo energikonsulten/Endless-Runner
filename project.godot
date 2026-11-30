@@ -25,6 +25,7 @@ config/icon="res://icon.png"
 
 general/android/enabled=true
 general/android/app_id="ca-app-pub-3940256099942544~3347511713"
+general/android/enable_r8_optimization=false
 
 [autoload]
 
