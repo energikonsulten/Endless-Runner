@@ -1,0 +1,12 @@
+Starting filesystem walk for root: C:\
+Scanned C:\Users\jimpa\Documents\Endless_Runner\qa\gradle.lockfile_030a file and found 84 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 0s elapsed, 0s wall time
+
+Total 1 package affected by 1 known vulnerability (0 Critical, 1 High, 0 Medium, 0 Low, 0 Unknown) from 1 ecosystem.
+1 vulnerability can be fixed.
+
++-------------------------------------+------+-----------+------------------------+----------------+---------------+-------------------------+
+| OSV URL                             | CVSS | ECOSYSTEM | PACKAGE                | VERSION        | FIXED VERSION | SOURCE                  |
++-------------------------------------+------+-----------+------------------------+----------------+---------------+-------------------------+
+| https://osv.dev/GHSA-xxph-c9ww-hj94 | 8.2  | Maven     | com.google.guava:guava | 32.0.0-android | 33.7.2        | qa/gradle.lockfile_030a |
++-------------------------------------+------+-----------+------------------------+----------------+---------------+-------------------------+
