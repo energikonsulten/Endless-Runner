@@ -188,6 +188,7 @@ func show_results(
 		_reward_life_btn.visible = not _hardcore_mode
 	_refresh_reward_buttons()
 	visible = true
+	_place_overlays.call_deferred(true)
 	if _play_again_btn:
 		_play_again_btn.grab_focus()
 
@@ -232,8 +233,42 @@ func _ads() -> Node:
 
 func hide_screen() -> void:
 	visible = false
+	_place_overlays(false)
 	_reward_busy = false
 	screen_hidden.emit()
+
+
+func _exit_tree() -> void:
+	_place_overlays(false)
+
+
+## S-1: the NEW BEST banner (LevelBanner) and the achievement toast are centred on screen and
+## covered the rewarded buttons. While this screen is open, centre them in the free band below
+## the panel instead, and keep them click-through so a tap on them can never start an ad.
+func _place_overlays(open: bool) -> void:
+	if not is_inside_tree():
+		return
+	var top := 0.0
+	if open and _root_panel:
+		var vh := get_viewport_rect().size.y
+		if vh > 0.0:
+			top = clampf(_root_panel.get_global_rect().end.y / vh, 0.0, 0.9)
+	var scene := get_tree().current_scene
+	var layers: Array[Node] = [
+		scene.get_node_or_null("LevelBanner") if scene else null,
+		get_node_or_null("/root/AchievementManager/AchievementToast"),
+	]
+	for layer in layers:
+		if layer == null or layer.get_child_count() == 0:
+			continue
+		var c := layer.get_child(0) as Control
+		if c == null:
+			continue
+		c.anchor_top = top
+		c.offset_top = 0.0
+		for n in c.find_children("*", "Control", true, false):
+			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func is_open() -> bool:
