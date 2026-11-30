@@ -132,10 +132,10 @@ func set_hardcore_mode(hardcore: bool) -> void:
 	_hardcore_mode = hardcore
 	if _reward_life_btn:
 		_reward_life_btn.visible = not hardcore
-	if _reward_coins_btn:
-		_reward_coins_btn.visible = not hardcore  # K5: no 2x in Hardcore either
 		if hardcore:
 			_reward_life_btn.disabled = true
+	if _reward_coins_btn:
+		_reward_coins_btn.visible = not hardcore  # K5: no 2x in Hardcore either
 
 
 ## Visa death screen med run-resultat + sparad progress.
