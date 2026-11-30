@@ -334,12 +334,11 @@ func _refresh_reward_buttons() -> void:
 			_reward_life_btn.text = "▶ Watch: Extra Life"
 
 	if _reward_coins_btn:
-		_reward_coins_btn.visible = ads_ok and casual and (coins_ready or _double_coins_used or _reward_busy)
+		# P4: nothing to double -> hide the button instead of a grey "Double Coins (0)".
+		_reward_coins_btn.visible = ads_ok and casual and _last_run_coins > 0 and (coins_ready or _double_coins_used or _reward_busy)
 		_reward_coins_btn.disabled = not can_coins
 		if _double_coins_used:
 			_reward_coins_btn.text = "Coins doubled!"
-		elif _last_run_coins <= 0:
-			_reward_coins_btn.text = "▶ Watch: Double Coins (0)"
 		else:
 			_reward_coins_btn.text = "▶ Watch: Double Coins (+%d)" % _last_run_coins
 	# Release: mock rewards are instant, so drop the "Watch:" wording.
