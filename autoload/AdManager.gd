@@ -1,17 +1,14 @@
 extends Node
-## Autoload: AdMob interstitial + rewarded.
+## Autoload: AdMob rewarded (+ interstitial, off in phase A) via poingstudios godot-admob-plugin v5.1.0.
 ##
-## Standardläge: MOCK (simulerar annonser med kort delay).
-## Fungerar i editor / desktop utan native plugin.
+## use_mock = kill-switch. true = today's mock behaviour (no plugin calls at all).
+## The real plugin path only runs on Android when the native plugin singleton exists.
+## Desktop/editor always uses the mock (QA unchanged).
+## Unit IDs: Google's public TEST IDs only in debug builds or with --qa. Real IDs are never
+## in the repo; a release export may inject them via ProjectSettings (SETTING_* below).
+## Missing -> ads fall back to mock (fail-safe, game runs as in 0.2.17).
 ##
-## Inför release på Android:
-##   1. Installera Poing Studios Godot AdMob (rekommenderat Godot 4-plugin)
-##      https://github.com/poingstudios/godot-admob-plugin
-##   2. Sätt use_mock = false i inspector / här
-##   3. Byt PROD_* ID:n till dina riktiga Ad Unit IDs (se docs/ADMOB.md)
-##   4. Använd use_test_ids = true under utveckling, false i production-build
-##
-## Remove Ads: om SaveManager.ads_removed är true skippas all annonsvisning.
+## Remove Ads: if SaveManager.ads_removed is true, every ad is skipped.
 
 signal initialized
 signal interstitial_loaded
@@ -26,29 +23,18 @@ signal rewarded_closed
 signal reward_cancelled(reward_type: String)
 signal ads_availability_changed(ads_removed: bool)
 
-# ---------------------------------------------------------------------------
-# Google officiella TEST Ad Unit IDs (säkra för utveckling)
+# Google's official TEST ad unit IDs (safe for development)
 # https://developers.google.com/admob/android/test-ads
-# ---------------------------------------------------------------------------
 const TEST_APP_ID := "ca-app-pub-3940256099942544~3347511713"
-const TEST_BANNER_ID := "ca-app-pub-3940256099942544/6300978111"
 const TEST_INTERSTITIAL_ID := "ca-app-pub-3940256099942544/1033173712"
 const TEST_REWARDED_ID := "ca-app-pub-3940256099942544/5224354917"
 
-# ===========================================================================
-# ★ RELEASE — Byt ut dessa till dina riktiga IDs från AdMob-konsolen ★
-# ===========================================================================
-# 1. Skapa app i https://apps.admob.com
-# 2. Skapa Ad units: Interstitial + Rewarded
-# 3. Klistra in ID:n här (eller via export-variabler i projekt-inställningar)
-# 4. Sätt use_test_ids = false i production export
-const PROD_APP_ID := "ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY"
-const PROD_INTERSTITIAL_ID := "ca-app-pub-XXXXXXXXXXXXXXXX/INTERSTITIAL"
-const PROD_REWARDED_ID := "ca-app-pub-XXXXXXXXXXXXXXXX/REWARDED"
-# ===========================================================================
+## Release-only unit IDs: injected at release export (gitignored config on the build PC),
+## never committed. Empty -> no real ads (mock fallback).
+const SETTING_REWARDED_ID := "cyber_runner/ads/android_rewarded_unit_id"
+const SETTING_INTERSTITIAL_ID := "cyber_runner/ads/android_interstitial_unit_id"
+const SETTING_APP_ID := "admob/general/android/app_id"
 
-## true = Google test-ID:n (alltid under dev). false = PROD_* ovan.
-@export var use_test_ids: bool = true
 ## true = simulera annonser (default, ingen plugin krävs).
 @export var use_mock: bool = true
 ## Mock: hur länge "annonsen" visas (sekunder).
@@ -98,7 +84,7 @@ func initialize() -> void:
 	if _initialized:
 		return
 	_log("init — mock=%s test_ids=%s app=%s" % [
-		str(use_mock), str(use_test_ids), get_app_id()
+		str(use_mock), str(uses_test_ids()), get_app_id()
 	])
 	_try_bind_native_plugin()
 	if use_mock or _native == null:
@@ -113,16 +99,25 @@ func initialize() -> void:
 	initialized.emit()
 
 
+## Test IDs only in debug builds or with --qa (never in a plain release build).
+func uses_test_ids() -> bool:
+	return OS.is_debug_build() or "--qa" in OS.get_cmdline_user_args()
+
+
 func get_app_id() -> String:
-	return TEST_APP_ID if use_test_ids else PROD_APP_ID
+	return str(ProjectSettings.get_setting(SETTING_APP_ID, TEST_APP_ID))
 
 
 func get_interstitial_unit_id() -> String:
-	return TEST_INTERSTITIAL_ID if use_test_ids else PROD_INTERSTITIAL_ID
+	if uses_test_ids():
+		return TEST_INTERSTITIAL_ID
+	return str(ProjectSettings.get_setting(SETTING_INTERSTITIAL_ID, ""))
 
 
 func get_rewarded_unit_id() -> String:
-	return TEST_REWARDED_ID if use_test_ids else PROD_REWARDED_ID
+	if uses_test_ids():
+		return TEST_REWARDED_ID
+	return str(ProjectSettings.get_setting(SETTING_REWARDED_ID, ""))
 
 
 ## true om spelaren köpt Remove Ads (eller debug-flagga).
@@ -473,7 +468,7 @@ func debug_toggle_ads_removed() -> void:
 func get_status() -> Dictionary:
 	return {
 		"mock": use_mock,
-		"test_ids": use_test_ids,
+		"test_ids": uses_test_ids(),
 		"ads_removed": are_ads_removed(),
 		"interstitial_ready": _interstitial_ready,
 		"rewarded_ready": _rewarded_ready,
