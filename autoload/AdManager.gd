@@ -49,6 +49,9 @@ const SETTING_DEBUG_REAL_ADS := "cyber_runner/ads/debug_real_ads"
 @export var use_mock: bool = true
 ## Phase A: rewarded only. true = interstitial is never shown (K4).
 @export var rewarded_only: bool = true
+## BLOCKED (plan section 4, Privacy gate): ad_revenue stays on-device only. No AnalyticsManager
+## call for ad_revenue exists in this build; the flag stays false until Privacy approves.
+@export var ads_revenue_offdevice_enabled: bool = false
 ## Mock: hur länge "annonsen" visas (sekunder).
 @export var mock_interstitial_seconds: float = 0.7
 @export var mock_rewarded_seconds: float = 1.2
@@ -74,6 +77,7 @@ const IV_EVERY_N_RUNS := 3
 const IV_MIN_GAP_S := 180
 const STATE_PATH := "user://ads_state.cfg"
 const LOAD_RETRY_MAX := 5
+const REVENUE_LOG_PATH := "user://ads_revenue.log"
 
 var _initialized: bool = false
 var _interstitial_ready: bool = false
@@ -684,6 +688,8 @@ func _on_real_interstitial_loaded(ad: InterstitialAd) -> void:
 		_on_real_interstitial_done()
 	ad.full_screen_content_callback.on_ad_failed_to_show_full_screen_content = func(_e: AdError) -> void:
 		_on_real_interstitial_done()
+	ad.on_ad_paid = func(v: AdValue) -> void:
+		_on_ad_paid(&"interstitial", &"interstitial", get_interstitial_unit_id(), v)
 	_interstitial_ready = true
 	interstitial_loaded.emit()
 
@@ -733,6 +739,8 @@ func _on_real_rewarded_loaded(ad: RewardedAd) -> void:
 		_on_real_rewarded_done()
 	ad.full_screen_content_callback.on_ad_failed_to_show_full_screen_content = func(_e: AdError) -> void:
 		_on_real_rewarded_done()
+	ad.on_ad_paid = func(v: AdValue) -> void:
+		_on_ad_paid(&"rewarded", _placement_for(_pending_reward_type), get_rewarded_unit_id(), v)
 	_rewarded_ready = true
 	rewarded_loaded.emit()
 	ads_ready_changed.emit()
@@ -761,6 +769,29 @@ func _on_real_rewarded_done() -> void:
 		_rewarded_ad = null
 	_on_fullscreen_finished(&"rewarded")
 	_on_rewarded_closed()  # -> load_rewarded() preloads the next one
+
+
+## Paid event -> ONLY a local JSONL line in user://ads_revenue.log (plan section 4).
+## No device id, no AnalyticsManager, no Firebase.
+func _on_ad_paid(format: StringName, placement: StringName, ad_unit: String, v: AdValue) -> void:
+	if v == null:
+		return
+	var precision_names := ["UNKNOWN", "ESTIMATED", "PUBLISHER_PROVIDED", "PRECISE"]
+	var line := {
+		"t": _now(),
+		"format": str(format),
+		"placement": str(placement),
+		"value_micros": v.value_micros,
+		"currency": v.currency_code,
+		"precision": precision_names[v.precision] if v.precision >= 0 and v.precision < precision_names.size() else str(v.precision),
+		"ad_unit": ad_unit,
+	}
+	var f := FileAccess.open(REVENUE_LOG_PATH, FileAccess.READ_WRITE if FileAccess.file_exists(REVENUE_LOG_PATH) else FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_line(JSON.stringify(line))
+	f.close()
 
 
 # ===========================================================================
