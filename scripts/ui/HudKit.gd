@@ -163,7 +163,7 @@ func setup(ui: CanvasLayer, refs: Dictionary, inset_top: float, view_w: float) -
 		var lbl := Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.position = Vector2(32.0, 0.0)
-		lbl.size = Vector2(160.0, 28.0)
+		lbl.size = Vector2(340.0 if i == ROW_EVENT_A else 160.0, 28.0)
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", 20)
 		lbl.add_theme_constant_override("outline_size", 4)
@@ -364,6 +364,19 @@ func power(type: int) -> void:
 	_row_lbl[i].add_theme_color_override("font_color", PU_COL[type])
 	_row_lbl[i].text = String(PU_NAME[type])
 	_row_life[i] = EVENT_LIFE
+	_row_dirty[i] = false
+	_show_row(i)
+
+
+## Non-blocking edge toast for 0.3.0-b mission completion (pooled ROW_EVENT_A, merges on queue).
+func mission_toast(text: String = "Uppdrag klart — hämta i menyn") -> void:
+	if _rows.size() <= ROW_EVENT_A:
+		return
+	var i: int = ROW_EVENT_A
+	_row_ico[i].texture = TEX["level"]
+	_row_lbl[i].add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
+	_row_lbl[i].text = text
+	_row_life[i] = 2.2
 	_row_dirty[i] = false
 	_show_row(i)
 
