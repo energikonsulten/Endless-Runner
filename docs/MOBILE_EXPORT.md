@@ -106,6 +106,19 @@ Just nu: **mock** (fungerar offline i spelet).
 Android-export har **inte** `INTERNET` / `ACCESS_NETWORK_STATE` medan ads är mock; slå på dem igen när live AdMob kopplas (se `docs/ADMOB.md`).  
 Innan riktig release: se `docs/ADMOB.md` och `docs/IAP.md`.
 
+### Exportfilter (`exclude_filter`) för AdMob
+
+För att inte packa oanvända C#-, iOS-, sample-, docs-, editor- och ikonfiler från `addons/admob/` (497 av 665 filer exkluderade; behåller `gdscript/src/*`, `android/bin/*`, `internal/version/*` och `internal/mock/*`) ska Android-preseten i `export_presets.cfg` ha följande `exclude_filter`:
+
+```text
+Develop docs/*,docs/*,progress_logs/*,*.log,*_err.log,tests/*,tools/*.py,assets/audio/music_lvl1.wav,assets/audio/music_lvl5.wav,assets/audio/music_lvl10.wav,screenshots/*,assets/ui/store/*,builds/*,tools/platform-tools/*,assets/audio/_old_synth/*,assets/audio/Grid_Overdrive_lvl10_2026-08-06T190351.wav,assets/models/battery_pickup_texture_0.png,assets/models/battery_pickup_normal.png,assets/models/battery_pickup_texture_0_metallic_roughness.png,assets/models/battery_pickup_textures/*,tools/meshy_shared_albedo_import.gd,shaders/*,addons/admob/csharp/*,addons/admob/ios/*,addons/admob/downloads/*,addons/admob/gdscript/sample/*,addons/admob/docs/*,addons/admob/skills/*,addons/admob/assets/*,addons/admob/internal/editor/*,addons/admob/internal/exporters/*,addons/admob/internal/handlers/*,addons/admob/internal/services/*,addons/admob/internal/translations/*,addons/admob/internal/sample_registry.gd*
+```
+
+**Verifiering (utan att printa lösenord/nycklar ur `export_presets.cfg`):**
+```powershell
+Select-String -Path export_presets.cfg -Pattern '^(name=|exclude_filter=)'
+```
+
 ---
 
 ## Felsökning

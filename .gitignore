@@ -46,3 +46,7 @@ assets/audio/
 assets/models/
 assets/player/
 tools/platform-tools/
+
+# Local keystore helper & Python cache
+tools/create_debug_keystore.bat
+__pycache__/

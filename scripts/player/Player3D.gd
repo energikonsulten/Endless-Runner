@@ -1943,11 +1943,11 @@ func update_ug_shadow_blob(in_ug: bool, k: float) -> void:
 		_ug_blob_a = 0.0
 	if _ug_blob_a <= 0.0:
 		_ug_blob.visible = false
-		return
-	_ug_blob.visible = true
-	_ug_blob_mat.albedo_color = Color(1, 1, 1, UG_BLOB_ALPHA * _ug_blob_a)
-	# Floor surface, not body height (stays put during jumps; UG floor = floor_y_underground).
-	_ug_blob.global_position = Vector3(global_position.x, floor_y_underground + 0.04, global_position.z + 0.05)
+	else:
+		_ug_blob.visible = true
+		_ug_blob_mat.albedo_color = Color(1, 1, 1, UG_BLOB_ALPHA * _ug_blob_a)
+		# Floor surface, not body height (stays put during jumps; UG floor = floor_y_underground).
+		_ug_blob.global_position = Vector3(global_position.x, floor_y_underground + 0.04, global_position.z + 0.05)
 	_update_ug_rim(in_ug, k)
 
 

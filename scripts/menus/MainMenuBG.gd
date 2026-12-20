@@ -4,9 +4,7 @@ class_name MainMenuBG
 ## Mobile-friendly (one texture draw + lightweight particle dots).
 
 const BG_PATHS: PackedStringArray = [
-	"res://assets/ui/main_menu_bg.jpg",
 	"res://assets/ui/Main_menu_BG.jpg",
-	"res://assets/ui/main_menu_bg.png",
 ]
 
 @export var bg_texture: Texture2D
