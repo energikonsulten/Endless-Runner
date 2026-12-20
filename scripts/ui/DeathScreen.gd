@@ -44,6 +44,7 @@ var _double_coins_used: bool = false
 var _reward_busy: bool = false
 ## Hardcore: no video revive
 var _hardcore_mode: bool = false
+var _overlay_orig: Dictionary = {}
 
 
 func _ready() -> void:
@@ -246,28 +247,59 @@ func _exit_tree() -> void:
 ## covered the rewarded buttons. While this screen is open, centre them in the free band below
 ## the panel instead, and keep them click-through so a tap on them can never start an ad.
 func _place_overlays(open: bool) -> void:
-	if not is_inside_tree():
+	if not open:
+		for id in _overlay_orig.keys():
+			var entry: Dictionary = _overlay_orig[id]
+			var orig_c := entry.get("node") as Control
+			if is_instance_valid(orig_c):
+				orig_c.anchor_top = float(entry.get("anchor_top", 0.0))
+				orig_c.offset_top = float(entry.get("offset_top", 0.0))
+			var mf_list: Array = entry.get("mouse_filters", [])
+			for pair in mf_list:
+				var ctrl := pair[0] as Control
+				if is_instance_valid(ctrl):
+					ctrl.mouse_filter = int(pair[1])
+		_overlay_orig.clear()
+		return
+	if not is_inside_tree() or not visible:
+		return
+	var tree := get_tree()
+	if tree == null:
 		return
 	var top := 0.0
-	if open and _root_panel:
+	if is_instance_valid(_root_panel):
 		var vh := get_viewport_rect().size.y
 		if vh > 0.0:
 			top = clampf(_root_panel.get_global_rect().end.y / vh, 0.0, 0.9)
-	var scene := get_tree().current_scene
+	var scene := tree.current_scene
 	var layers: Array[Node] = [
-		scene.get_node_or_null("LevelBanner") if scene else null,
+		scene.get_node_or_null("LevelBanner") if is_instance_valid(scene) else null,
 		get_node_or_null("/root/AchievementManager/AchievementToast"),
 	]
 	for layer in layers:
-		if layer == null or layer.get_child_count() == 0:
+		if not is_instance_valid(layer) or layer.get_child_count() == 0:
 			continue
 		var c := layer.get_child(0) as Control
-		if c == null:
+		if not is_instance_valid(c):
 			continue
+		var cid := c.get_instance_id()
+		if not _overlay_orig.has(cid):
+			var mf_list: Array = [[c, c.mouse_filter]]
+			for n in c.find_children("*", "Control", true, false):
+				if is_instance_valid(n):
+					var ctrl := n as Control
+					mf_list.append([ctrl, ctrl.mouse_filter])
+			_overlay_orig[cid] = {
+				"node": c,
+				"anchor_top": c.anchor_top,
+				"offset_top": c.offset_top,
+				"mouse_filters": mf_list,
+			}
 		c.anchor_top = top
 		c.offset_top = 0.0
 		for n in c.find_children("*", "Control", true, false):
-			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if is_instance_valid(n):
+				(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
