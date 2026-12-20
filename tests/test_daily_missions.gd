@@ -43,6 +43,10 @@ func _run_all() -> void:
 	_test_q12_offline_cold_restart_and_legacy_save(sm, dm)
 	_test_q13_ads_isolation(sm, dm, ad)
 	_test_rollback_feature_flag(sm, dm)
+	_test_r2_revive_delta_tracking(sm, dm)
+	_test_r2_claim_expired_mission_after_midnight(sm, dm)
+	_test_r2_deep_sleep_resume_reanchor(sm, dm)
+	_test_r2_reset_all_progress_clears_runtime(sm, dm)
 
 	print("=== SUMMARY: passed=%d failed=%d ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -385,3 +389,136 @@ func _test_rollback_feature_flag(sm: Node, dm: Node) -> void:
 	_assert(sm.daily_last_claim_utc_date == claim_date_before, "Rollback: saved daily_* keys left untouched")
 	dm.set_feature_enabled(true)
 	print("[PASS] Rollback feature flag OFF")
+
+func _test_r2_revive_delta_tracking(sm: Node, dm: Node) -> void:
+	_reset(sm, dm)
+	dm.set_mock_clock(_clk("2026-12-20", 1797768000, 1000))
+	dm.check_checkpoint("main_menu")
+	# Force specific active missions so we can verify D1, D2, D3, D4, D5, D6, D7 deltas directly
+	var mids: Array[String] = ["D1", "D2", "D3", "D4", "D5", "D6", "D7"]
+	sm.daily_mission_ids = mids
+	sm.daily_mission_progress = {"D1": 0, "D2": 0, "D3": 0, "D4": 0, "D5": 0, "D6": 0, "D7": 0}
+	sm.daily_mission_state = {"D1": "active", "D2": "active", "D3": "active", "D4": "active", "D5": "active", "D6": "active", "D7": "active"}
+
+	dm.on_run_started()
+	dm.on_run_powerup_used()
+	dm.on_run_level_reached(2)
+	# First death: 120m, 15 coins, 1 powerup, level 2, no UG
+	dm.on_run_ended({"distance": 120, "run_coins": 15, "level": 2, "floor_level": 0, "cause": "obstacle"})
+	_assert(int(sm.lifetime_progress.get("runs", 0)) == 1, "R2-1: first death counts 1 run")
+	_assert(int(sm.lifetime_progress.get("distance", 0)) == 120, "R2-1: first death credits 120m")
+	_assert(int(sm.lifetime_progress.get("coins", 0)) == 15, "R2-1: first death credits 15 coins")
+	_assert(int(sm.daily_mission_progress.get("D1", 0)) == 1, "R2-1: D1=1 after first death")
+	_assert(int(sm.daily_mission_progress.get("D5", 0)) == 1, "R2-1: D5=1 after first death")
+	_assert(int(sm.daily_mission_progress.get("D6", 0)) == 0, "R2-1: D6=0 (<150m) after first death")
+	_assert(int(sm.daily_mission_progress.get("D7", 0)) == 0, "R2-1: D7=0 (no UG) after first death")
+
+	# Player watches Extra Life / Continue -> resume same run
+	dm.on_run_resumed()
+	dm.on_run_powerup_used()
+	dm.on_run_level_reached(4)
+	dm.on_run_visited_underground()
+	# Second death: cumulative 280m (+160m), 25 coins (+10), level 4, UG visited
+	dm.on_run_ended({"distance": 280, "run_coins": 25, "level": 4, "floor_level": -1, "cause": "obstacle"})
+	_assert(int(sm.lifetime_progress.get("runs", 0)) == 1, "R2-1: revive second death does NOT double-count run")
+	_assert(int(sm.lifetime_progress.get("distance", 0)) == 280, "R2-1: second death credits only +160m delta (total 280)")
+	_assert(int(sm.lifetime_progress.get("coins", 0)) == 25, "R2-1: second death credits only +10 coins delta (total 25)")
+	_assert(int(sm.lifetime_progress.get("max_level", 0)) == 4, "R2-1: post-revive level 4 tracked")
+	_assert(int(sm.daily_mission_progress.get("D1", 0)) == 1, "R2-1: D1 stays 1 after revive")
+	_assert(int(sm.daily_mission_progress.get("D2", 0)) == 25, "R2-1: D2=25 (delta only)")
+	_assert(int(sm.daily_mission_progress.get("D3", 0)) == 280, "R2-1: D3=280 (delta only)")
+	_assert(int(sm.daily_mission_progress.get("D4", 0)) == 3, "R2-1: D4 completed (clamped at target 3) post-revive")
+	_assert(int(sm.daily_mission_progress.get("D5", 0)) == 2, "R2-1: D5=2 (1 pre + 1 post revive)")
+	_assert(int(sm.daily_mission_progress.get("D6", 0)) == 1, "R2-1: D6=1 after reaching >=150m post-revive")
+	_assert(int(sm.daily_mission_progress.get("D7", 0)) == 1, "R2-1: D7=1 after visiting UG post-revive")
+
+	# Third death after another revive: D6 and D7 must not double-count
+	dm.on_run_resumed()
+	dm.on_run_ended({"distance": 350, "run_coins": 30, "level": 4, "floor_level": -1, "cause": "obstacle"})
+	_assert(int(sm.lifetime_progress.get("runs", 0)) == 1, "R2-1: third death still 1 run")
+	_assert(int(sm.lifetime_progress.get("distance", 0)) == 350, "R2-1: third death delta +70m (total 350)")
+	_assert(int(sm.lifetime_progress.get("coins", 0)) == 30, "R2-1: third death delta +5 coins (total 30)")
+	print("[PASS] R2-1 revive delta tracking + post-revive events")
+
+
+func _test_r2_claim_expired_mission_after_midnight(sm: Node, dm: Node) -> void:
+	_reset(sm, dm)
+	dm.set_mock_clock(_clk("2026-12-20", 1797768000, 1000, "2026-12-20"))
+	dm.check_checkpoint("main_menu")
+	var mid: String = str(sm.daily_mission_ids[0])
+	sm.daily_mission_state[mid] = "completed"
+	sm.daily_mission_progress[mid] = 999
+	var coins_before: int = int(sm.total_coins)
+	_events.clear()
+
+	# Local midnight passes while the UI button is still open; no checkpoint called beforehand
+	dm.set_mock_clock(_clk("2026-12-21", 1797768000 + 3600, 1000 + 3600000, "2026-12-21"))
+	var res: Dictionary = dm.claim_daily_mission(mid)
+	_assert(not bool(res.get("ok", true)), "R2-2: claiming yesterday's completed mission after midnight fails")
+	_assert(int(sm.total_coins) == coins_before, "R2-2: 0 coins paid on expired mission claim")
+	_assert(sm.daily_mission_date_local == "2026-12-21", "R2-2: rollover triggered to new local date")
+	_assert(_count_events("mission_expired") >= 1, "R2-2: mission_expired logged")
+	_assert(_count_events("mission_claimed") == 0, "R2-2: mission_claimed NOT logged")
+	print("[PASS] R2-2 expired daily mission blocked after midnight")
+
+
+func _test_r2_deep_sleep_resume_reanchor(sm: Node, dm: Node) -> void:
+	_reset(sm, dm)
+	var t0: int = 1797768000
+	dm.set_mock_clock(_clk("2026-12-20", t0, 5000))
+	dm.claim_daily_reward()
+	_assert(not sm.daily_clock_jump_flagged, "R2-3: no clock jump flag initially")
+
+	# Simulate Android deep sleep for 25 hours: wall clock advances 90000s, monotonic ticks barely move (+2s)
+	dm.set_mock_clock(_clk("2026-12-21", t0 + 90000, 7000))
+	# OS delivers resume notification -> re-anchors session baseline
+	dm.on_app_resumed()
+	var st: Dictionary = dm.check_checkpoint("main_menu")
+	_assert(not sm.daily_clock_jump_flagged, "R2-3: deep sleep + on_app_resumed does NOT set daily_clock_jump_flagged")
+	_assert(bool(st.get("can_claim", false)), "R2-3: day 2 claimable after deep sleep resume")
+	var r2: Dictionary = dm.claim_daily_reward()
+	_assert(bool(r2.get("ok", false)) and int(r2.get("streak_day", 0)) == 2, "R2-3: day 2 claim succeeds after deep sleep")
+
+	# Now test backward clock during sleep: on_app_resumed must NOT bypass UTC/last_seen backward rule
+	dm.set_mock_clock(_clk("2026-12-20", t0, 8000))
+	dm.on_app_resumed()
+	var st_back: Dictionary = dm.check_checkpoint("main_menu")
+	_assert(bool(st_back.get("clock_backward", false)), "R2-3: backward clock still detected after on_app_resumed")
+	_assert(not bool(st_back.get("can_claim", true)), "R2-3: backward clock still blocks claim")
+
+	# Now test genuine in-session forward jump WITHOUT resume: must still flag & block
+	dm.set_mock_clock(_clk("2026-12-21", t0 + 90000, 9000))
+	dm.on_app_resumed()
+	dm.check_checkpoint("main_menu")
+	dm.set_mock_clock(_clk("2026-12-22", t0 + 90000 + 86400, 10000))
+	var st_jump: Dictionary = dm.check_checkpoint("main_menu")
+	_assert(sm.daily_clock_jump_flagged, "R2-3: genuine in-session forward jump without resume still flags")
+	_assert(not bool(st_jump.get("can_claim", true)), "R2-3: genuine in-session forward jump still blocks claim")
+	print("[PASS] R2-3 deep sleep resume re-anchor preserves anti-cheat")
+
+
+func _test_r2_reset_all_progress_clears_runtime(sm: Node, dm: Node) -> void:
+	_reset(sm, dm)
+	dm.set_mock_clock(_clk("2026-12-20", 1797768000, 1000))
+	dm.check_checkpoint("main_menu")
+	# Populate in-memory runtime state
+	dm.on_run_started()
+	dm.on_run_ended({"distance": 1500, "run_coins": 60, "level": 5, "floor_level": -1, "cause": "obstacle"})
+	dm.on_run_started()
+	dm._in_session_forward_jump_blocked = true
+	_assert(not dm._lifetime_completed_logged.is_empty(), "R2-4: _lifetime_completed_logged populated before reset")
+	_assert(dm._in_run, "R2-4: _in_run true before reset")
+	_assert(dm._in_session_forward_jump_blocked, "R2-4: forward jump flag true before reset")
+
+	var emitted := [false]
+	var cb := func() -> void: emitted[0] = true
+	dm.state_changed.connect(cb)
+	sm.reset_all_progress()
+	dm.state_changed.disconnect(cb)
+
+	_assert(dm._lifetime_completed_logged.is_empty(), "R2-4: _lifetime_completed_logged cleared by reset_all_progress")
+	_assert(not dm._in_run, "R2-4: _in_run cleared by reset_all_progress")
+	_assert(not dm._in_session_forward_jump_blocked, "R2-4: forward jump block cleared by reset_all_progress")
+	_assert(not dm._run_counted and dm._run_credited_distance == 0 and dm._run_credited_coins == 0, "R2-4: per-run delta trackers cleared")
+	_assert(emitted[0], "R2-4: state_changed emitted by reset_all_progress")
+	print("[PASS] R2-4 reset_all_progress clears DailyMissionsManager runtime state")

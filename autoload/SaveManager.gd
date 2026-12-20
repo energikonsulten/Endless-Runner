@@ -601,6 +601,9 @@ func get_unlocked_skins() -> PackedStringArray:
 func reset_all_progress() -> void:
 	_reset_to_defaults()
 	save_game()
+	var dm := get_node_or_null("/root/DailyMissionsManager")
+	if dm and dm.has_method("reset_runtime_state"):
+		dm.reset_runtime_state()
 	Log.p("[SaveManager] progress nollställd")
 
 

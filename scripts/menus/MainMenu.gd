@@ -533,6 +533,12 @@ func _setup_daily_panel() -> void:
 	_refresh_daily_panel()
 
 
+func _exit_tree() -> void:
+	var dm := _daily_mgr()
+	if dm and dm.has_signal("state_changed") and dm.state_changed.is_connected(_refresh_daily_panel):
+		dm.state_changed.disconnect(_refresh_daily_panel)
+
+
 func _on_daily_tab_toggle() -> void:
 	_ui_click()
 	_daily_tab = "lifetime" if _daily_tab == "daily" else "daily"
@@ -545,7 +551,6 @@ func _on_daily_reward_claim() -> void:
 	if dm and dm.has_method("claim_daily_reward"):
 		dm.claim_daily_reward()
 		_refresh_stats()
-		_refresh_daily_panel()
 
 
 func _on_daily_mission_claim(mission_id: String) -> void:
@@ -554,7 +559,6 @@ func _on_daily_mission_claim(mission_id: String) -> void:
 	if dm and dm.has_method("claim_daily_mission"):
 		dm.claim_daily_mission(mission_id)
 		_refresh_stats()
-		_refresh_daily_panel()
 
 
 func _on_lifetime_claim(milestone_id: String, threshold: int) -> void:
@@ -563,7 +567,6 @@ func _on_lifetime_claim(milestone_id: String, threshold: int) -> void:
 	if dm and dm.has_method("claim_lifetime_milestone"):
 		dm.claim_lifetime_milestone(milestone_id, threshold)
 		_refresh_stats()
-		_refresh_daily_panel()
 
 
 func _refresh_daily_panel() -> void:

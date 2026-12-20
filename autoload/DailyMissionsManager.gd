@@ -70,6 +70,14 @@ var _run_visited_ug: bool = false
 var _run_max_level: int = 1
 var _run_toasted_ids: Dictionary = {}
 
+## Per-run delta tracking so Extra Life / Continue resumes cleanly without double-counting.
+var _run_counted: bool = false
+var _run_credited_distance: int = 0
+var _run_credited_coins: int = 0
+var _run_credited_powerups: int = 0
+var _run_credited_d6: bool = false
+var _run_credited_ug: bool = false
+
 ## Track already-logged lifetime completions in-memory so we don't duplicate mission_completed.
 var _lifetime_completed_logged: Dictionary = {}
 
@@ -80,6 +88,11 @@ func _ready() -> void:
 		feature_enabled = false
 	if feature_enabled:
 		check_checkpoint("app_start")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		on_app_resumed()
 
 
 func is_feature_enabled() -> bool:
@@ -109,6 +122,39 @@ func reset_session_clock_anchor() -> void:
 	_session_last_unix = 0
 	_session_last_mono_msec = 0
 	_in_session_forward_jump_blocked = false
+
+
+## Re-anchors the in-session wall/monotonic baseline after OS sleep/background resume
+## so Android doze (where Time.get_ticks_msec() pauses) does not trigger a false forward-jump block.
+## Does NOT bypass UTC / last_seen / clock_backward rules.
+func on_app_resumed() -> void:
+	if not feature_enabled:
+		return
+	var clk := _now()
+	_session_anchor_set = true
+	_session_last_unix = int(clk["unix_now"])
+	_session_last_mono_msec = int(clk["monotonic_msec"])
+
+
+## Clears all in-memory runtime state (called from SaveManager.reset_all_progress()).
+func reset_runtime_state() -> void:
+	_lifetime_completed_logged.clear()
+	_in_run = false
+	_run_powerups_used = 0
+	_run_visited_ug = false
+	_run_max_level = 1
+	_run_toasted_ids.clear()
+	_run_counted = false
+	_run_credited_distance = 0
+	_run_credited_coins = 0
+	_run_credited_powerups = 0
+	_run_credited_d6 = false
+	_run_credited_ug = false
+	_in_session_forward_jump_blocked = false
+	_session_anchor_set = false
+	_session_last_unix = 0
+	_session_last_mono_msec = 0
+	state_changed.emit()
 
 
 func _now() -> Dictionary:
@@ -497,6 +543,8 @@ func claim_daily_mission(mission_id: String) -> Dictionary:
 	var sm := _save()
 	if sm == null:
 		return {"ok": false, "reason": "no_save"}
+	# Enforce midnight rollover/expiry before paying out an already-open button.
+	check_checkpoint("claim_daily_mission")
 	if not sm.daily_mission_ids.has(mission_id):
 		return {"ok": false, "reason": "not_active_today"}
 	if str(sm.daily_mission_state.get(mission_id, "active")) != "completed":
@@ -532,13 +580,26 @@ func on_run_started() -> void:
 	_run_visited_ug = false
 	_run_max_level = 1
 	_run_toasted_ids.clear()
+	_run_counted = false
+	_run_credited_distance = 0
+	_run_credited_coins = 0
+	_run_credited_powerups = 0
+	_run_credited_d6 = false
+	_run_credited_ug = false
+
+
+## Called when Extra Life / Continue resumes the same run after DeathScreen.
+func on_run_resumed() -> void:
+	if not feature_enabled:
+		return
+	_in_run = true
 
 
 func on_run_powerup_used() -> void:
 	if not feature_enabled or not _in_run:
 		return
 	_run_powerups_used += 1
-	_maybe_toast_in_run("D5", _run_powerups_used)
+	_maybe_toast_in_run("D5", maxi(_run_powerups_used - _run_credited_powerups, 0))
 
 
 func on_run_level_reached(level: int) -> void:
@@ -598,9 +659,15 @@ func on_run_ended(run_data: Dictionary) -> void:
 	var powerups: int = maxi(int(run_data.get("powerups_used", _run_powerups_used)), _run_powerups_used)
 	var visited_ug: bool = bool(run_data.get("visited_ug", _run_visited_ug)) or int(run_data.get("floor_level", 0)) == -1
 
+	var run_delta: int = 0 if _run_counted else 1
+	var dist_delta: int = maxi(dist - _run_credited_distance, 0)
+	var coins_delta: int = maxi(coins - _run_credited_coins, 0)
+	var powerups_delta: int = maxi(powerups - _run_credited_powerups, 0)
+	var ug_delta: int = 1 if (visited_ug and not _run_credited_ug) else 0
+
 	var newly_completed_count: int = 0
 
-	# 1. Update today's (active run's) 3 daily missions
+	# 1. Update today's (active run's) 3 daily missions using per-run deltas
 	for mid in sm.daily_mission_ids:
 		var st: String = str(sm.daily_mission_state.get(mid, "active"))
 		if st != "active":
@@ -613,22 +680,23 @@ func on_run_ended(run_data: Dictionary) -> void:
 		var next_val: int = prev
 		match mid:
 			"D1":
-				next_val = prev + 1
+				next_val = prev + run_delta
 			"D2":
-				next_val = prev + coins
+				next_val = prev + coins_delta
 			"D3":
-				next_val = prev + dist
+				next_val = prev + dist_delta
 			"D4":
 				next_val = maxi(prev, level)
 			"D5":
-				next_val = prev + powerups
+				next_val = prev + powerups_delta
 			"D6":
 				var min_d: int = int(def.get("min_dist", 150))
-				if dist >= min_d and cause != "battery_empty":
+				if not _run_credited_d6 and dist >= min_d and cause != "battery_empty":
 					next_val = prev + 1
+					_run_credited_d6 = true
 			"D7":
-				if visited_ug:
-					next_val = prev + 1
+				if ug_delta > 0:
+					next_val = prev + ug_delta
 		sm.daily_mission_progress[mid] = mini(next_val, target)
 		if next_val >= target:
 			sm.daily_mission_state[mid] = "completed"
@@ -639,13 +707,19 @@ func on_run_ended(run_data: Dictionary) -> void:
 				"utc_date": utc_date,
 			})
 
-	# 2. Update 5 lifetime milestones (unaffected by date/clock rules)
-	sm.lifetime_progress["distance"] = int(sm.lifetime_progress.get("distance", 0)) + dist
-	sm.lifetime_progress["runs"] = int(sm.lifetime_progress.get("runs", 0)) + 1
-	sm.lifetime_progress["coins"] = int(sm.lifetime_progress.get("coins", 0)) + coins
+	# 2. Update 5 lifetime milestones using per-run deltas (unaffected by date/clock rules)
+	sm.lifetime_progress["distance"] = int(sm.lifetime_progress.get("distance", 0)) + dist_delta
+	sm.lifetime_progress["runs"] = int(sm.lifetime_progress.get("runs", 0)) + run_delta
+	sm.lifetime_progress["coins"] = int(sm.lifetime_progress.get("coins", 0)) + coins_delta
 	sm.lifetime_progress["max_level"] = maxi(int(sm.lifetime_progress.get("max_level", 0)), level)
 	newly_completed_count += _check_lifetime_completions(sm)
 
+	_run_counted = true
+	_run_credited_distance = maxi(_run_credited_distance, dist)
+	_run_credited_coins = maxi(_run_credited_coins, coins)
+	_run_credited_powerups = maxi(_run_credited_powerups, powerups)
+	if visited_ug:
+		_run_credited_ug = true
 	_in_run = false
 	_update_monotonic_and_jump_check(sm, clk)
 	sm.save_game()

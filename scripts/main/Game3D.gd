@@ -533,6 +533,7 @@ var _ads_paused_by_ad: bool = false
 var _ads_prev_paused: bool = false
 var _ads_prev_master_mute: bool = false
 var _ads_iv_busy: bool = false
+var _run_rewarded_bonus_coins: int = 0
 
 
 func _start_run(from_boot: bool = false) -> void:
@@ -546,6 +547,7 @@ func _start_run(from_boot: bool = false) -> void:
 	_score = 0
 	_displayed_score = 0.0
 	_run_coins = 0
+	_run_rewarded_bonus_coins = 0
 	_run_battery_score = 0
 	_battery = battery_start
 	_battery_bonus_buffer = 0.0
@@ -4555,7 +4557,8 @@ func _on_player_died() -> void:
 	var dm_end := get_node_or_null("/root/DailyMissionsManager")
 	if dm_end and dm_end.has_method("on_run_ended"):
 		var dm_lvl: int = int(_level_manager.current_level) if (_level_manager and "current_level" in _level_manager) else 1
-		dm_end.on_run_ended({"distance": int(_distance), "run_coins": _run_coins, "level": dm_lvl, "floor_level": _player_floor(), "cause": dm_cause})
+		var dm_run_coins: int = maxi(_run_coins - _run_rewarded_bonus_coins, 0)
+		dm_end.on_run_ended({"distance": int(_distance), "run_coins": dm_run_coins, "level": dm_lvl, "floor_level": _player_floor(), "cause": dm_cause})
 
 	if _hint:
 		_hint.visible = false
@@ -4754,6 +4757,7 @@ func _on_rewarded_coins_earned(_t: String, _a: int) -> void:
 	if bonus > 0:
 		_save_add_coins(bonus)
 		_run_coins += bonus
+		_run_rewarded_bonus_coins += bonus
 		_score = _score_now()
 		var an_dc := get_node_or_null("/root/AnalyticsManager")
 		if _retention_on() and an_dc:
@@ -4831,6 +4835,9 @@ func _continue_after_rewarded() -> void:
 	_spawn_sky_ramp_cd = maxf(first_sky_ramp_delay, 10.0)
 	_analytics_event("ad_continue", {"video_n": _video_continues_this_run})
 	_ads_note_revive()
+	var dm_resume := get_node_or_null("/root/DailyMissionsManager")
+	if dm_resume and dm_resume.has_method("on_run_resumed"):
+		dm_resume.on_run_resumed()
 	_pending_death_cause = ""
 	var am_rv := get_node_or_null("/root/AdManager")
 	var instant: bool = am_rv != null and am_rv.has_method("is_release_ui") and bool(am_rv.is_release_ui())
