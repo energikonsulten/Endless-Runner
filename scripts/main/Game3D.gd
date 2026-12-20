@@ -124,6 +124,8 @@ var _coin_pickup_bonus: int = 0
 var _battery_drain_upgrade_mul: float = 1.0
 var _battery_charge_bonus: float = 0.0
 var _battery: float = 100.0
+## 0.3.0-b: one-time daily battery fill buffer (consumed first by normal drain; never raises battery_max).
+var _battery_bonus_buffer: float = 0.0
 var _batteries_spawned: int = 0
 var _ug_batteries_spawned: int = 0
 var _ug_coins_spawned: int = 0
@@ -531,6 +533,7 @@ var _ads_paused_by_ad: bool = false
 var _ads_prev_paused: bool = false
 var _ads_prev_master_mute: bool = false
 var _ads_iv_busy: bool = false
+var _run_rewarded_bonus_coins: int = 0
 
 
 func _start_run(from_boot: bool = false) -> void:
@@ -544,8 +547,18 @@ func _start_run(from_boot: bool = false) -> void:
 	_score = 0
 	_displayed_score = 0.0
 	_run_coins = 0
+	_run_rewarded_bonus_coins = 0
 	_run_battery_score = 0
 	_battery = battery_start
+	_battery_bonus_buffer = 0.0
+	var dm_start := get_node_or_null("/root/DailyMissionsManager")
+	if dm_start and dm_start.has_method("on_run_started"):
+		dm_start.on_run_started()
+	if dm_start and dm_start.has_method("consume_pending_battery_pct"):
+		var bonus_pct: int = int(dm_start.consume_pending_battery_pct())
+		if bonus_pct > 0:
+			_battery_bonus_buffer = float(bonus_pct)
+			Log.p("[Game3D] daily battery start fill applied: +", bonus_pct, "% (one-time buffer, max stays ", int(battery_max), ")")
 	_battery_empty_triggered = false
 	_battery_low_armed = true
 	_batteries_spawned = 0
@@ -986,6 +999,9 @@ func _on_level_changed(new_level: int, speed: float) -> void:
 	if _is_game_over or _in_level_break:
 		return
 	_ach_report_level(new_level)
+	var dm_lvl := get_node_or_null("/root/DailyMissionsManager")
+	if dm_lvl and dm_lvl.has_method("on_run_level_reached"):
+		dm_lvl.on_run_level_reached(new_level)
 	# Disk append is ~7 ms. It waits one frame so the level frame stays short.
 	_deferred_analytics_level = new_level
 	_deferred_analytics_speed = speed
@@ -2815,6 +2831,9 @@ func _on_underground_entered() -> void:
 	_ug_entry_clock = 0.0
 	_ug_first_obs_t = -1.0
 	_ug_first_coin_t = -1.0
+	var dm_ug := get_node_or_null("/root/DailyMissionsManager")
+	if dm_ug and dm_ug.has_method("on_run_visited_underground"):
+		dm_ug.on_run_visited_underground()
 	if not preloaded:
 		_ug_visit_coin_base = _ug_coins_spawned
 		_ug_pattern_i = 0
@@ -4372,6 +4391,9 @@ func _on_powerup_collected(type: int, duration: float, _body: Node3D) -> void:
 	if _powerups and _powerups.has_method("activate"):
 		_powerups.activate(type, duration)
 	_ach_report_powerup(type)
+	var dm_pu := get_node_or_null("/root/DailyMissionsManager")
+	if dm_pu and dm_pu.has_method("on_run_powerup_used"):
+		dm_pu.on_run_powerup_used()
 	if _hud_kit != null:
 		_hud_kit.power(type)
 	# type_name is static on PowerUp — never call has_method on the class (parse error kills whole Game3D)
@@ -4528,9 +4550,15 @@ func _on_player_died() -> void:
 
 	_ach_report_death()
 	_ach_report_run_end(_score, _distance)
+	var dm_cause := _pending_death_cause if _pending_death_cause != "" else "unknown"
 	_analytics_death(records)
 	_analytics_run_end()
 	_pending_death_cause = ""
+	var dm_end := get_node_or_null("/root/DailyMissionsManager")
+	if dm_end and dm_end.has_method("on_run_ended"):
+		var dm_lvl: int = int(_level_manager.current_level) if (_level_manager and "current_level" in _level_manager) else 1
+		var dm_run_coins: int = maxi(_run_coins - _run_rewarded_bonus_coins, 0)
+		dm_end.on_run_ended({"distance": int(_distance), "run_coins": dm_run_coins, "level": dm_lvl, "floor_level": _player_floor(), "cause": dm_cause})
 
 	if _hint:
 		_hint.visible = false
@@ -4729,6 +4757,7 @@ func _on_rewarded_coins_earned(_t: String, _a: int) -> void:
 	if bonus > 0:
 		_save_add_coins(bonus)
 		_run_coins += bonus
+		_run_rewarded_bonus_coins += bonus
 		_score = _score_now()
 		var an_dc := get_node_or_null("/root/AnalyticsManager")
 		if _retention_on() and an_dc:
@@ -4806,6 +4835,9 @@ func _continue_after_rewarded() -> void:
 	_spawn_sky_ramp_cd = maxf(first_sky_ramp_delay, 10.0)
 	_analytics_event("ad_continue", {"video_n": _video_continues_this_run})
 	_ads_note_revive()
+	var dm_resume := get_node_or_null("/root/DailyMissionsManager")
+	if dm_resume and dm_resume.has_method("on_run_resumed"):
+		dm_resume.on_run_resumed()
 	_pending_death_cause = ""
 	var am_rv := get_node_or_null("/root/AdManager")
 	var instant: bool = am_rv != null and am_rv.has_method("is_release_ui") and bool(am_rv.is_release_ui())
@@ -4931,7 +4963,13 @@ func _update_battery_bank(delta: float) -> void:
 	if _player_floor() == -1:
 		return
 	var drain: float = _battery_drain_rate()
-	_battery = maxf(_battery - drain * delta, 0.0)
+	var drain_amt: float = drain * delta
+	if _battery_bonus_buffer > 0.0:
+		var used: float = minf(_battery_bonus_buffer, drain_amt)
+		_battery_bonus_buffer -= used
+		drain_amt -= used
+	if drain_amt > 0.0:
+		_battery = maxf(_battery - drain_amt, 0.0)
 	if _battery <= 0.0:
 		_battery = 0.0
 		_trigger_battery_empty_death()
@@ -5009,7 +5047,7 @@ func _ensure_battery_hud() -> void:
 
 
 func _update_battery_hud() -> void:
-	var pct: int = int(round(_battery))
+	var pct: int = int(round(_battery + _battery_bonus_buffer))
 	if _battery_label:
 		var battery_txt := "%d%%" % pct
 		if battery_txt != _hud_battery_txt:
@@ -5393,6 +5431,14 @@ func _build_hud_kit(top: float) -> void:
 	if _battery_bar:
 		_battery_bar.visible = false
 	_hud_kit = kit
+	var dm_toast := get_node_or_null("/root/DailyMissionsManager")
+	if dm_toast and dm_toast.has_signal("mission_toast_requested") and not dm_toast.mission_toast_requested.is_connected(_on_daily_mission_toast):
+		dm_toast.mission_toast_requested.connect(_on_daily_mission_toast)
+
+
+func _on_daily_mission_toast(text: String) -> void:
+	if _hud_kit != null and _hud_kit.has_method("mission_toast"):
+		_hud_kit.mission_toast(text)
 
 
 func _style_premium_hud() -> void:

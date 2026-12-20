@@ -38,6 +38,7 @@ IAPManager="*res://autoload/IAPManager.gd"
 GameMode="*res://autoload/GameMode.gd"
 ScreenshotCapture="*res://autoload/ScreenshotCapture.gd"
 PerfLogger="*res://autoload/PerfLogger.gd"
+DailyMissionsManager="*res://autoload/DailyMissionsManager.gd"
 
 [editor_plugins]
 

@@ -32,6 +32,12 @@ const EVT_FIRST_OPEN := "first_open"
 const EVT_UPGRADE_PURCHASED := "upgrade_purchased"
 const EVT_DOUBLE_COINS_CLAIMED := "double_coins_claimed"
 const EVT_REVIVE_USED := "revive_used"
+## 0.3.0-b daily rewards + local missions (local NDJSON only, no provider / network)
+const EVT_DAILY_CLAIMED := "daily_claimed"
+const EVT_DAILY_MISSED := "daily_missed_detected"
+const EVT_MISSION_COMPLETED := "mission_completed"
+const EVT_MISSION_CLAIMED := "mission_claimed"
+const EVT_MISSION_EXPIRED := "mission_expired"
 
 var session_id: String = ""
 var session_started_unix: float = 0.0

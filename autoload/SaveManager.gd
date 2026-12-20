@@ -92,6 +92,23 @@ var achievement_stats: Dictionary = {}
 ## 0.2.16: unix s (UTC) of first open, 0 = never claimed. Not progress: survives reset_all_progress().
 var install_unix: int = 0
 
+## --- 0.3.0-b: Daily rewards + missions + lifetime milestones (additive, §5.2) ---
+var daily_last_claim_utc_date: String = ""
+var daily_streak_day_index: int = 0
+var daily_pending_battery_pct: int = 0
+var daily_last_seen_utc_date: String = ""
+var daily_last_seen_unix: int = 0
+var daily_last_seen_local_offset_min: int = 0
+var daily_monotonic_play_msec_total: int = 0
+var daily_clock_jump_flagged: bool = false
+var daily_missed_logged_utc_date: String = ""
+var daily_mission_date_local: String = ""
+var daily_mission_ids: Array[String] = []
+var daily_mission_progress: Dictionary = {}
+var daily_mission_state: Dictionary = {}
+var lifetime_progress: Dictionary = {}
+var lifetime_claimed: Dictionary = {}
+
 var _loaded: bool = false
 ## Coin pickups mark this. Disk writes are deferred (see flush_if_dirty).
 var _dirty: bool = false
@@ -220,6 +237,31 @@ func load_game() -> void:
 		for key in cfg.get_section_keys("achievement_stats"):
 			achievement_stats[key] = int(cfg.get_value("achievement_stats", key, 0))
 
+	# 0.3.0-b: Daily rewards + missions (additive; missing section/keys default to empty/zero)
+	daily_last_claim_utc_date = str(cfg.get_value("daily_missions", "daily_last_claim_utc_date", ""))
+	daily_streak_day_index = clampi(int(cfg.get_value("daily_missions", "daily_streak_day_index", 0)), 0, 7)
+	daily_pending_battery_pct = clampi(int(cfg.get_value("daily_missions", "daily_pending_battery_pct", 0)), 0, 10)
+	daily_last_seen_utc_date = str(cfg.get_value("daily_missions", "daily_last_seen_utc_date", ""))
+	daily_last_seen_unix = maxi(int(cfg.get_value("daily_missions", "daily_last_seen_unix", 0)), 0)
+	daily_last_seen_local_offset_min = int(cfg.get_value("daily_missions", "daily_last_seen_local_offset_min", 0))
+	daily_monotonic_play_msec_total = maxi(int(cfg.get_value("daily_missions", "daily_monotonic_play_msec_total", 0)), 0)
+	daily_clock_jump_flagged = bool(cfg.get_value("daily_missions", "daily_clock_jump_flagged", false))
+	daily_missed_logged_utc_date = str(cfg.get_value("daily_missions", "daily_missed_logged_utc_date", ""))
+	daily_mission_date_local = str(cfg.get_value("daily_missions", "daily_mission_date_local", ""))
+	var dm_ids: Variant = cfg.get_value("daily_missions", "daily_mission_ids", [])
+	daily_mission_ids = []
+	if dm_ids is Array or dm_ids is PackedStringArray:
+		for mid in dm_ids:
+			daily_mission_ids.append(str(mid))
+	var dm_prog: Variant = cfg.get_value("daily_missions", "daily_mission_progress", {})
+	daily_mission_progress = dm_prog.duplicate(true) if dm_prog is Dictionary else {}
+	var dm_state: Variant = cfg.get_value("daily_missions", "daily_mission_state", {})
+	daily_mission_state = dm_state.duplicate(true) if dm_state is Dictionary else {}
+	var lt_prog: Variant = cfg.get_value("daily_missions", "lifetime_progress", {})
+	lifetime_progress = lt_prog.duplicate(true) if lt_prog is Dictionary else {}
+	var lt_cl: Variant = cfg.get_value("daily_missions", "lifetime_claimed", {})
+	lifetime_claimed = lt_cl.duplicate(true) if lt_cl is Dictionary else {}
+
 	_loaded = true
 	data_loaded.emit()
 	Log.p("[SaveManager] laddad v", version, " — mynt=", total_coins,
@@ -260,6 +302,26 @@ func save_game() -> void:
 	cfg.set_value("achievements", "unlocked", ach_arr)
 	for key in achievement_stats.keys():
 		cfg.set_value("achievement_stats", str(key), int(achievement_stats[key]))
+
+	# 0.3.0-b: Daily rewards + missions (additive)
+	cfg.set_value("daily_missions", "daily_last_claim_utc_date", daily_last_claim_utc_date)
+	cfg.set_value("daily_missions", "daily_streak_day_index", daily_streak_day_index)
+	cfg.set_value("daily_missions", "daily_pending_battery_pct", daily_pending_battery_pct)
+	cfg.set_value("daily_missions", "daily_last_seen_utc_date", daily_last_seen_utc_date)
+	cfg.set_value("daily_missions", "daily_last_seen_unix", daily_last_seen_unix)
+	cfg.set_value("daily_missions", "daily_last_seen_local_offset_min", daily_last_seen_local_offset_min)
+	cfg.set_value("daily_missions", "daily_monotonic_play_msec_total", daily_monotonic_play_msec_total)
+	cfg.set_value("daily_missions", "daily_clock_jump_flagged", daily_clock_jump_flagged)
+	cfg.set_value("daily_missions", "daily_missed_logged_utc_date", daily_missed_logged_utc_date)
+	cfg.set_value("daily_missions", "daily_mission_date_local", daily_mission_date_local)
+	var dm_ids_out: Array = []
+	for mid in daily_mission_ids:
+		dm_ids_out.append(str(mid))
+	cfg.set_value("daily_missions", "daily_mission_ids", dm_ids_out)
+	cfg.set_value("daily_missions", "daily_mission_progress", daily_mission_progress)
+	cfg.set_value("daily_missions", "daily_mission_state", daily_mission_state)
+	cfg.set_value("daily_missions", "lifetime_progress", lifetime_progress)
+	cfg.set_value("daily_missions", "lifetime_claimed", lifetime_claimed)
 
 	var err := cfg.save(save_path)
 	if err != OK:
@@ -464,6 +526,9 @@ func try_purchase_upgrade(upgrade_id: String) -> bool:
 	if an and an.has_method("log_upgrade_purchased"):
 		an.log_upgrade_purchased(upgrade_id, UpgradeCatalog.get_display_name(upgrade_id),
 			int(upgrades[upgrade_id]), cost, total_coins)
+	var dm := get_node_or_null("/root/DailyMissionsManager")
+	if dm and dm.has_method("on_upgrade_purchased"):
+		dm.on_upgrade_purchased(upgrade_id, int(upgrades[upgrade_id]))
 	Log.p("[SaveManager] köpt ", upgrade_id, " → nivå ", upgrades[upgrade_id], " (−", cost, " mynt)")
 	return true
 
@@ -536,6 +601,9 @@ func get_unlocked_skins() -> PackedStringArray:
 func reset_all_progress() -> void:
 	_reset_to_defaults()
 	save_game()
+	var dm := get_node_or_null("/root/DailyMissionsManager")
+	if dm and dm.has_method("reset_runtime_state"):
+		dm.reset_runtime_state()
 	Log.p("[SaveManager] progress nollställd")
 
 
@@ -691,3 +759,18 @@ func _reset_to_defaults() -> void:
 	ads_removed = false
 	achievements_unlocked = PackedStringArray()
 	achievement_stats = {}
+	daily_last_claim_utc_date = ""
+	daily_streak_day_index = 0
+	daily_pending_battery_pct = 0
+	daily_last_seen_utc_date = ""
+	daily_last_seen_unix = 0
+	daily_last_seen_local_offset_min = 0
+	daily_monotonic_play_msec_total = 0
+	daily_clock_jump_flagged = false
+	daily_missed_logged_utc_date = ""
+	daily_mission_date_local = ""
+	daily_mission_ids = []
+	daily_mission_progress = {}
+	daily_mission_state = {}
+	lifetime_progress = {}
+	lifetime_claimed = {}
