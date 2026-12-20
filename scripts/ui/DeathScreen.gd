@@ -45,6 +45,8 @@ var _reward_busy: bool = false
 ## Hardcore: no video revive
 var _hardcore_mode: bool = false
 var _overlay_orig: Dictionary = {}
+var _missions_panel: PanelContainer = null
+var _missions_rows: VBoxContainer = null
 
 
 func _ready() -> void:
@@ -67,6 +69,7 @@ func _ready() -> void:
 		set_menu_enabled(menu_enabled)
 
 	_apply_premium_style()
+	_setup_missions_row()
 	hide_screen()
 	# Real ads load asynchronously: re-check the reward buttons when readiness changes.
 	var am := _ads()
@@ -188,6 +191,7 @@ func show_results(
 	if _reward_life_btn:
 		_reward_life_btn.visible = not _hardcore_mode
 	_refresh_reward_buttons()
+	_refresh_missions_row()
 	visible = true
 	_place_overlays.call_deferred(true)
 	if _play_again_btn:
@@ -454,3 +458,102 @@ func _on_menu() -> void:
 	if an and an.has_method("log_event"):
 		an.log_event("menu_action", {"screen": "death_screen", "action": "to_menu"})
 	menu_pressed.emit()
+
+
+# ===========================================================================
+# 0.3.0-b: Compact daily missions row inside DeathScreen (zero overlap with 2x / Continue)
+# ===========================================================================
+
+func _setup_missions_row() -> void:
+	var dm := get_node_or_null("/root/DailyMissionsManager")
+	if dm == null or not dm.has_method("is_feature_enabled") or not bool(dm.is_feature_enabled()):
+		return
+	var vbox := get_node_or_null("Panel/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	vbox.add_theme_constant_override("separation", 8)
+	if _root_panel:
+		_root_panel.offset_top = -455.0
+		_root_panel.offset_bottom = 455.0
+
+	var card := PanelContainer.new()
+	card.name = "DailyMissionsRow"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.16, 0.90)
+	sb.border_color = Color(0.2, 0.85, 1.0, 0.40)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	card.add_theme_stylebox_override("panel", sb)
+
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 4)
+	card.add_child(cv)
+
+	var hdr := Label.new()
+	hdr.text = "DAGENS UPPDRAG (hämtas före midnatt)"
+	hdr.add_theme_font_size_override("font_size", 13)
+	hdr.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
+	cv.add_child(hdr)
+
+	_missions_rows = VBoxContainer.new()
+	_missions_rows.add_theme_constant_override("separation", 3)
+	cv.add_child(_missions_rows)
+
+	vbox.add_child(card)
+	_missions_panel = card
+
+
+func _refresh_missions_row() -> void:
+	if _missions_panel == null or not is_instance_valid(_missions_panel):
+		return
+	var dm := get_node_or_null("/root/DailyMissionsManager")
+	if dm == null or not bool(dm.is_feature_enabled()):
+		_missions_panel.visible = false
+		return
+	if dm.has_method("check_checkpoint"):
+		dm.check_checkpoint("death_screen")
+	_missions_panel.visible = true
+	if _missions_rows == null:
+		return
+	for ch in _missions_rows.get_children():
+		ch.queue_free()
+	var missions: Array = dm.get_daily_missions()
+	for m in missions:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var lbl := Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.add_theme_font_size_override("font_size", 13)
+		var st_m: String = str(m.get("state", "active"))
+		lbl.text = "%s (%d/%d) · +%d" % [str(m.get("title", "")), int(m.get("progress", 0)), int(m.get("target", 1)), int(m.get("coins", 0))]
+		lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.72) if st_m == "completed" else Color(0.84, 0.9, 0.98))
+		row.add_child(lbl)
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(72, 24)
+		btn.add_theme_font_size_override("font_size", 12)
+		if st_m == "completed":
+			btn.text = "Hämta"
+			btn.disabled = false
+			var mid_str := str(m.get("id", ""))
+			btn.pressed.connect(func() -> void: _on_death_mission_claim(mid_str))
+		elif st_m == "claimed":
+			btn.text = "Klar"
+			btn.disabled = true
+		else:
+			btn.text = "%d/%d" % [int(m.get("progress", 0)), int(m.get("target", 1))]
+			btn.disabled = true
+		row.add_child(btn)
+		_missions_rows.add_child(row)
+
+
+func _on_death_mission_claim(mission_id: String) -> void:
+	var dm := get_node_or_null("/root/DailyMissionsManager")
+	if dm and dm.has_method("claim_daily_mission"):
+		var res: Dictionary = dm.claim_daily_mission(mission_id)
+		if bool(res.get("ok", false)) and _bank_label:
+			_bank_label.text = "Bank (total):  %d" % int(res.get("coin_balance", 0))
+		_refresh_missions_row()

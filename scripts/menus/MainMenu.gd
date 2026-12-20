@@ -93,6 +93,7 @@ func _ready() -> void:
 		if _skin_select.has_signal("skin_changed"):
 			_skin_select.skin_changed.connect(func (_id: String) -> void: _refresh_stats())
 
+	_setup_daily_panel()
 	_refresh_stats()
 	if _play_btn:
 		_play_btn.grab_focus()
@@ -261,6 +262,16 @@ func _on_mode_hardcore() -> void:
 
 var _game_packed: PackedScene = null
 
+## 0.3.0-b: compact Daily & Missions panel inside MainMenu
+var _daily_panel: PanelContainer = null
+var _daily_badge: Label = null
+var _daily_tab_btn: Button = null
+var _daily_reward_lbl: Label = null
+var _daily_claim_btn: Button = null
+var _daily_list: VBoxContainer = null
+var _daily_footer: Label = null
+var _daily_tab: String = "daily"
+
 
 ## Fas 53: no threaded requests here. LoadingScreen already loaded Game3D on the main
 ## thread and parked it in AssetWarmup.kept; _start_game falls back to a plain load().
@@ -416,3 +427,246 @@ func _cli_wants_hardcore() -> bool:
 		if a == "--hardcore":
 			return true
 	return false
+
+
+# ===========================================================================
+# 0.3.0-b: Compact "Dagligt & Uppdrag" panel (never blocks Play button)
+# ===========================================================================
+
+func _daily_mgr() -> Node:
+	return get_node_or_null("/root/DailyMissionsManager")
+
+
+func _setup_daily_panel() -> void:
+	var dm := _daily_mgr()
+	if dm == null or not dm.has_method("is_feature_enabled") or not bool(dm.is_feature_enabled()):
+		return
+	if dm.has_method("check_checkpoint"):
+		dm.check_checkpoint("main_menu")
+	var vbox := get_node_or_null("Center/Panel/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	# Compact vertical spacing so Play + buttons + Daily panel all fit comfortably inside 720x1280.
+	vbox.add_theme_constant_override("separation", 10)
+	if _play_btn:
+		_play_btn.custom_minimum_size = Vector2(0, 64)
+	for b in [_upgrades_btn, _skins_btn, _shop_btn, _scoreboards_btn, _achievements_btn, _settings_btn]:
+		if b:
+			b.custom_minimum_size = Vector2(0, 44)
+
+	var card := PanelContainer.new()
+	card.name = "DailyMissionsPanel"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.16, 0.92)
+	sb.border_color = Color(0.2, 0.85, 1.0, 0.48)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	card.add_theme_stylebox_override("panel", sb)
+
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 6)
+	card.add_child(cv)
+
+	# Header row: title + subtle claimable badge + tab switch
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	var title := Label.new()
+	title.text = "DAGLIGT & UPPDRAG"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
+	hdr.add_child(title)
+
+	_daily_badge = Label.new()
+	_daily_badge.add_theme_font_size_override("font_size", 13)
+	_daily_badge.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
+	hdr.add_child(_daily_badge)
+
+	_daily_tab_btn = Button.new()
+	_daily_tab_btn.custom_minimum_size = Vector2(96, 28)
+	_daily_tab_btn.add_theme_font_size_override("font_size", 13)
+	_daily_tab_btn.pressed.connect(_on_daily_tab_toggle)
+	hdr.add_child(_daily_tab_btn)
+	cv.add_child(hdr)
+
+	# Daily reward row
+	var drow := HBoxContainer.new()
+	drow.add_theme_constant_override("separation", 8)
+	_daily_reward_lbl = Label.new()
+	_daily_reward_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_daily_reward_lbl.add_theme_font_size_override("font_size", 14)
+	_daily_reward_lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	drow.add_child(_daily_reward_lbl)
+
+	_daily_claim_btn = Button.new()
+	_daily_claim_btn.custom_minimum_size = Vector2(88, 30)
+	_daily_claim_btn.add_theme_font_size_override("font_size", 14)
+	_daily_claim_btn.pressed.connect(_on_daily_reward_claim)
+	drow.add_child(_daily_claim_btn)
+	cv.add_child(drow)
+
+	# Scrollable missions/lifetime list
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 112)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_daily_list = VBoxContainer.new()
+	_daily_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_daily_list.add_theme_constant_override("separation", 4)
+	sc.add_child(_daily_list)
+	cv.add_child(sc)
+
+	# Honest midnight expiry footer
+	_daily_footer = Label.new()
+	_daily_footer.add_theme_font_size_override("font_size", 12)
+	_daily_footer.add_theme_color_override("font_color", Color(0.65, 0.78, 0.9, 0.88))
+	_daily_footer.text = "Dagliga uppdrag hämtas före midnatt"
+	cv.add_child(_daily_footer)
+
+	vbox.add_child(card)
+	_daily_panel = card
+	if dm.has_signal("state_changed") and not dm.state_changed.is_connected(_refresh_daily_panel):
+		dm.state_changed.connect(_refresh_daily_panel)
+	_refresh_daily_panel()
+
+
+func _on_daily_tab_toggle() -> void:
+	_ui_click()
+	_daily_tab = "lifetime" if _daily_tab == "daily" else "daily"
+	_refresh_daily_panel()
+
+
+func _on_daily_reward_claim() -> void:
+	_ui_click()
+	var dm := _daily_mgr()
+	if dm and dm.has_method("claim_daily_reward"):
+		dm.claim_daily_reward()
+		_refresh_stats()
+		_refresh_daily_panel()
+
+
+func _on_daily_mission_claim(mission_id: String) -> void:
+	_ui_click()
+	var dm := _daily_mgr()
+	if dm and dm.has_method("claim_daily_mission"):
+		dm.claim_daily_mission(mission_id)
+		_refresh_stats()
+		_refresh_daily_panel()
+
+
+func _on_lifetime_claim(milestone_id: String, threshold: int) -> void:
+	_ui_click()
+	var dm := _daily_mgr()
+	if dm and dm.has_method("claim_lifetime_milestone"):
+		dm.claim_lifetime_milestone(milestone_id, threshold)
+		_refresh_stats()
+		_refresh_daily_panel()
+
+
+func _refresh_daily_panel() -> void:
+	if _daily_panel == null or not is_instance_valid(_daily_panel):
+		return
+	var dm := _daily_mgr()
+	if dm == null or not bool(dm.is_feature_enabled()):
+		_daily_panel.visible = false
+		return
+	_daily_panel.visible = true
+
+	var claimable: int = int(dm.get_total_claimable_count())
+	if _daily_badge:
+		_daily_badge.visible = claimable > 0
+		_daily_badge.text = "● %d att hämta" % claimable
+	if _daily_tab_btn:
+		_daily_tab_btn.text = "Livstid (5)" if _daily_tab == "daily" else "Dagliga (3)"
+
+	var ds: Dictionary = dm.get_daily_status()
+	var day_i: int = int(ds.get("next_day_index", 1))
+	var rc: int = int(ds.get("reward_coins", 0))
+	var rb: int = int(ds.get("reward_battery_pct", 0))
+	var bat_txt := " +%d%% batteri" % rb if rb > 0 else ""
+	var can_cl: bool = bool(ds.get("can_claim", false))
+	var clk_back: bool = bool(ds.get("clock_backward", false))
+	if _daily_reward_lbl:
+		if clk_back:
+			_daily_reward_lbl.text = "Daglig belöning · Kom tillbaka imorgon"
+		elif can_cl:
+			_daily_reward_lbl.text = "Dag %d/7 · +%d mynt%s" % [day_i, rc, bat_txt]
+		else:
+			_daily_reward_lbl.text = "Dag %d/7 · Hämtad idag" % day_i
+	if _daily_claim_btn:
+		_daily_claim_btn.disabled = not can_cl
+		_daily_claim_btn.text = "Hämta" if can_cl else ("—" if clk_back else "Klar")
+
+	if _daily_list:
+		for ch in _daily_list.get_children():
+			ch.queue_free()
+		if _daily_tab == "daily":
+			var missions: Array = dm.get_daily_missions()
+			for m in missions:
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 6)
+				var lbl := Label.new()
+				lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				lbl.add_theme_font_size_override("font_size", 13)
+				var st_m: String = str(m.get("state", "active"))
+				lbl.text = "%s (%d/%d) · +%d" % [str(m.get("title", "")), int(m.get("progress", 0)), int(m.get("target", 1)), int(m.get("coins", 0))]
+				lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.72) if st_m == "completed" else Color(0.84, 0.9, 0.98))
+				row.add_child(lbl)
+				var btn := Button.new()
+				btn.custom_minimum_size = Vector2(74, 26)
+				btn.add_theme_font_size_override("font_size", 12)
+				if st_m == "completed":
+					btn.text = "Hämta"
+					btn.disabled = false
+					var mid_str := str(m.get("id", ""))
+					btn.pressed.connect(func() -> void: _on_daily_mission_claim(mid_str))
+				elif st_m == "claimed":
+					btn.text = "Klar"
+					btn.disabled = true
+				elif st_m == "expired":
+					btn.text = "Utgått"
+					btn.disabled = true
+				else:
+					btn.text = "%d/%d" % [int(m.get("progress", 0)), int(m.get("target", 1))]
+					btn.disabled = true
+				row.add_child(btn)
+				_daily_list.add_child(row)
+		else:
+			var lts: Array = dm.get_lifetime_milestones()
+			for lt in lts:
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 6)
+				var lbl := Label.new()
+				lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				lbl.add_theme_font_size_override("font_size", 13)
+				var cth: int = int(lt.get("claimable_threshold", -1))
+				var done_all: bool = bool(lt.get("all_claimed", false))
+				lbl.text = "%s (%d/%d) · +%d" % [str(lt.get("title", "")), int(lt.get("progress", 0)), int(lt.get("target", 1)), int(lt.get("coins", 0))]
+				lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35) if cth > 0 else Color(0.84, 0.9, 0.98))
+				row.add_child(lbl)
+				var btn := Button.new()
+				btn.custom_minimum_size = Vector2(74, 26)
+				btn.add_theme_font_size_override("font_size", 12)
+				if cth > 0:
+					btn.text = "Hämta"
+					btn.disabled = false
+					var lt_id := str(lt.get("id", ""))
+					btn.pressed.connect(func() -> void: _on_lifetime_claim(lt_id, cth))
+				elif done_all:
+					btn.text = "Klar"
+					btn.disabled = true
+				else:
+					btn.text = "Pågår"
+					btn.disabled = true
+				row.add_child(btn)
+				_daily_list.add_child(row)
+
+	if _daily_footer:
+		var pend_b: int = int(ds.get("pending_battery_pct", 0))
+		if pend_b > 0:
+			_daily_footer.text = "Dagliga uppdrag hämtas före midnatt · +%d%% batteri nästa run (max 10%%)" % pend_b
+		else:
+			_daily_footer.text = "Dagliga uppdrag hämtas före midnatt"
