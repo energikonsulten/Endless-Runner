@@ -447,12 +447,12 @@ func _setup_daily_panel() -> void:
 	if vbox == null:
 		return
 	# Compact vertical spacing so Play + buttons + Daily panel all fit comfortably inside 720x1280.
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 8)
 	if _play_btn:
 		_play_btn.custom_minimum_size = Vector2(0, 64)
 	for b in [_upgrades_btn, _skins_btn, _shop_btn, _scoreboards_btn, _achievements_btn, _settings_btn]:
 		if b:
-			b.custom_minimum_size = Vector2(0, 44)
+			b.custom_minimum_size = Vector2(0, 40)
 
 	var card := PanelContainer.new()
 	card.name = "DailyMissionsPanel"
@@ -461,14 +461,14 @@ func _setup_daily_panel() -> void:
 	sb.border_color = Color(0.2, 0.85, 1.0, 0.48)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
 	card.add_theme_stylebox_override("panel", sb)
 
 	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", 6)
+	cv.add_theme_constant_override("separation", 10)
 	card.add_child(cv)
 
 	# Header row: title + subtle claimable badge + tab switch
@@ -477,52 +477,54 @@ func _setup_daily_panel() -> void:
 	var title := Label.new()
 	title.text = "DAGLIGT & UPPDRAG"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
 	hdr.add_child(title)
 
 	_daily_badge = Label.new()
-	_daily_badge.add_theme_font_size_override("font_size", 13)
+	_daily_badge.add_theme_font_size_override("font_size", 16)
 	_daily_badge.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
 	hdr.add_child(_daily_badge)
 
 	_daily_tab_btn = Button.new()
-	_daily_tab_btn.custom_minimum_size = Vector2(96, 28)
-	_daily_tab_btn.add_theme_font_size_override("font_size", 13)
+	_daily_tab_btn.custom_minimum_size = Vector2(132, 44)
+	_daily_tab_btn.add_theme_font_size_override("font_size", 16)
 	_daily_tab_btn.pressed.connect(_on_daily_tab_toggle)
 	hdr.add_child(_daily_tab_btn)
 	cv.add_child(hdr)
 
 	# Daily reward row
 	var drow := HBoxContainer.new()
-	drow.add_theme_constant_override("separation", 8)
+	drow.add_theme_constant_override("separation", 12)
 	_daily_reward_lbl = Label.new()
 	_daily_reward_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_daily_reward_lbl.add_theme_font_size_override("font_size", 14)
+	_daily_reward_lbl.add_theme_font_size_override("font_size", 18)
+	_daily_reward_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_daily_reward_lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 	drow.add_child(_daily_reward_lbl)
 
 	_daily_claim_btn = Button.new()
-	_daily_claim_btn.custom_minimum_size = Vector2(88, 30)
-	_daily_claim_btn.add_theme_font_size_override("font_size", 14)
+	_daily_claim_btn.custom_minimum_size = Vector2(124, 48)
+	_daily_claim_btn.add_theme_font_size_override("font_size", 18)
 	_daily_claim_btn.pressed.connect(_on_daily_reward_claim)
 	drow.add_child(_daily_claim_btn)
 	cv.add_child(drow)
 
 	# Scrollable missions/lifetime list
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(0, 112)
+	sc.custom_minimum_size = Vector2(0, 156)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_daily_list = VBoxContainer.new()
 	_daily_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_daily_list.add_theme_constant_override("separation", 4)
+	_daily_list.add_theme_constant_override("separation", 8)
 	sc.add_child(_daily_list)
 	cv.add_child(sc)
 
 	# Honest midnight expiry footer
 	_daily_footer = Label.new()
-	_daily_footer.add_theme_font_size_override("font_size", 12)
-	_daily_footer.add_theme_color_override("font_color", Color(0.65, 0.78, 0.9, 0.88))
+	_daily_footer.add_theme_font_size_override("font_size", 15)
+	_daily_footer.add_theme_color_override("font_color", Color(0.72, 0.84, 0.95, 0.95))
+	_daily_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_daily_footer.text = "Dagliga uppdrag hämtas före midnatt"
 	cv.add_child(_daily_footer)
 
@@ -602,6 +604,7 @@ func _refresh_daily_panel() -> void:
 	if _daily_claim_btn:
 		_daily_claim_btn.disabled = not can_cl
 		_daily_claim_btn.text = "Hämta" if can_cl else ("—" if clk_back else "Klar")
+		_style_claim_btn(_daily_claim_btn, can_cl)
 
 	if _daily_list:
 		for ch in _daily_list.get_children():
@@ -610,17 +613,18 @@ func _refresh_daily_panel() -> void:
 			var missions: Array = dm.get_daily_missions()
 			for m in missions:
 				var row := HBoxContainer.new()
-				row.add_theme_constant_override("separation", 6)
+				row.add_theme_constant_override("separation", 10)
 				var lbl := Label.new()
 				lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				lbl.add_theme_font_size_override("font_size", 13)
+				lbl.add_theme_font_size_override("font_size", 16)
+				lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				var st_m: String = str(m.get("state", "active"))
 				lbl.text = "%s (%d/%d) · +%d" % [str(m.get("title", "")), int(m.get("progress", 0)), int(m.get("target", 1)), int(m.get("coins", 0))]
 				lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.72) if st_m == "completed" else Color(0.84, 0.9, 0.98))
 				row.add_child(lbl)
 				var btn := Button.new()
-				btn.custom_minimum_size = Vector2(74, 26)
-				btn.add_theme_font_size_override("font_size", 12)
+				btn.custom_minimum_size = Vector2(112, 44)
+				btn.add_theme_font_size_override("font_size", 16)
 				if st_m == "completed":
 					btn.text = "Hämta"
 					btn.disabled = false
@@ -635,24 +639,26 @@ func _refresh_daily_panel() -> void:
 				else:
 					btn.text = "%d/%d" % [int(m.get("progress", 0)), int(m.get("target", 1))]
 					btn.disabled = true
+				_style_claim_btn(btn, not btn.disabled)
 				row.add_child(btn)
 				_daily_list.add_child(row)
 		else:
 			var lts: Array = dm.get_lifetime_milestones()
 			for lt in lts:
 				var row := HBoxContainer.new()
-				row.add_theme_constant_override("separation", 6)
+				row.add_theme_constant_override("separation", 10)
 				var lbl := Label.new()
 				lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				lbl.add_theme_font_size_override("font_size", 13)
+				lbl.add_theme_font_size_override("font_size", 16)
+				lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				var cth: int = int(lt.get("claimable_threshold", -1))
 				var done_all: bool = bool(lt.get("all_claimed", false))
 				lbl.text = "%s (%d/%d) · +%d" % [str(lt.get("title", "")), int(lt.get("progress", 0)), int(lt.get("target", 1)), int(lt.get("coins", 0))]
 				lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35) if cth > 0 else Color(0.84, 0.9, 0.98))
 				row.add_child(lbl)
 				var btn := Button.new()
-				btn.custom_minimum_size = Vector2(74, 26)
-				btn.add_theme_font_size_override("font_size", 12)
+				btn.custom_minimum_size = Vector2(112, 44)
+				btn.add_theme_font_size_override("font_size", 16)
 				if cth > 0:
 					btn.text = "Hämta"
 					btn.disabled = false
@@ -664,6 +670,7 @@ func _refresh_daily_panel() -> void:
 				else:
 					btn.text = "Pågår"
 					btn.disabled = true
+				_style_claim_btn(btn, not btn.disabled)
 				row.add_child(btn)
 				_daily_list.add_child(row)
 
@@ -673,3 +680,34 @@ func _refresh_daily_panel() -> void:
 			_daily_footer.text = "Dagliga uppdrag hämtas före midnatt · +%d%% batteri nästa run (max 10%%)" % pend_b
 		else:
 			_daily_footer.text = "Dagliga uppdrag hämtas före midnatt"
+
+
+## 0.3.0-b1: high-contrast claim buttons (bright cyan/gold when claimable, clearly muted otherwise)
+func _style_claim_btn(btn: Button, claimable: bool) -> void:
+	if btn == null:
+		return
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(8)
+	sb.set_border_width_all(2)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	var fc: Color
+	if claimable:
+		sb.bg_color = Color(0.1, 0.78, 0.95, 1.0)
+		sb.border_color = Color(1.0, 0.85, 0.3, 1.0)
+		fc = Color(0.03, 0.05, 0.1)
+	else:
+		sb.bg_color = Color(0.12, 0.14, 0.2, 0.85)
+		sb.border_color = Color(0.35, 0.4, 0.5, 0.6)
+		fc = Color(0.6, 0.65, 0.74, 0.9)
+	var sb_h := sb.duplicate() as StyleBoxFlat
+	if claimable:
+		sb_h.bg_color = Color(0.3, 0.9, 1.0, 1.0)
+	for st in ["normal", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(st, sb)
+	btn.add_theme_stylebox_override("hover", sb_h)
+	btn.add_theme_stylebox_override("pressed", sb_h)
+	for fk in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(fk, fc)

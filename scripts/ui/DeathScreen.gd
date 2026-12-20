@@ -473,8 +473,8 @@ func _setup_missions_row() -> void:
 		return
 	vbox.add_theme_constant_override("separation", 8)
 	if _root_panel:
-		_root_panel.offset_top = -455.0
-		_root_panel.offset_bottom = 455.0
+		_root_panel.offset_top = -500.0
+		_root_panel.offset_bottom = 500.0
 
 	var card := PanelContainer.new()
 	card.name = "DailyMissionsRow"
@@ -485,22 +485,23 @@ func _setup_missions_row() -> void:
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 10
 	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
 	card.add_theme_stylebox_override("panel", sb)
 
 	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", 4)
+	cv.add_theme_constant_override("separation", 8)
 	card.add_child(cv)
 
 	var hdr := Label.new()
 	hdr.text = "DAGENS UPPDRAG (hämtas före midnatt)"
-	hdr.add_theme_font_size_override("font_size", 13)
+	hdr.add_theme_font_size_override("font_size", 17)
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
 	cv.add_child(hdr)
 
 	_missions_rows = VBoxContainer.new()
-	_missions_rows.add_theme_constant_override("separation", 3)
+	_missions_rows.add_theme_constant_override("separation", 8)
 	cv.add_child(_missions_rows)
 
 	vbox.add_child(card)
@@ -524,17 +525,18 @@ func _refresh_missions_row() -> void:
 	var missions: Array = dm.get_daily_missions()
 	for m in missions:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 10)
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.add_theme_font_size_override("font_size", 16)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var st_m: String = str(m.get("state", "active"))
 		lbl.text = "%s (%d/%d) · +%d" % [str(m.get("title", "")), int(m.get("progress", 0)), int(m.get("target", 1)), int(m.get("coins", 0))]
 		lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.72) if st_m == "completed" else Color(0.84, 0.9, 0.98))
 		row.add_child(lbl)
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(72, 24)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.custom_minimum_size = Vector2(108, 42)
+		btn.add_theme_font_size_override("font_size", 16)
 		if st_m == "completed":
 			btn.text = "Hämta"
 			btn.disabled = false
@@ -546,6 +548,7 @@ func _refresh_missions_row() -> void:
 		else:
 			btn.text = "%d/%d" % [int(m.get("progress", 0)), int(m.get("target", 1))]
 			btn.disabled = true
+		_style_death_claim_btn(btn, not btn.disabled)
 		row.add_child(btn)
 		_missions_rows.add_child(row)
 
@@ -557,3 +560,34 @@ func _on_death_mission_claim(mission_id: String) -> void:
 		if bool(res.get("ok", false)) and _bank_label:
 			_bank_label.text = "Bank (total):  %d" % int(res.get("coin_balance", 0))
 		_refresh_missions_row()
+
+
+## 0.3.0-b1: high-contrast claim buttons (bright cyan/gold when claimable, clearly muted otherwise)
+func _style_death_claim_btn(btn: Button, claimable: bool) -> void:
+	if btn == null:
+		return
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(8)
+	sb.set_border_width_all(2)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	var fc: Color
+	if claimable:
+		sb.bg_color = Color(0.1, 0.78, 0.95, 1.0)
+		sb.border_color = Color(1.0, 0.85, 0.3, 1.0)
+		fc = Color(0.03, 0.05, 0.1)
+	else:
+		sb.bg_color = Color(0.12, 0.14, 0.2, 0.85)
+		sb.border_color = Color(0.35, 0.4, 0.5, 0.6)
+		fc = Color(0.6, 0.65, 0.74, 0.9)
+	var sb_h := sb.duplicate() as StyleBoxFlat
+	if claimable:
+		sb_h.bg_color = Color(0.3, 0.9, 1.0, 1.0)
+	for st in ["normal", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(st, sb)
+	btn.add_theme_stylebox_override("hover", sb_h)
+	btn.add_theme_stylebox_override("pressed", sb_h)
+	for fk in ["font_color", "font_disabled_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(fk, fc)
