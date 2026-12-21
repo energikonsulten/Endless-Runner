@@ -504,6 +504,15 @@ func _build_long_tube_visual(body_x: float, body_y: float, body_z: float) -> voi
 	deck.position = Vector3(0.0, body_y + 0.02, 0.0)
 	deck.material_override = mat_deck
 	_hyperloop_root.add_child(deck)
+	# Bright silver-white roof catwalk edge strips so climbable hyperloop deck reads from behind
+	var mat_trim := _hyper_mat(Color(0.88, 0.94, 1.0), 2.2)
+	for trim_side in [-1.0, 1.0]:
+		var trim := MeshInstance3D.new()
+		trim.name = "DeckTrimL" if trim_side < 0.0 else "DeckTrimR"
+		trim.mesh = _cached_box(Vector3(0.07, 0.07, body_z * 0.94))
+		trim.position = Vector3(trim_side * (radius * 0.80), body_y + 0.09, 0.0)
+		trim.material_override = mat_trim
+		_hyperloop_root.add_child(trim)
 
 	# Always 12 rings so a pooled train can grow without building new meshes.
 	var rings_n: int = clampi(int(round(body_z / 2.55)), 3, 12)
@@ -612,6 +621,12 @@ func _resize_long_tube(new_mul: float) -> bool:
 				mi.scale = Vector3(1.0, 1.0, (body_z * 0.94) / rz)
 			var side := -1.0 if nm == "RailL" else 1.0
 			mi.position = Vector3(side * (radius + 0.06), tube_y, 0.0)
+		elif nm == "DeckTrimL" or nm == "DeckTrimR":
+			if mi.mesh is BoxMesh:
+				var tz := maxf((mi.mesh as BoxMesh).size.z, 0.001)
+				mi.scale = Vector3(1.0, 1.0, (body_z * 0.94) / tz)
+			var tside := -1.0 if nm == "DeckTrimL" else 1.0
+			mi.position = Vector3(tside * (radius * 0.80), body_y + 0.09, 0.0)
 	if _collision != null and _collision.shape is BoxShape3D:
 		var cs := _collision.shape as BoxShape3D
 		if not _col_owned:
