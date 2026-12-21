@@ -88,6 +88,8 @@ var _music_ducked: bool = false
 var _music_resume_pos: float = -1.0
 ## Overlap only — not a song length. L10+ keeps looping the last stem.
 const MUSIC_CROSSFADE_SEC := 1.6
+## Short soft fade for menu↔run transitions (preserves seamless LoadingScreen → MainMenu).
+const MENU_RUN_CROSSFADE_SEC := 0.5
 
 
 func _ready() -> void:
@@ -174,6 +176,10 @@ func _boot_music() -> void:
 func _stream_loop_info(stream: AudioStream) -> String:
 	if stream is AudioStreamWAV:
 		return str((stream as AudioStreamWAV).loop_mode)
+	if stream is AudioStreamOggVorbis:
+		return str((stream as AudioStreamOggVorbis).loop)
+	if stream is AudioStreamMP3:
+		return str((stream as AudioStreamMP3).loop)
 	return "n/a"
 
 
@@ -227,7 +233,7 @@ func _set_bus_db(bus_name: String, db: float) -> void:
 
 func set_music_volume(linear: float) -> void:
 	vol_music = clampf(linear, 0.0, 1.0)
-	if _music:
+	if _music and not _music_ducked and not _is_crossfading():
 		_music.volume_db = _music_base_db() + _music_vol_offset
 
 
@@ -238,7 +244,7 @@ func set_sfx_volume(linear: float) -> void:
 
 func set_music_volume_db(db: float) -> void:
 	music_volume_db = db
-	if _music:
+	if _music and not _music_ducked and not _is_crossfading():
 		_music.volume_db = _music_base_db() + _music_vol_offset
 
 
@@ -260,7 +266,7 @@ func set_category_volume(category: String, linear: float) -> void:
 	match category:
 		"music":
 			vol_music = v
-			if _music:
+			if _music and not _music_ducked and not _is_crossfading():
 				_music.volume_db = _music_base_db() + _music_vol_offset
 		"jump":
 			vol_jump = v
@@ -369,9 +375,21 @@ func play_music() -> void:
 	play_music_key(_current_music_key if not _current_music_key.is_empty() else "music_lvl1")
 
 
+func _is_crossfading() -> bool:
+	return _fade_tween != null and _fade_tween.is_valid() and _music_b != null and _music_b.playing
+
+
+func _kill_fade_tween() -> void:
+	if _fade_tween != null:
+		if _fade_tween.is_valid():
+			_fade_tween.kill()
+		_fade_tween = null
+
+
 func play_music_key(key: String, force_restart: bool = false) -> void:
 	_sync_enabled_from_save()
 	if not _enabled or _music == null:
+		_current_music_key = key
 		return
 	var stream: AudioStream = _resolve_music_stream(key)
 	if stream == null:
@@ -379,13 +397,14 @@ func play_music_key(key: String, force_restart: bool = false) -> void:
 		return
 	# Incoming crossfade already has this stem — snap it onto _music
 	if not force_restart and _music_b and _music_b.playing and _music_b.stream == stream:
-		if _fade_tween and _fade_tween.is_valid():
-			_fade_tween.kill()
 		_finish_crossfade()
 	else:
+		_kill_fade_tween()
 		_stop_crossfade_partner()
 	# Same track already playing — do NOT restart (death continue / menu double-start)
 	if not force_restart and key == _current_music_key and _music.stream == stream:
+		_ensure_bus(BUS_MUSIC)
+		_music.bus = BUS_MUSIC
 		if _music.playing:
 			if not _music_ducked:
 				_music.volume_db = _music_base_db() + _music_vol_offset
@@ -397,19 +416,18 @@ func play_music_key(key: String, force_restart: bool = false) -> void:
 		_music.play(at)
 		music_started.emit()
 		return
-	if _fade_tween and _fade_tween.is_valid():
-		_fade_tween.kill()
-		_fade_tween = null
+	_kill_fade_tween()
 	_music_ducked = false
 	_configure_loop(stream)
 	_current_music_key = key
 	if _music.playing and _music.stream != stream:
 		_music_resume_pos = -1.0 # switching stems — start new track at 0
 		_music.stop()
+	_ensure_bus(BUS_MUSIC)
 	_music.stream = stream
 	_music.pitch_scale = 1.0
 	_music.volume_db = _music_base_db() + _music_vol_offset
-	_music.bus = BUS_MASTER
+	_music.bus = BUS_MUSIC
 	if not _music.is_inside_tree():
 		Log.w("[AudioManager] music player not in tree")
 		return
@@ -435,18 +453,29 @@ func set_game_music(level: int, _underground: bool = false) -> void:
 	# `_underground` ignored: no separate UG track
 	var key: String = _stem_key_for_level(level)
 	if key == _current_music_key:
-		if _music_b and _music_b.playing:
+		if _is_crossfading():
 			return
 		if _music and _music.playing:
 			return
 	var incoming: AudioStream = _resolve_music_stream(key)
+	# Reverting mid-crossfade to the outgoing stem on _music — cancel crossfade cleanly.
+	if _music_b and _music_b.playing and incoming != null and _music and _music.stream == incoming:
+		_kill_fade_tween()
+		_stop_crossfade_partner()
+		_current_music_key = key
+		_music.bus = BUS_MUSIC
+		if not _music.playing and _enabled:
+			_music.play(0.0)
+		if not _music_ducked:
+			_music.volume_db = _music_base_db() + _music_vol_offset
+		return
 	# Missing stem → keep whatever is already looping for that band (no restart).
-	if incoming != null and _music and _music.stream == incoming:
+	if not _is_crossfading() and incoming != null and _music and _music.stream == incoming and _music.playing:
 		_current_music_key = key
 		return
 	if _should_crossfade_stems(key):
 		Log.p("[AudioManager] stem change level=", level, " ", _current_music_key, "→", key, " crossfade")
-		_crossfade_to_key(key)
+		_crossfade_to_key(key, MUSIC_CROSSFADE_SEC)
 		return
 	if key != _current_music_key:
 		Log.p("[AudioManager] stem change level=", level, " ", _current_music_key, "→", key)
@@ -487,32 +516,47 @@ func _should_crossfade_stems(new_key: String) -> bool:
 	return incoming != null and incoming != _music.stream
 
 
-func _crossfade_to_key(key: String) -> void:
+func _crossfade_to_key(key: String, duration: float = MUSIC_CROSSFADE_SEC) -> void:
 	_sync_enabled_from_save()
 	if not _enabled or _music == null or _music_b == null:
-		play_music_key(key)
+		_current_music_key = key
+		if _enabled:
+			play_music_key(key)
 		return
 	var stream: AudioStream = _resolve_music_stream(key)
 	if stream == null:
 		play_music_key(key)
 		return
-	if _fade_tween and _fade_tween.is_valid():
-		_fade_tween.kill()
-		_fade_tween = null
+	# If a previous crossfade is still in flight, finish it cleanly before starting the next.
+	if _music_b.playing:
+		_finish_crossfade()
+		if key == _current_music_key and _music.stream == stream and _music.playing:
+			if not _music_ducked:
+				_music.volume_db = _music_base_db() + _music_vol_offset
+			return
+	else:
+		_kill_fade_tween()
+		_stop_crossfade_partner()
+	if not _music.playing:
+		play_music_key(key, true)
+		return
 	_music_ducked = false
 	_configure_loop(stream)
 	_current_music_key = key
 	_music_resume_pos = -1.0
+	_ensure_bus(BUS_MUSIC)
+	_music.bus = BUS_MUSIC
+	_music_b.stop()
 	_music_b.stream = stream
 	_music_b.pitch_scale = _music.pitch_scale
-	_music_b.bus = _music.bus
+	_music_b.bus = BUS_MUSIC
 	_music_b.volume_db = -80.0
 	if not _music_b.is_inside_tree():
 		play_music_key(key)
 		return
 	_music_b.play(0.0)
 	var goal: float = _music_base_db() + _music_vol_offset
-	var dur: float = MUSIC_CROSSFADE_SEC
+	var dur: float = maxf(duration, 0.05)
 	_fade_tween = create_tween()
 	_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_fade_tween.tween_property(_music, "volume_db", -80.0, dur)
@@ -521,7 +565,7 @@ func _crossfade_to_key(key: String) -> void:
 
 
 func _finish_crossfade() -> void:
-	_fade_tween = null
+	_kill_fade_tween()
 	if _music_b == null:
 		return
 	if _music and _music.playing:
@@ -531,7 +575,11 @@ func _finish_crossfade() -> void:
 	var tmp: AudioStreamPlayer = _music
 	_music = _music_b
 	_music_b = tmp
+	_ensure_bus(BUS_MUSIC)
+	if _music_b:
+		_music_b.bus = BUS_MUSIC
 	if _music:
+		_music.bus = BUS_MUSIC
 		if _music.stream != null and not _music.playing and _enabled:
 			_music.play(0.0)
 		if not _music_ducked:
@@ -549,12 +597,8 @@ func _stop_crossfade_partner() -> void:
 
 func _stop_all_music_players() -> void:
 	if _music_b and _music_b.playing:
-		if _fade_tween and _fade_tween.is_valid():
-			_fade_tween.kill()
 		_finish_crossfade()
-	if _fade_tween and _fade_tween.is_valid():
-		_fade_tween.kill()
-		_fade_tween = null
+	_kill_fade_tween()
 	_music_ducked = false
 	if _music and _music.playing:
 		_music_resume_pos = _music.get_playback_position()
@@ -563,18 +607,43 @@ func _stop_all_music_players() -> void:
 
 
 func play_menu_music() -> void:
-	## Cyan District Menu — continues seamlessly from LoadingScreen into MainMenu
+	## Cyan District Menu — continues seamlessly from LoadingScreen into MainMenu;
+	## uses a short soft fade when returning from an active run.
 	_underground = false
+	_sync_enabled_from_save()
+	if not _enabled or _music == null:
+		_current_music_key = "music_menu"
+		return
+	var menu_stream: AudioStream = _resolve_music_stream("music_menu")
+	if _current_music_key == "music_menu":
+		if _is_crossfading():
+			return
+		if _music.playing and _music.stream == menu_stream:
+			if not _music_ducked:
+				_music.volume_db = _music_base_db() + _music_vol_offset
+			return
+	if _music.playing and menu_stream != null and _music.stream != menu_stream:
+		_crossfade_to_key("music_menu", MENU_RUN_CROSSFADE_SEC)
+		return
 	play_music_key("music_menu", false)
 
 
 func play_run_music() -> void:
-	## Grid Runner lvl1 — only for a *new* run (not death continue)
+	## Grid Runner lvl1 — only for a *new* run (not death continue).
+	## Uses a short soft fade when transitioning from menu or another live stem.
 	_underground = false
 	_music_intensity = 0.0
 	_music_vol_offset = 0.0
 	_music_ducked = false
 	_music_resume_pos = -1.0
+	_sync_enabled_from_save()
+	if not _enabled or _music == null:
+		_current_music_key = "music_lvl1"
+		return
+	var lvl1_stream: AudioStream = _resolve_music_stream("music_lvl1")
+	if _music.playing and lvl1_stream != null:
+		_crossfade_to_key("music_lvl1", MENU_RUN_CROSSFADE_SEC)
+		return
 	play_music_key("music_lvl1", true)
 
 
@@ -589,8 +658,6 @@ func resume_run_music() -> void:
 		var at: float = maxf(_music_resume_pos, 0.0)
 		_music_resume_pos = -1.0
 		_music.play(at)
-	if not _music_ducked:
-		_music.volume_db = _music_base_db() + _music_vol_offset
 	Log.p("[AudioManager] resume_run_music key=", _current_music_key,
 		" pos=", "%.2f" % _music.get_playback_position())
 
@@ -601,13 +668,10 @@ func stop_music() -> void:
 
 func fade_music_out(duration: float = 0.45) -> void:
 	if _music_b and _music_b.playing:
-		if _fade_tween and _fade_tween.is_valid():
-			_fade_tween.kill()
 		_finish_crossfade()
 	if _music == null or not _music.playing:
 		return
-	if _fade_tween and _fade_tween.is_valid():
-		_fade_tween.kill()
+	_kill_fade_tween()
 	_music_ducked = false
 	_fade_tween = create_tween()
 	_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -625,9 +689,10 @@ func fade_music_in(duration: float = 0.5) -> void:
 	_sync_enabled_from_save()
 	if not _enabled or _music == null:
 		return
-	if _fade_tween and _fade_tween.is_valid():
-		_fade_tween.kill()
-		_fade_tween = null
+	# Do not interrupt an active menu↔run or level-stem crossfade already fading in.
+	if _is_crossfading():
+		return
+	_kill_fade_tween()
 	_music_ducked = false
 	# Resume without forcing a restart from 0
 	play_music()
@@ -636,13 +701,12 @@ func fade_music_in(duration: float = 0.5) -> void:
 
 ## Keep music playing under death SFX (no stop → no restart on continue).
 func duck_music_for_death(duration: float = 0.35) -> void:
-	# Snap any in-flight L5/L10 crossfade so death duck has one live stem
-	if _fade_tween and _fade_tween.is_valid() and _music_b and _music_b.playing:
+	# Snap any in-flight crossfade so death duck has one live stem
+	if _music_b and _music_b.playing:
 		_finish_crossfade()
 	if _music == null or not _music.playing:
 		return
-	if _fade_tween and _fade_tween.is_valid():
-		_fade_tween.kill()
+	_kill_fade_tween()
 	_music_ducked = true
 	var goal: float = _music_base_db() + _music_vol_offset - maxf(death_music_duck_db, 6.0)
 	_fade_tween = create_tween()
@@ -656,8 +720,9 @@ func duck_music_for_death(duration: float = 0.35) -> void:
 func unduck_music(duration: float = 0.4) -> void:
 	if _music == null:
 		return
-	if _fade_tween and _fade_tween.is_valid():
-		_fade_tween.kill()
+	if _music_b and _music_b.playing:
+		_finish_crossfade()
+	_kill_fade_tween()
 	_music_ducked = false
 	if not _enabled:
 		return
@@ -967,14 +1032,14 @@ func _get_free_player(pool: Array[AudioStreamPlayer]) -> AudioStreamPlayer:
 func _build_players() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.name = "MusicPlayer"
-	_music.bus = BUS_MASTER
+	_music.bus = BUS_MUSIC
 	_music.volume_db = -4.0
 	_music.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_music)
 
 	_music_b = AudioStreamPlayer.new()
 	_music_b.name = "MusicPlayerB"
-	_music_b.bus = BUS_MASTER
+	_music_b.bus = BUS_MUSIC
 	_music_b.volume_db = -80.0
 	_music_b.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_music_b)
