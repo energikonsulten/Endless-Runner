@@ -321,7 +321,8 @@ func _physics_process(delta: float) -> void:
 		_coyote = coyote_time
 		var was_fast: bool = _fast_falling
 		_fast_falling = false
-		if is_jumping:
+		# Guard against stale is_on_floor() on the jump takeoff frame before move_and_slide() lifts off.
+		if is_jumping and velocity.y <= 0.0:
 			is_jumping = false
 			_jump_t = 0.0
 			# Subtle landing punch — reuse FOV kick + cam push (no extra shake)
