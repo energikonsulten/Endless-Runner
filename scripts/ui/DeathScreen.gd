@@ -494,7 +494,7 @@ func _setup_missions_row() -> void:
 	card.add_child(cv)
 
 	var hdr := Label.new()
-	hdr.text = "DAGENS UPPDRAG (hämtas före midnatt)"
+	hdr.text = "DAILY MISSIONS (claim before midnight)"
 	hdr.add_theme_font_size_override("font_size", 17)
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
@@ -538,12 +538,12 @@ func _refresh_missions_row() -> void:
 		btn.custom_minimum_size = Vector2(108, 42)
 		btn.add_theme_font_size_override("font_size", 16)
 		if st_m == "completed":
-			btn.text = "Hämta"
+			btn.text = "Claim"
 			btn.disabled = false
 			var mid_str := str(m.get("id", ""))
 			btn.pressed.connect(func() -> void: _on_death_mission_claim(mid_str))
 		elif st_m == "claimed":
-			btn.text = "Klar"
+			btn.text = "Done"
 			btn.disabled = true
 		else:
 			btn.text = "%d/%d" % [int(m.get("progress", 0)), int(m.get("target", 1))]

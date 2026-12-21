@@ -475,7 +475,7 @@ func _setup_daily_panel() -> void:
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 8)
 	var title := Label.new()
-	title.text = "DAGLIGT & UPPDRAG"
+	title.text = "DAILY & MISSIONS"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
@@ -525,7 +525,7 @@ func _setup_daily_panel() -> void:
 	_daily_footer.add_theme_font_size_override("font_size", 15)
 	_daily_footer.add_theme_color_override("font_color", Color(0.72, 0.84, 0.95, 0.95))
 	_daily_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_daily_footer.text = "Dagliga uppdrag hämtas före midnatt"
+	_daily_footer.text = "Daily missions expire at midnight"
 	cv.add_child(_daily_footer)
 
 	vbox.add_child(card)
@@ -583,27 +583,27 @@ func _refresh_daily_panel() -> void:
 	var claimable: int = int(dm.get_total_claimable_count())
 	if _daily_badge:
 		_daily_badge.visible = claimable > 0
-		_daily_badge.text = "● %d att hämta" % claimable
+		_daily_badge.text = "● %d to claim" % claimable
 	if _daily_tab_btn:
-		_daily_tab_btn.text = "Livstid (5)" if _daily_tab == "daily" else "Dagliga (3)"
+		_daily_tab_btn.text = "Lifetime (5)" if _daily_tab == "daily" else "Daily (3)"
 
 	var ds: Dictionary = dm.get_daily_status()
 	var day_i: int = int(ds.get("next_day_index", 1))
 	var rc: int = int(ds.get("reward_coins", 0))
 	var rb: int = int(ds.get("reward_battery_pct", 0))
-	var bat_txt := " +%d%% batteri" % rb if rb > 0 else ""
+	var bat_txt := " +%d%% battery" % rb if rb > 0 else ""
 	var can_cl: bool = bool(ds.get("can_claim", false))
 	var clk_back: bool = bool(ds.get("clock_backward", false))
 	if _daily_reward_lbl:
 		if clk_back:
-			_daily_reward_lbl.text = "Daglig belöning · Kom tillbaka imorgon"
+			_daily_reward_lbl.text = "Daily reward · Come back tomorrow"
 		elif can_cl:
-			_daily_reward_lbl.text = "Dag %d/7 · +%d mynt%s" % [day_i, rc, bat_txt]
+			_daily_reward_lbl.text = "Day %d/7 · +%d coins%s" % [day_i, rc, bat_txt]
 		else:
-			_daily_reward_lbl.text = "Dag %d/7 · Hämtad idag" % day_i
+			_daily_reward_lbl.text = "Day %d/7 · Claimed today" % day_i
 	if _daily_claim_btn:
 		_daily_claim_btn.disabled = not can_cl
-		_daily_claim_btn.text = "Hämta" if can_cl else ("—" if clk_back else "Klar")
+		_daily_claim_btn.text = "Claim" if can_cl else ("—" if clk_back else "Done")
 		_style_claim_btn(_daily_claim_btn, can_cl)
 
 	if _daily_list:
@@ -626,15 +626,15 @@ func _refresh_daily_panel() -> void:
 				btn.custom_minimum_size = Vector2(112, 44)
 				btn.add_theme_font_size_override("font_size", 16)
 				if st_m == "completed":
-					btn.text = "Hämta"
+					btn.text = "Claim"
 					btn.disabled = false
 					var mid_str := str(m.get("id", ""))
 					btn.pressed.connect(func() -> void: _on_daily_mission_claim(mid_str))
 				elif st_m == "claimed":
-					btn.text = "Klar"
+					btn.text = "Done"
 					btn.disabled = true
 				elif st_m == "expired":
-					btn.text = "Utgått"
+					btn.text = "Expired"
 					btn.disabled = true
 				else:
 					btn.text = "%d/%d" % [int(m.get("progress", 0)), int(m.get("target", 1))]
@@ -660,15 +660,15 @@ func _refresh_daily_panel() -> void:
 				btn.custom_minimum_size = Vector2(112, 44)
 				btn.add_theme_font_size_override("font_size", 16)
 				if cth > 0:
-					btn.text = "Hämta"
+					btn.text = "Claim"
 					btn.disabled = false
 					var lt_id := str(lt.get("id", ""))
 					btn.pressed.connect(func() -> void: _on_lifetime_claim(lt_id, cth))
 				elif done_all:
-					btn.text = "Klar"
+					btn.text = "Done"
 					btn.disabled = true
 				else:
-					btn.text = "Pågår"
+					btn.text = "In progress"
 					btn.disabled = true
 				_style_claim_btn(btn, not btn.disabled)
 				row.add_child(btn)
@@ -677,9 +677,9 @@ func _refresh_daily_panel() -> void:
 	if _daily_footer:
 		var pend_b: int = int(ds.get("pending_battery_pct", 0))
 		if pend_b > 0:
-			_daily_footer.text = "Dagliga uppdrag hämtas före midnatt · +%d%% batteri nästa run (max 10%%)" % pend_b
+			_daily_footer.text = "Daily missions expire at midnight · +%d%% battery next run (max 10%%)" % pend_b
 		else:
-			_daily_footer.text = "Dagliga uppdrag hämtas före midnatt"
+			_daily_footer.text = "Daily missions expire at midnight"
 
 
 ## 0.3.0-b1: high-contrast claim buttons (bright cyan/gold when claimable, clearly muted otherwise)

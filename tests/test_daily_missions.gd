@@ -173,7 +173,7 @@ func _test_q4_clock_backward(sm: Node, dm: Node) -> void:
 	var st: Dictionary = dm.check_checkpoint("main_menu")
 	_assert(bool(st["clock_backward"]), "Q4: clock_backward detected")
 	_assert(not bool(st["can_claim"]), "Q4: no claim when clock backward")
-	_assert(str(st["status_text"]) == "Kom tillbaka imorgon", "Q4: neutral status text")
+	_assert(str(st["status_text"]) == "Come back tomorrow", "Q4: neutral status text")
 	_assert(sm.daily_last_seen_utc_date == saved_seen_utc, "Q4: last_seen_utc never moves backward")
 	_assert(sm.daily_last_seen_unix == saved_seen_unix, "Q4: last_seen_unix never moves backward")
 	_assert(int(sm.daily_streak_day_index) == 1, "Q4: streak untouched")
