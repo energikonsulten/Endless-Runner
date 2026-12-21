@@ -193,13 +193,13 @@ func _apply_visuals() -> void:
 				_arrow.rotation_degrees = Vector3(0, 0, 0)
 				_arrow.position = Vector3(0, 0.85, 0)
 		Kind.SKY_RAMP:
-			# Jump pad onto sky path — same lime as street boost
-			col_main = Color(0.42, 1.0, 0.1)
-			col_glow = Color(0.6, 1.0, 0.18)
+			# Sky ramp onto cyan glass sky road — electric cyan-teal, distinct from lime jump pad
+			col_main = Color(0.10, 0.86, 1.0)
+			col_glow = Color(0.45, 0.96, 1.0)
 			is_boost_up = true
 			if _arrow:
 				_arrow.rotation_degrees = Vector3(0, 0, 0)
-				_arrow.position = Vector3(0, 1.15, 0)
+				_arrow.position = Vector3(0, 1.38, -0.35)
 	_fade_near = is_boost_up
 	var ug: bool = _is_ug_portal()
 	# Paint pad + rails/slope so leftover cyan scene mats cannot leak
@@ -229,7 +229,9 @@ func _apply_visuals() -> void:
 			_set_mat(mi, col_main, 2.6 if is_boost_up else 1.2)
 	if is_boost_up:
 		_ensure_up_chevrons(col_glow)
+		_apply_boost_silhouette(col_main, col_glow)
 	else:
+		_clear_boost_silhouette()
 		for c in get_children():
 			if String(c.name).begins_with("ChevronUp"):
 				c.queue_free()
@@ -471,6 +473,7 @@ static func spawn_portal_burst(host: Node3D, world_pos: Vector3, going_down: boo
 
 
 func _ensure_up_chevrons(col: Color) -> void:
+	var is_sky: bool = portal_kind == Kind.SKY_RAMP
 	for i in 3:
 		var nm: String = "ChevronUp%d" % i
 		var ch: MeshInstance3D = get_node_or_null(nm) as MeshInstance3D
@@ -478,12 +481,95 @@ func _ensure_up_chevrons(col: Color) -> void:
 			ch = MeshInstance3D.new()
 			ch.name = nm
 			var box := BoxMesh.new()
-			box.size = Vector3(0.72 - float(i) * 0.1, 0.09, 0.2)
+			box.size = Vector3(0.78 - float(i) * 0.08, 0.09, 0.2)
 			ch.mesh = box
-			ch.position = Vector3(0.0, 0.32, 0.7 - float(i) * 0.48)
-			ch.rotation_degrees = Vector3(-28.0, 0.0, 0.0)
 			add_child(ch)
+		if is_sky:
+			# Ascending chevrons climbing the steep sky ramp
+			ch.position = Vector3(0.0, 0.42 + float(i) * 0.28, 0.85 - float(i) * 0.65)
+			ch.rotation_degrees = Vector3(-34.0, 0.0, 0.0)
+			ch.visible = true
+		else:
+			# Low flat bounce bars on the street jump pad
+			ch.position = Vector3(0.0, 0.26, 0.65 - float(i) * 0.65)
+			ch.rotation_degrees = Vector3(-10.0, 0.0, 0.0)
+			ch.visible = i < 2
 		_set_mat(ch, col, 3.6)
+
+
+func _apply_boost_silhouette(_col_main: Color, col_glow: Color) -> void:
+	var is_sky: bool = portal_kind == Kind.SKY_RAMP
+	var slope := get_node_or_null("Slope") as MeshInstance3D
+	if slope != null:
+		if is_sky:
+			slope.visible = true
+			slope.scale = Vector3(1.0, 1.25, 1.15)
+			slope.position = Vector3(0.0, 0.98, -0.2)
+		else:
+			# Street jump pad: compact low-profile deck rather than a steep ramp
+			slope.visible = false
+	if is_sky:
+		var old_ring := get_node_or_null("PadRing")
+		if old_ring != null:
+			old_ring.queue_free()
+		# Tall cyan launch-lip gate pylons + crossbar so sky ramp reads at a glance
+		for side_i in 2:
+			var side: float = -1.0 if side_i == 0 else 1.0
+			var pnm: String = "SkyBeaconL" if side_i == 0 else "SkyBeaconR"
+			var pylon := get_node_or_null(pnm) as MeshInstance3D
+			if pylon == null:
+				pylon = MeshInstance3D.new()
+				pylon.name = pnm
+				var pb := BoxMesh.new()
+				pb.size = Vector3(0.14, 1.48, 0.22)
+				pylon.mesh = pb
+				pylon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(pylon)
+			pylon.position = Vector3(side * 0.92, 0.96, -1.25)
+			_set_mat(pylon, col_glow, 3.6)
+		var bar := get_node_or_null("SkyBeaconTop") as MeshInstance3D
+		if bar == null:
+			bar = MeshInstance3D.new()
+			bar.name = "SkyBeaconTop"
+			var bb := BoxMesh.new()
+			bb.size = Vector3(1.98, 0.12, 0.18)
+			bar.mesh = bb
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(bar)
+		bar.position = Vector3(0.0, 1.66, -1.25)
+		_set_mat(bar, col_glow, 4.0)
+	else:
+		for bnm in ["SkyBeaconL", "SkyBeaconR", "SkyBeaconTop"]:
+			var bn := get_node_or_null(bnm)
+			if bn != null:
+				bn.queue_free()
+		# Flat glowing bounce ring on the street jump pad deck
+		var ring := get_node_or_null("PadRing") as MeshInstance3D
+		if ring == null:
+			ring = MeshInstance3D.new()
+			ring.name = "PadRing"
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.56
+			tm.outer_radius = 0.78
+			tm.rings = 10
+			tm.ring_segments = 16
+			ring.mesh = tm
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(ring)
+		ring.position = Vector3(0.0, 0.24, 0.0)
+		_set_mat(ring, col_glow, 4.0)
+
+
+func _clear_boost_silhouette() -> void:
+	var slope := get_node_or_null("Slope") as MeshInstance3D
+	if slope != null:
+		slope.visible = true
+		slope.scale = Vector3.ONE
+		slope.position = Vector3(0.0, 0.85, -0.2)
+	for nm in ["PadRing", "SkyBeaconL", "SkyBeaconR", "SkyBeaconTop"]:
+		var n := get_node_or_null(nm)
+		if n != null:
+			n.queue_free()
 
 
 func _update_warn_pulse(delta: float) -> void:

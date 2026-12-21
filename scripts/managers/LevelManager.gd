@@ -112,10 +112,6 @@ func is_run_active() -> bool:
 	return _run_active
 
 
-func set_progression_paused(value: bool) -> void:
-	_progression_paused = value
-
-
 func is_progression_paused() -> bool:
 	return _progression_paused
 
