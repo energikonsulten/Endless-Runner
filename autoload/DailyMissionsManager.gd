@@ -30,13 +30,13 @@ const DAILY_LADDER: Array[Dictionary] = [
 
 ## Daily mission pool D1-D7 (§2.2). No Hardcore, ad, or purchase requirements.
 const DAILY_MISSION_POOL: Dictionary = {
-	"D1": {"id": "D1", "title": "Kör 3 runs", "tier": "easy", "target": 3, "coins": 3},
-	"D2": {"id": "D2", "title": "Samla 30 mynt", "tier": "easy", "target": 30, "coins": 3},
-	"D3": {"id": "D3", "title": "Spring 400 m", "tier": "easy", "target": 400, "coins": 3},
-	"D4": {"id": "D4", "title": "Nå level 3", "tier": "perf", "target": 3, "coins": 5},
-	"D5": {"id": "D5", "title": "Använd 2 power-ups", "tier": "perf", "target": 2, "coins": 3},
-	"D6": {"id": "D6", "title": "Överlev 150 m utan batteridöd", "tier": "perf", "target": 1, "min_dist": 150, "coins": 5},
-	"D7": {"id": "D7", "title": "Besök Underground", "tier": "perf", "target": 1, "coins": 5},
+	"D1": {"id": "D1", "title": "Play 3 runs", "tier": "easy", "target": 3, "coins": 3},
+	"D2": {"id": "D2", "title": "Collect 30 coins", "tier": "easy", "target": 30, "coins": 3},
+	"D3": {"id": "D3", "title": "Run 400 m", "tier": "easy", "target": 400, "coins": 3},
+	"D4": {"id": "D4", "title": "Reach level 3", "tier": "perf", "target": 3, "coins": 5},
+	"D5": {"id": "D5", "title": "Use 2 power-ups", "tier": "perf", "target": 2, "coins": 3},
+	"D6": {"id": "D6", "title": "Survive 150 m without battery death", "tier": "perf", "target": 1, "min_dist": 150, "coins": 5},
+	"D7": {"id": "D7", "title": "Visit Underground", "tier": "perf", "target": 1, "coins": 5},
 }
 
 const EASY_POOL: Array[String] = ["D1", "D2", "D3"]
@@ -44,11 +44,11 @@ const PERF_POOL: Array[String] = ["D4", "D5", "D6", "D7"]
 
 ## 5 Lifetime milestones (§2.3), unaffected by date/clock rules.
 const LIFETIME_DEFS: Array[Dictionary] = [
-	{"id": "LT_DIST", "title": "Total distans", "metric": "distance", "thresholds": [1000, 5000, 15000, 50000], "coins": 6, "unit": "m"},
-	{"id": "LT_RUNS", "title": "Totalt antal runs", "metric": "runs", "thresholds": [10, 50, 100, 500], "coins": 6, "unit": ""},
-	{"id": "LT_COINS", "title": "Totalt insamlade mynt", "metric": "coins", "thresholds": [600, 3000, 6000, 30000], "coins": 6, "unit": ""},
-	{"id": "LT_LEVEL", "title": "Högsta level", "metric": "max_level", "thresholds": [5, 10, 15, 20], "coins": 6, "unit": ""},
-	{"id": "LT_UPGRADES", "title": "Upgrades köpta", "metric": "upgrades", "thresholds": [1, 5, 10], "coins": 9, "unit": ""},
+	{"id": "LT_DIST", "title": "Total distance", "metric": "distance", "thresholds": [1000, 5000, 15000, 50000], "coins": 6, "unit": "m"},
+	{"id": "LT_RUNS", "title": "Total runs", "metric": "runs", "thresholds": [10, 50, 100, 500], "coins": 6, "unit": ""},
+	{"id": "LT_COINS", "title": "Total coins collected", "metric": "coins", "thresholds": [600, 3000, 6000, 30000], "coins": 6, "unit": ""},
+	{"id": "LT_LEVEL", "title": "Highest level", "metric": "max_level", "thresholds": [5, 10, 15, 20], "coins": 6, "unit": ""},
+	{"id": "LT_UPGRADES", "title": "Upgrades bought", "metric": "upgrades", "thresholds": [1, 5, 10], "coins": 9, "unit": ""},
 ]
 
 ## Feature flag (default ON; rollback = false → no panel, no claims, no events, save keys untouched).
@@ -287,36 +287,36 @@ func _evaluate_daily_status(sm: Node, clk: Dictionary, allow_side_effects: bool)
 
 	if clock_backward:
 		can_claim = false
-		status_text = "Kom tillbaka imorgon"
+		status_text = "Come back tomorrow"
 	elif last_claim == "":
 		# Rule 3.3.2: first claim ever
 		can_claim = true
 		next_day_index = 1
-		status_text = "Dag 1 redo att hämta"
+		status_text = "Day 1 ready to claim"
 	elif last_claim == today_utc:
 		# Rule 3.3.1: already claimed this UTC day
 		can_claim = false
 		already_claimed_today = true
 		next_day_index = streak if streak > 0 else 1
-		status_text = "Hämtad idag"
+		status_text = "Claimed today"
 	else:
 		var gap_days: int = utc_date_to_days(today_utc) - utc_date_to_days(last_claim)
 		var unix_gap: int = (unix_now - last_seen_unix) if last_seen_unix > 0 else 0
 		if gap_days <= 0:
 			clock_backward = true
 			can_claim = false
-			status_text = "Kom tillbaka imorgon"
+			status_text = "Come back tomorrow"
 		elif gap_days == 1 and (last_seen_unix == 0 or unix_gap <= MISSED_DAY_UNIX_SEC):
 			# Rule 3.3.1: consecutive UTC day (7 -> 1 cycle)
 			next_day_index = (streak % 7) + 1
 			can_claim = true
-			status_text = "Dag %d redo att hämta" % next_day_index
+			status_text = "Day %d ready to claim" % next_day_index
 		else:
 			# Rule 3.3.4: missed day (>= +2 UTC days or >48h since last seen)
 			missed_detected = true
 			next_day_index = 1
 			can_claim = true
-			status_text = "Ny serie — Dag 1 redo"
+			status_text = "New streak — Day 1 ready"
 			if allow_side_effects and streak > 0 and sm.daily_missed_logged_utc_date != today_utc:
 				sm.daily_missed_logged_utc_date = today_utc
 				_log_event("daily_missed_detected", {
@@ -329,7 +329,7 @@ func _evaluate_daily_status(sm: Node, clk: Dictionary, allow_side_effects: bool)
 	# Rule 3.2 conservative branch: in-session forward jump >10 min blocks unlocking a new claim.
 	if _in_session_forward_jump_blocked and can_claim and last_claim != "":
 		can_claim = false
-		status_text = "Kom tillbaka imorgon"
+		status_text = "Come back tomorrow"
 
 	# Rule 3.3.6: update last_seen monotonically (never backward)
 	if allow_side_effects and not clock_backward:
@@ -638,7 +638,7 @@ func _maybe_toast_in_run(mid: String, live_add_or_val: int) -> void:
 		reached = (cur + live_add_or_val) >= target
 	if reached:
 		_run_toasted_ids[mid] = true
-		mission_toast_requested.emit("Uppdrag klart — hämta i menyn")
+		mission_toast_requested.emit("Mission complete — claim in menu")
 
 
 ## Called at run_end BEFORE DeathScreen opens. Evaluates against the active run's day (Q9).
@@ -725,7 +725,7 @@ func on_run_ended(run_data: Dictionary) -> void:
 	sm.save_game()
 
 	if newly_completed_count > 0:
-		mission_toast_requested.emit("Uppdrag klart — hämta i menyn")
+		mission_toast_requested.emit("Mission complete — claim in menu")
 	state_changed.emit()
 
 

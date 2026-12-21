@@ -369,7 +369,7 @@ func power(type: int) -> void:
 
 
 ## Non-blocking edge toast for 0.3.0-b mission completion (pooled ROW_EVENT_A, merges on queue).
-func mission_toast(text: String = "Uppdrag klart — hämta i menyn") -> void:
+func mission_toast(text: String = "Mission complete — claim in menu") -> void:
 	if _rows.size() <= ROW_EVENT_A:
 		return
 	var i: int = ROW_EVENT_A
