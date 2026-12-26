@@ -1,93 +1,116 @@
+<!--
+  DRAFT candidate for docs/privacy.html — Cyber Runner 0.3.0 (local main a54d0ee, rewarded_only).
+  Built 2026-12-26 from /workspace/cyber-runner-privacy/privacy.html (live 0.2.17 layout)
+  and docs/drafts/ads_privacy_package_030.md v2 (§1).
+  Do NOT push or publish until 0.3.0 ships. Replace [SHIP DATE] on ship day.
+  Not legal advice. See docs/drafts/privacy_030_data_safety_verification_2026-12-26.md
+  for suggested wording tweaks after checking Google's disclosure (not applied here).
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy Policy — Endless Runner</title>
-<style>
-body{font-family:system-ui,-apple-system,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#111}
-h1{font-size:1.6rem}h2{font-size:1.25rem;margin-top:1.75rem}h3{font-size:1.05rem}
-code{background:#f2f2f2;padding:.1em .35em;border-radius:4px;font-size:.92em}
-ul{padding-left:1.25rem}hr{border:none;border-top:1px solid #ddd;margin:2rem 0}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Cyber Runner</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.55;
+      max-width: 42rem;
+      margin: 2rem auto;
+      padding: 0 1.25rem 3rem;
+    }
+    h1 { font-size: 1.75rem; line-height: 1.25; margin-bottom: 0.35rem; }
+    h2 { font-size: 1.2rem; margin-top: 1.75rem; }
+    h3 { font-size: 1.05rem; margin-top: 1.25rem; }
+    .meta { color: #666; font-size: 0.95rem; margin-bottom: 1.5rem; }
+    @media (prefers-color-scheme: dark) {
+      .meta { color: #aaa; }
+    }
+    ul { padding-left: 1.2rem; }
+    code { font-size: 0.92em; }
+  </style>
 </head>
 <body>
-<h1>Privacy Policy — Cyber Runner (Endless Runner)</h1>
+  <h1>Privacy Policy — Cyber Runner (Endless Runner)</h1>
+  <p class="meta">
+    <strong>Last updated:</strong> [SHIP DATE]<br>
+    <strong>App:</strong> Cyber Runner (Endless Runner)<br>
+    <strong>Package name:</strong> <code>com.jimpa.endlessrunner</code><br>
+    <strong>Platform:</strong> Android (Godot 4)
+  </p>
 
-<p><strong>Last updated:</strong> 7 September 2026  </p>
-<p><strong>App:</strong> Cyber Runner (Endless Runner)  </p>
-<p><strong>Package name:</strong> <code>com.jimpa.endlessrunner</code>  </p>
-<p><strong>Platform:</strong> Android (Godot 4)</p>
+  <p>This privacy policy describes how Cyber Runner handles information <strong>from version 0.3.0</strong>. It is written from the app’s actual behavior in that version. It is <strong>not legal advice</strong>.</p>
 
-<p>This privacy policy describes how Cyber Runner handles information in its <strong>current release configuration</strong>. It is written from the app’s actual behavior today. It is <strong>not legal advice</strong>.</p>
+  <h2>Summary (from version 0.3.0)</h2>
+  <ul>
+    <li>From version 0.3.0, Cyber Runner offers <strong>optional rewarded ads</strong> provided by Google AdMob. Earlier versions used local mock ads only; that no longer applies once you update to 0.3.0.</li>
+    <li>The app uses an <strong>internet connection for ads</strong>. The data that ads use, and your choices about them, are described in the Advertising (Google AdMob) section below.</li>
+    <li>We do <strong>not</strong> operate user accounts in the app.</li>
+    <li>Game progress, settings, and Daily &amp; Missions are stored on your device. Our own event and ad-revenue logging also stays on your device (see “Information that may stay on your device” below).</li>
+  </ul>
 
-<h2>Summary (current build)</h2>
+  <h2>Who we are</h2>
+  <p>Cyber Runner is an Android endless-runner game published under the package name <code>com.jimpa.endlessrunner</code>.</p>
+  <p>For privacy questions about this app, contact the developer through the contact details listed on the Google Play store listing for Cyber Runner (or the email address published with the listing when available).</p>
 
-<ul>
-<li>The app is designed to run **without network access**.</li>
-<li>**Live advertising is not enabled.** Ads use a local mock mode only.</li>
-<li>**No analytics** are documented or described as part of this build.</li>
-<li>We do **not** operate user accounts in the app as described for this build.</li>
-<li>We do **not** intentionally collect personal information from your device over the internet in this configuration.</li>
-</ul>
+  <h2>What the app does with data</h2>
 
-<h2>Who we are</h2>
+  <h3>Advertising (Google AdMob)</h3>
+  <p>From version 0.3.0, Cyber Runner offers ads provided by <strong>Google AdMob</strong> (the Google Mobile Ads SDK). Google acts as a third-party ad provider. We do not operate our own ad network.</p>
+  <p>In version 0.3.0, the app shows <strong>rewarded ads that you choose to start</strong> — for example tapping to continue/revive after a run (Casual mode), or tapping to double the coins/batteries from a run. You only see one of these ads if you tap for it, and the reward is granted only after the ad completes.</p>
+  <p>There are no interstitial ads between runs and no banner ads in this version. If other ad formats are added in a future update, we will update this policy before shipping them.</p>
 
-<p>Cyber Runner is an Android endless-runner game published under the package name <code>com.jimpa.endlessrunner</code>.</p>
+  <h3>What data ads use</h3>
+  <p>To request, deliver, limit, and measure ads, the Google Mobile Ads SDK may collect and share the following with Google and the ad partners Google works with:</p>
+  <ul>
+    <li><strong>Device or other IDs</strong> — your device’s Android advertising ID;</li>
+    <li><strong>App interactions</strong> — information about ad impressions and interactions, including ad measurement used by the ad SDK;</li>
+    <li><strong>Diagnostics</strong> — app and ad performance and diagnostic information used by the ad SDK;</li>
+    <li><strong>Approximate location</strong> — a rough location derived from your device’s IP address when an ad is requested. The app does not ask for a location permission and does not collect precise (GPS) location for ads.</li>
+  </ul>
+  <p>These data are used for <strong>advertising</strong> (delivering and limiting ads, and — where allowed — personalising them) and for <strong>analytics/measurement</strong> (counting impressions, measuring ad performance, and keeping the ad SDK working). Data sent by the SDK is encrypted in transit.</p>
+  <p>How Google handles data for ads is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and in <a href="https://policies.google.com/technologies/ads">How Google uses information — advertising</a>.</p>
 
-<p>For privacy questions about this app, contact the developer through the contact details listed on the Google Play store listing for Cyber Runner (or the email address published with the listing when available).</p>
+  <h3>Your consent (EEA) and your choices</h3>
+  <p>If you are in the European Economic Area, the app asks for your consent for ads (using Google’s consent tools, UMP) <strong>before</strong> it initialises ads or requests an ad. Depending on your choice, ads may be personalised, non-personalised, or limited.</p>
+  <p>You can change or withdraw that consent later:</p>
+  <ul>
+    <li>In the app, open <strong>Settings &gt; Privacy options</strong> (shown when Google’s consent tools require it) to open the consent form again; and</li>
+    <li>On your device, open <strong>Settings &gt; Privacy &gt; Ads</strong> (the exact path can vary by Android version and device maker) to reset or delete your advertising ID and to opt out of ads personalisation.</li>
+  </ul>
+  <p>Resetting or deleting your advertising ID, or opting out of personalisation, does not remove ads — it limits how they are personalised and measured.</p>
 
-<h2>What the app does with data today</h2>
+  <h3>Analytics and crash reporting</h3>
+  <p>We do not operate our own analytics server, and we do not include a third-party analytics or crash-reporting SDK beyond the measurement and diagnostic support that the Google Mobile Ads SDK uses for ads (see “Advertising (Google AdMob)” above). Our own event and ad-revenue logging stays on your device.</p>
 
-<h3>Offline / no network permission</h3>
+  <h3>Information that may stay on your device</h3>
+  <p>Like most games, Cyber Runner stores <strong>game-related information on your device</strong> — game progress, settings, and Daily &amp; Missions — using the device’s normal app storage. Our own event logging (<code>user://analytics/</code>) and ad-revenue logging (<code>user://ads_revenue.log</code>) are also saved only on your device and are not sent to us.</p>
+  <p>We do not treat ordinary local game save/settings data, or these local logs, as “collected” by us for Play Data safety purposes while they remain only on the device and are not transmitted off the device by the app.</p>
 
-<p>In the current export configuration, Android network permissions used for online features (<code>INTERNET</code> and <code>ACCESS_NETWORK_STATE</code>) are <strong>not enabled</strong>. The app is not set up to phone home, load remote ads, or send analytics in this state.</p>
+  <h3>Permissions</h3>
+  <p>Earlier versions of Cyber Runner (through 0.2.17) used local mock ads only, had network permissions turned off, and did not send the data listed above for ads. That description no longer applies once you update to 0.3.0: from that version, the app uses an internet connection for ads (<code>INTERNET</code> and <code>ACCESS_NETWORK_STATE</code>, plus the advertising-ID permission <code>com.google.android.gms.permission.AD_ID</code> merged by the ad SDK) and the data practices in the Advertising (Google AdMob) section apply. The app does not request a location permission.</p>
 
-<h3>Advertising</h3>
+  <h2>Children</h2>
+  <p>Cyber Runner is intended for a general audience aged 13 and over and is not directed to children under 13. The ads setup above is written for that audience.</p>
+  <p><em>Note: this section is not a formal children’s-privacy legal determination (for example under COPPA or GDPR rules for children).</em></p>
 
-<p>Advertising is currently in <strong>mock mode</strong> (<code>use_mock=true</code>). That means ad slots are local placeholders for development/testing. <strong>Third-party ad networks are not live</strong> in this configuration, so the app is not using those networks to collect or share advertising identifiers or ad-related personal data.</p>
+  <h2>Data security</h2>
+  <p>Data sent by the Google Mobile Ads SDK is encrypted in transit (HTTPS/TLS). Local game data and local logs are protected by the device’s normal Android app sandbox and whatever security settings you use on your device.</p>
 
-<p>When live ads are turned on in a future update, this policy and the Google Play Data safety answers will be updated before that change ships.</p>
+  <h2>Your choices</h2>
+  <ul>
+    <li>In the European Economic Area, open <strong>Settings &gt; Privacy options</strong> in the app (shown when required by Google’s consent tools) to change or withdraw your ad consent.</li>
+    <li>On your device, open <strong>Settings &gt; Privacy &gt; Ads</strong> (the exact path can vary by Android version and device maker) to reset or delete your advertising ID and to opt out of ads personalisation.</li>
+    <li>You can uninstall the app at any time, which removes the app and its local on-device data (subject to how Android handles backups on your device).</li>
+    <li>There is no in-app account deletion flow, because the app does not have user accounts or remotely stored player profiles.</li>
+  </ul>
 
-<h3>Analytics and crash reporting</h3>
+  <h2>Changes to this policy</h2>
+  <p>If we add other ad formats, analytics, accounts, or other online features, we will update this privacy policy and the Google Play Data safety form to match the real behavior <strong>before</strong> relying on those features in a published build.</p>
 
-<p>No analytics SDK or crash-reporting service is documented for the current build. This policy does not claim that any such service is active.</p>
-
-<h3>Information that may stay on your device</h3>
-
-<p>Like most games, Cyber Runner may store <strong>game-related information on your device only</strong> (for example progress, settings, or similar local game state), using the device’s normal app storage. In the current no-network configuration, that information is not sent by the app to our servers or to third parties over the internet, because the app is not configured for network access.</p>
-
-<p>We do not treat ordinary local game save/settings data as “collected” by us for Play Data safety purposes while it remains only on the device and is not transmitted off the device by the app.</p>
-
-<h3>Permissions</h3>
-
-<p>Beyond what Android and Godot require for a normal local game, the current export turns <strong>network-related permissions off</strong> until live ads (or other online features) are intentionally enabled.</p>
-
-<h2>Children</h2>
-
-<p>Cyber Runner is a general-audience endless runner. The current build does not include age-gated features, parental controls, or a child-directed experience design that we document here. If you are a parent or guardian and have questions, contact us using the Play listing contact details.</p>
-
-<p>*(Uncertainty flag: we have not completed a formal children’s-privacy legal review. Do not treat this section as a COPPA/GDPR-kids determination.)*</p>
-
-<h2>Data security</h2>
-
-<p>Because the current build is configured without network access for ads/analytics, there is no app-operated transmission of personal data to our servers to secure in transit. Local data is protected by the device’s normal Android app sandbox and whatever security settings you use on your device.</p>
-
-<h2>Your choices</h2>
-
-<ul>
-<li>You can uninstall the app at any time, which removes the app and its local on-device data (subject to how Android handles backups on your device).</li>
-<li>There is no in-app account deletion flow documented for this build, because the app does not document user accounts or remotely stored player profiles.</li>
-</ul>
-
-<h2>Changes to this policy</h2>
-
-<p>If we enable live ads, analytics, accounts, or other online features, we will update this privacy policy and the Google Play Data safety form to match the real behavior <strong>before</strong> relying on those features in a published build.</p>
-
-<h2>Contact</h2>
-
-<p>Use the developer contact method shown on the Cyber Runner Google Play listing.</p>
-
-<hr>
+  <h2>Contact</h2>
+  <p>Use the developer contact method shown on the Cyber Runner Google Play listing.</p>
 </body>
 </html>
