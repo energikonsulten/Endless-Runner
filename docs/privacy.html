@@ -1,10 +1,8 @@
 <!--
-  DRAFT candidate for docs/privacy.html — Cyber Runner 0.3.0 (local main a54d0ee, rewarded_only).
-  Built 2026-12-26 from /workspace/cyber-runner-privacy/privacy.html (live 0.2.17 layout)
-  and docs/drafts/ads_privacy_package_030.md v2 (§1).
-  Do NOT push or publish until 0.3.0 ships. Replace [SHIP DATE] on ship day.
-  Not legal advice. See docs/drafts/privacy_030_data_safety_verification_2026-12-26.md
-  for suggested wording tweaks after checking Google's disclosure (not applied here).
+  docs/privacy.html — Cyber Runner 0.3.0 (rewarded_only). v2, 2026-12-27.
+  Aligned with Google's Next-Gen Mobile Ads SDK Play data disclosure (checked 2026-12-26):
+  app set ID, crash logs, fraud prevention/security/compliance purpose, optional advertising ID.
+  Not legal advice.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -35,7 +33,7 @@
 <body>
   <h1>Privacy Policy — Cyber Runner (Endless Runner)</h1>
   <p class="meta">
-    <strong>Last updated:</strong> [SHIP DATE]<br>
+    <strong>Last updated:</strong> 27 December 2026<br>
     <strong>App:</strong> Cyber Runner (Endless Runner)<br>
     <strong>Package name:</strong> <code>com.jimpa.endlessrunner</code><br>
     <strong>Platform:</strong> Android (Godot 4)
@@ -65,12 +63,13 @@
   <h3>What data ads use</h3>
   <p>To request, deliver, limit, and measure ads, the Google Mobile Ads SDK may collect and share the following with Google and the ad partners Google works with:</p>
   <ul>
-    <li><strong>Device or other IDs</strong> — your device’s Android advertising ID;</li>
+    <li><strong>Device or other IDs</strong> — your device’s Android advertising ID and app set ID;</li>
     <li><strong>App interactions</strong> — information about ad impressions and interactions, including ad measurement used by the ad SDK;</li>
-    <li><strong>Diagnostics</strong> — app and ad performance and diagnostic information used by the ad SDK;</li>
+    <li><strong>Diagnostics</strong> — app and ad performance and diagnostic information used by the ad SDK, including crash logs;</li>
     <li><strong>Approximate location</strong> — a rough location derived from your device’s IP address when an ad is requested. The app does not ask for a location permission and does not collect precise (GPS) location for ads.</li>
   </ul>
-  <p>These data are used for <strong>advertising</strong> (delivering and limiting ads, and — where allowed — personalising them) and for <strong>analytics/measurement</strong> (counting impressions, measuring ad performance, and keeping the ad SDK working). Data sent by the SDK is encrypted in transit.</p>
+  <p>These data are used for <strong>advertising</strong> (delivering and limiting ads, and — where allowed — personalising them) for <strong>analytics/measurement</strong> (counting impressions, measuring ad performance, and keeping the ad SDK working), and for <strong>fraud prevention, security, and compliance</strong> (for example detecting invalid ad traffic). Data sent by the SDK is encrypted in transit.</p>
+  <p>Collection of your advertising ID is <strong>optional</strong>: you can reset or delete it, or opt out of ads personalisation, in your device settings (see below). The other data listed above is used by the ad SDK whenever ads are requested or shown.</p>
   <p>How Google handles data for ads is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and in <a href="https://policies.google.com/technologies/ads">How Google uses information — advertising</a>.</p>
 
   <h3>Your consent (EEA) and your choices</h3>
@@ -83,7 +82,7 @@
   <p>Resetting or deleting your advertising ID, or opting out of personalisation, does not remove ads — it limits how they are personalised and measured.</p>
 
   <h3>Analytics and crash reporting</h3>
-  <p>We do not operate our own analytics server, and we do not include a third-party analytics or crash-reporting SDK beyond the measurement and diagnostic support that the Google Mobile Ads SDK uses for ads (see “Advertising (Google AdMob)” above). Our own event and ad-revenue logging stays on your device.</p>
+  <p>We do not operate our own analytics server, and we do not include a third-party analytics or crash-reporting SDK beyond the measurement and diagnostic support (including crash logs) that the Google Mobile Ads SDK uses for ads (see “Advertising (Google AdMob)” above). Our own event and ad-revenue logging stays on your device.</p>
 
   <h3>Information that may stay on your device</h3>
   <p>Like most games, Cyber Runner stores <strong>game-related information on your device</strong> — game progress, settings, and Daily &amp; Missions — using the device’s normal app storage. Our own event logging (<code>user://analytics/</code>) and ad-revenue logging (<code>user://ads_revenue.log</code>) are also saved only on your device and are not sent to us.</p>
